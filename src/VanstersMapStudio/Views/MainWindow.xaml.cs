@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace VanstersMapStudio;
+namespace VanstersMapStudio.Views;
 
 public partial class MainWindow : Window
 {

@@ -92,15 +92,17 @@ The release demonstration includes save/reopen, gray-to-red animation, landmark 
 ### REQ-002 --- MVVM separation
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-001
 
 **Requirement:** Use Core, Models, Services, ViewModels and Views with first-party MVVM helpers and xUnit tests. Keep business logic outside code-behind.
 
 **Acceptance criteria:**
 
-- [ ] View models can be instantiated and tested without opening a window; code-behind is limited to view concerns.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] View models can be instantiated and tested without opening a window; code-behind is limited to view concerns.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — Five tests passed, including view model construction without WPF startup, property notifications and compiled XAML bindings. The application launched through Views/MainWindow.xaml and closed with exit code 0. Code-behind only initializes the view.
 
 ### REQ-003 --- Solution boundaries
 

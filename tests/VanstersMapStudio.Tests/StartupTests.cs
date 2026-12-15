@@ -1,6 +1,10 @@
 using System;
 using System.Runtime.InteropServices;
 using System.Threading;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using VanstersMapStudio.ViewModels;
+using VanstersMapStudio.Views;
 using Xunit;
 
 namespace VanstersMapStudio.Tests;
@@ -20,8 +24,11 @@ public class StartupTests
                 var window = new MainWindow();
                 try
                 {
+                    // Let WPF process the initial bindings without showing the window.
+                    window.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
                     Assert.Equal("Vansters Map Studio", window.Title);
-                    Assert.NotNull(window.Content);
+                    var model = Assert.IsType<MainWindowViewModel>(window.DataContext);
+                    Assert.Equal(model.Title, Assert.IsType<TextBlock>(window.Content).Text);
                 }
                 finally
                 {

@@ -39,7 +39,7 @@ Video export will use user-installed FFmpeg for encoding and ffprobe for inspect
 
 ## Architecture and privacy
 
-The current application uses C# and WPF with no NuGet package references. Only the test project references xUnit and test tooling.
+The C# and WPF shell uses MVVM with no NuGet package references. The window in `Views` binds to `MainWindowViewModel` in `ViewModels`. Shared property notification support lives in `Core`. Add domain data in `Models` and application services in `Services` as features need them. Only the test project references xUnit and test tooling.
 
 The planned architecture separates the WPF interface from geographic calculations, rendering and export. Preview and export will evaluate the same scene at a given frame. The first rendering trial will use Direct2D, Windows Imaging Component (WIC) and DirectWrite.
 
