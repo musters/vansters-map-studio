@@ -1,5 +1,9 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/VanstersMapStudio.Core/VanstersMapStudio.Core.csproj" />
+    <Project Path="src/VanstersMapStudio.Infrastructure/VanstersMapStudio.Infrastructure.csproj" />
+    <Project Path="src/VanstersMapStudio.Rendering/VanstersMapStudio.Rendering.csproj" />
+    <Project Path="src/VanstersMapStudio.Export/VanstersMapStudio.Export.csproj" />
     <Project Path="src/VanstersMapStudio/VanstersMapStudio.csproj" />
   </Folder>
   <Folder Name="/tests/">

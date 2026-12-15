@@ -1,0 +1,56 @@
+using VanstersMapStudio.Core;
+using Xunit;
+
+namespace VanstersMapStudio.Tests;
+
+public class CompositionRootTests
+{
+    [Fact]
+    public void DefaultShellDoesNotAdvertiseUnimplementedFeatures()
+    {
+        var shell = CompositionRoot.CreateDefault().CreateMainWindowViewModel();
+
+        Assert.False(shell.CanOpenProjects);
+        Assert.False(shell.CanRenderPreview);
+        Assert.False(shell.CanExport);
+    }
+
+    [Theory]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, true)]
+    public void EachServiceCanBeReplacedIndependently(bool open, bool render, bool export)
+    {
+        var root = new CompositionRoot(new Storage(open), new Preview(render), new Exporter(export));
+        var shell = root.CreateMainWindowViewModel();
+
+        Assert.Equal(open, shell.CanOpenProjects);
+        Assert.Equal(render, shell.CanRenderPreview);
+        Assert.Equal(export, shell.CanExport);
+    }
+
+    [Fact]
+    public void WindowsShareServicesOnlyWithinTheirOwnComposition()
+    {
+        var storage = new Storage(false);
+        var root = new CompositionRoot(storage, new Preview(false), new Exporter(false));
+        var first = root.CreateMainWindowViewModel();
+        var second = root.CreateMainWindowViewModel();
+        var other = new CompositionRoot(new Storage(false), new Preview(false), new Exporter(false)).CreateMainWindowViewModel();
+
+        Assert.NotSame(first, second);
+        Assert.False(first.CanOpenProjects);
+        storage.CanOpenProjects = true;
+        Assert.True(first.CanOpenProjects);
+        Assert.True(second.CanOpenProjects);
+        Assert.False(other.CanOpenProjects);
+    }
+
+    private sealed class Storage(bool available) : IProjectStorage
+    {
+        public bool CanOpenProjects { get; set; } = available;
+    }
+
+    private sealed record Preview(bool CanRenderPreview) : IPreviewService;
+    private sealed record Exporter(bool CanExport) : IExportService;
+}

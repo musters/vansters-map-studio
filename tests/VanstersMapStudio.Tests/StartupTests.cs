@@ -3,7 +3,6 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Controls;
 using System.Windows.Threading;
-using VanstersMapStudio.ViewModels;
 using VanstersMapStudio.Views;
 using Xunit;
 
@@ -21,13 +20,14 @@ public class StartupTests
         {
             try
             {
-                var window = new MainWindow();
+                var model = CompositionRoot.CreateDefault().CreateMainWindowViewModel();
+                var window = new MainWindow(model);
                 try
                 {
                     // Let WPF process the initial bindings without showing the window.
                     window.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
                     Assert.Equal("Vansters Map Studio", window.Title);
-                    var model = Assert.IsType<MainWindowViewModel>(window.DataContext);
+                    Assert.Same(model, window.DataContext);
                     Assert.Equal(model.Title, Assert.IsType<TextBlock>(window.Content).Text);
                 }
                 finally

@@ -21,6 +21,20 @@ The startup test loads the compiled WPF window on an x64 process and checks its 
 
 If the SDK cannot be found, run `dotnet --list-sdks` and check for the version pinned in `global.json`. To work in an IDE, open [VanstersMapStudio.slnx](VanstersMapStudio.slnx).
 
+## Windows build verification
+
+The [Windows workflow](.github/workflows/windows.yml) runs on pushes to `main`, pull requests targeting `main` and manual dispatch. It checks out the source on a Windows x64 runner and installs the SDK from [global.json](global.json).
+
+To repeat the checks locally, run these commands in order from the repository root. Stop if a command fails.
+
+```powershell
+dotnet restore --locked-mode
+dotnet build --configuration Release --no-restore
+dotnet test --configuration Release --no-build
+```
+
+The tests use the Release binaries produced by the build. If restore reports a lock mismatch, compare project references and lock files with the [dependency inventory](DEPENDENCIES.md) before updating them.
+
 ## Planned first release
 
 1. Import a recorded GPX track and preserve its original samples and segment gaps.
@@ -39,9 +53,11 @@ Video export will use user-installed FFmpeg for encoding and ffprobe for inspect
 
 ## Architecture and privacy
 
-The C# and WPF shell uses MVVM with no NuGet package references. The window in `Views` binds to `MainWindowViewModel` in `ViewModels`. Shared property notification support lives in `Core`. Add domain data in `Models` and application services in `Services` as features need them. Only the test project references xUnit and test tooling.
+The C# and WPF shell uses MVVM with no NuGet package references. The window in `Views` binds to `MainWindowViewModel` in `ViewModels`. Shared property notification support lives in the `Mvvm` folder in the shell. Add domain data in `Models` and application services in `Services` as features need them. Only the test project references xUnit and test tooling.
 
-The planned architecture separates the WPF interface from geographic calculations, rendering and export. Preview and export will evaluate the same scene at a given frame. The first rendering trial will use Direct2D, Windows Imaging Component (WIC) and DirectWrite.
+At startup, the application creates one [composition root](src/VanstersMapStudio/CompositionRoot.cs). Each window receives a separate view model. Storage, preview and export capability interfaces are shared within that application instance. Their default registrations report those features as unavailable until implemented.
+
+The shell references four libraries. Core targets plain .NET 10 and has no project references. Infrastructure, Rendering and Export each reference only Core. These project boundaries are in place for future features. Preview and export will evaluate the same scene at a given frame. The first rendering trial will use Direct2D, Windows Imaging Component (WIC) and DirectWrite.
 
 GPS processing, map assets and exports will stay on the device. Keep personal recordings and licensed maps outside the repository or in the ignored `local/` directory at its root. Use synthetic data for shared test fixtures.
 
@@ -50,6 +66,10 @@ GPS processing, map assets and exports will stay on the device. Keep personal re
 | Path | Purpose |
 | --- | --- |
 | [src/VanstersMapStudio](src/VanstersMapStudio/) | WPF application and [version number](src/VanstersMapStudio/VanstersMapStudio.csproj) |
+| [Core](src/VanstersMapStudio.Core/) | Domain rules, geography and shared contracts |
+| [Infrastructure](src/VanstersMapStudio.Infrastructure/) | Storage, imports and local settings |
+| [Rendering](src/VanstersMapStudio.Rendering/) | Windows offscreen rendering without WPF |
+| [Export](src/VanstersMapStudio.Export/) | Encoding and output validation |
 | [tests/VanstersMapStudio.Tests](tests/VanstersMapStudio.Tests/) | Automated tests |
 | [BACKLOG.md](BACKLOG.md) | Product requirements, dependency order and acceptance criteria |
 | [DEPENDENCIES.md](DEPENDENCIES.md) | Locked package versions, licences and dependency review |

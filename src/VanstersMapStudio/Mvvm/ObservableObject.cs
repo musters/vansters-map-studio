@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
-namespace VanstersMapStudio.Core;
+namespace VanstersMapStudio.Mvvm;
 
 public abstract class ObservableObject : INotifyPropertyChanged
 {

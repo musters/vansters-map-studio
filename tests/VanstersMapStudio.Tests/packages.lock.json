@@ -94,7 +94,34 @@
         }
       },
       "vanstersmapstudio": {
+        "type": "Project",
+        "dependencies": {
+          "VanstersMapStudio.Core": "[1.0.0, )",
+          "VanstersMapStudio.Export": "[1.0.0, )",
+          "VanstersMapStudio.Infrastructure": "[1.0.0, )",
+          "VanstersMapStudio.Rendering": "[1.0.0, )"
+        }
+      },
+      "vanstersmapstudio.core": {
         "type": "Project"
+      },
+      "vanstersmapstudio.export": {
+        "type": "Project",
+        "dependencies": {
+          "VanstersMapStudio.Core": "[1.0.0, )"
+        }
+      },
+      "vanstersmapstudio.infrastructure": {
+        "type": "Project",
+        "dependencies": {
+          "VanstersMapStudio.Core": "[1.0.0, )"
+        }
+      },
+      "vanstersmapstudio.rendering": {
+        "type": "Project",
+        "dependencies": {
+          "VanstersMapStudio.Core": "[1.0.0, )"
+        }
       }
     }
   }

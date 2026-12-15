@@ -107,28 +107,32 @@ The release demonstration includes save/reopen, gray-to-red animation, landmark 
 ### REQ-003 --- Solution boundaries
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-002
 
 **Requirement:** Separate desktop UI, domain and geographic logic, infrastructure, rendering, export and tests as described above. Keep domain code independent of WPF.
 
 **Acceptance criteria:**
 
-- [ ] Dependency graph has no cycles; domain tests run without UI initialization.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Dependency graph has no cycles; domain tests run without UI initialization.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — Locked restore and the six-project build succeeded. All ten tests passed. The isolated Core assembly check passed without starting WPF. Reference checks cover all five production projects. Domain feature tests will follow their implementations.
 
 ### REQ-004 --- Dependency injection
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-003
 
 **Requirement:** Register services at composition root with explicit lifetimes; inject interfaces for storage, rendering and export.
 
 **Acceptance criteria:**
 
-- [ ] Tests replace services with fakes without global mutable state.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Tests replace services with fakes without global mutable state.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — All 15 tests passed. Fake storage, preview and export capabilities were independently injected without opening a window. Separate compositions isolate state and each window receives a new view model. The shell launched and closed with exit code 0. Default registrations report unavailable capabilities until their operational requirements are implemented.
 
 ### REQ-005 --- Rendering abstraction
 
@@ -196,6 +200,8 @@ The release demonstration includes save/reopen, gray-to-red animation, landmark 
 
 - [ ] CI runs restore, build and tests on clean checkout.
 - [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — The [Windows workflow](.github/workflows/windows.yml) parsed successfully and its commands match the README. Locked restore, Release build and all 15 tests passed from the repository root and a fresh local source copy using SDK 10.0.402. Hosted Windows CI verification remains pending until the workflow and project changes are pushed.
 
 ### REQ-010 --- Logging
 

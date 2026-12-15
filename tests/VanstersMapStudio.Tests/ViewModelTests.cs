@@ -1,6 +1,5 @@
 using System.Collections.Generic;
-using VanstersMapStudio.Core;
-using VanstersMapStudio.ViewModels;
+using VanstersMapStudio.Mvvm;
 using Xunit;
 
 namespace VanstersMapStudio.Tests;
@@ -10,7 +9,7 @@ public class ViewModelTests
     [Fact]
     public void MainWindowTitleIsAvailableWithoutWpfStartup()
     {
-        var viewModel = new MainWindowViewModel();
+        var viewModel = CompositionRoot.CreateDefault().CreateMainWindowViewModel();
 
         Assert.Equal("Vansters Map Studio", viewModel.Title);
     }

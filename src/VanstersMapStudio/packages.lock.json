@@ -1,6 +1,28 @@
 {
   "version": 1,
   "dependencies": {
-    "net10.0-windows7.0": {}
+    "net10.0-windows7.0": {
+      "vanstersmapstudio.core": {
+        "type": "Project"
+      },
+      "vanstersmapstudio.export": {
+        "type": "Project",
+        "dependencies": {
+          "VanstersMapStudio.Core": "[1.0.0, )"
+        }
+      },
+      "vanstersmapstudio.infrastructure": {
+        "type": "Project",
+        "dependencies": {
+          "VanstersMapStudio.Core": "[1.0.0, )"
+        }
+      },
+      "vanstersmapstudio.rendering": {
+        "type": "Project",
+        "dependencies": {
+          "VanstersMapStudio.Core": "[1.0.0, )"
+        }
+      }
+    }
   }
 }

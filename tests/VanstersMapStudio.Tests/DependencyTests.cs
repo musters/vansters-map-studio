@@ -1,7 +1,10 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Reflection;
+using System.Runtime.Versioning;
 using System.Text.Json;
+using System.Xml.Linq;
 using Xunit;
 
 namespace VanstersMapStudio.Tests;
@@ -18,9 +21,34 @@ public class DependencyTests
     }
 
     [Fact]
-    public void ApplicationHasNoNuGetDependencies()
+    public void DomainLoadsWithoutDesktopDependencies()
     {
-        var path = Path.Combine(RepositoryRoot(), "src", "VanstersMapStudio", "packages.lock.json");
+        var core = Assembly.Load("VanstersMapStudio.Core");
+        Assert.DoesNotContain(core.GetReferencedAssemblies(), reference =>
+            reference.Name is "PresentationCore" or "PresentationFramework" or "WindowsBase");
+        Assert.Null(core.GetCustomAttribute<TargetPlatformAttribute>());
+    }
+
+    [Theory]
+    [InlineData("VanstersMapStudio.Core")]
+    [InlineData("VanstersMapStudio.Infrastructure", "VanstersMapStudio.Core")]
+    [InlineData("VanstersMapStudio.Rendering", "VanstersMapStudio.Core")]
+    [InlineData("VanstersMapStudio.Export", "VanstersMapStudio.Core")]
+    [InlineData("VanstersMapStudio", "VanstersMapStudio.Core", "VanstersMapStudio.Export",
+        "VanstersMapStudio.Infrastructure", "VanstersMapStudio.Rendering")]
+    public void ProductionProjectsRespectLayerBoundaries(string name, params string[] expected)
+    {
+        var directory = Path.Combine(RepositoryRoot(), "src", name);
+        var project = XDocument.Load(Path.Combine(directory, name + ".csproj"));
+        var references = project.Descendants("ProjectReference")
+            .Select(item => Path.GetFileNameWithoutExtension(item.Attribute("Include")!.Value))
+            .Order(StringComparer.Ordinal);
+        Assert.Equal(expected, references);
+
+        if (name != "VanstersMapStudio")
+            Assert.Empty(project.Descendants("UseWPF"));
+
+        var path = Path.Combine(directory, "packages.lock.json");
         using var graph = JsonDocument.Parse(File.ReadAllText(path));
         var targets = graph.RootElement.GetProperty("dependencies").EnumerateObject();
         Assert.NotEmpty(targets);
