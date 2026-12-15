@@ -1,0 +1,8 @@
+<Window x:Class="VanstersMapStudio.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Vansters Map Studio" Width="1024" Height="720"
+        WindowStartupLocation="CenterScreen">
+    <TextBlock Text="Vansters Map Studio" FontSize="28"
+               HorizontalAlignment="Center" VerticalAlignment="Center" />
+</Window>

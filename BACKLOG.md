@@ -1,0 +1,1782 @@
+# Vansters Map Studio — Product and Engineering Backlog
+
+Version 1.2 | Planning baseline | Windows 11 x64
+
+## Objective
+
+Build a local-first native desktop application for Vanny Vansters. Turn recorded GPS tracks into geographically accurate 10–15 second animated introductions and landmark minimaps for DaVinci Resolve. Show the route in gray, turn the travelled portion red, move an activity marker and reveal labelled landmark stars. Start with hiking and support canoeing and road trips through the same engine.
+
+## Architectural decisions and constraints
+
+- C# and .NET 10 LTS with WPF, first-party MVVM helpers and a manual composition root. Pin the SDK in global.json, initially 10.0.402. No CommunityToolkit.Mvvm, browser runtime, cloud dependency, telemetry or required AI.
+- Use VanstersMapStudio.slnx with production projects under src and VanstersMapStudio.Tests under tests. Introduce projects as needed. VanstersMapStudio is the WPF shell. Core owns domain models, contracts, geography and deterministic scene evaluation. Infrastructure, Rendering and Export depend on Core and communicate through contracts. The shell composes them. No WPF or renderer-specific types in Core.
+- Prefer .NET and Windows APIs. No NuGet packages in the WPF app or direct third-party NuGet references in production. Pin xUnit and related test packages only in VanstersMapStudio.Tests. No unlicensed code. Document need, alternatives, compatibility and licensing and obtain explicit consent before any new third-party dependency. SkiaSharp, NetTopologySuite and ProjNet are unapproved.
+- The approved first trial for REQ-005 uses Direct2D software rendering to WIC bitmaps and DirectWrite for text behind IFrameRenderer. These Windows APIs support offscreen rendering without adding a runtime package. Verify offscreen output, resource lifetime, fidelity and 4K cost before adopting it. WPF displays preview frames. GPU rendering and hardware encoding are independent optional optimizations.
+- Use user-installed FFmpeg for video encoding and ffprobe for inspection. Do not download or redistribute either. Editing and PNG output must work without these tools.
+- Preview and export share one scene evaluator. WGS84 longitude then latitude, double precision, distances in metres, UTC timestamps, rational frame rates, zero-based integer frames and physical output pixels. Start with local WGS84 UTM. Persist zone and hemisphere.
+- Use a portable folder containing a versioned JSON .vmsproj document and managed Assets with relative references, hashes and provenance. Preserve originals. Keep application preferences and disposable caches separate.
+- Use recorded GPX first. No assumed rights to official Nastawgan Trails GPX. Never scrape public map tiles. Review dataset-specific terms, including https://www.openstreetmap.org/copyright and https://open.canada.ca/en/open-government-licence-canada where relevant.
+- Use synthetic fixtures until real Hermit Lake data and permissions are available. Brand artwork, final FPS, GPU model and Resolve edition remain unconfirmed.
+
+## Implementation contract
+
+Read this entire file and AGENTS.md before editing. Inspect existing code and tests. Work on one requirement at a time in dependency order. Document rationale before architectural changes. Append stable IDs without renumbering. Do not implement unrelated later features. No placeholder successes or silent data loss. Use nullable references, invariant serialization, async cancellation and explicit disposal of native resources.
+
+Add tests with each implementation, build, run dotnet test from the repository root after every build or code change, review twice and keep Help and README current. Record manual checks separately. Leave each item open until implementation, tests and all applicable acceptance checks pass. Skipped integration tests do not prove acceptance.
+
+Dependencies govern implementation order. Later acceptance checks can keep an implemented foundation open without blocking work that consumes its tested capabilities. REQ-013 stays open through the full round trip including REQ-012 and later models. REQ-037 awaits intro and minimap exports. REQ-104 awaits the complete UI workflow. REQ-129 uses test output adapters first and stays open through format-specific failure tests. Verify REQ-089 and REQ-092 in Resolve under REQ-113. For requirements with no listed prerequisites, follow the milestone order and applicable cross-cutting constraints. Implementation prerequisites do not imply runtime dependencies on video tools for PNG output. Apply privacy, accessibility, error handling, testing and documentation throughout.
+
+## Delivery sequence
+
+P0 is the first usable release. P1 covers follow-up improvements and P2 optional work. Each number below is the suffix of a stable REQ ID. Read each row left to right, one requirement at a time. The sequence covers each P0 item once. The final verification row closes work developed throughout the earlier milestones.
+
+| Milestone | P0 implementation or verification order |
+| --- | --- |
+| Desktop and engineering foundations | 001 → 008 → 002 → 003 → 004 → 009 → 010 → 020 → 121 |
+| Tolerances and native rendering, geography and video trials | 125 → 005 → 006 → 046 → 007 → 088 → 093 → 094 |
+| Portable project and safe storage | 049 → 050 → 011 → 038 → 039 → 120 → 015 → 013 → 118 → 016 → 012 → 119 → 122 → 017 |
+| Recorded route and geographic bounds | 021 → 024 → 025 → 026 → 027 → 028 → 029 → 034 |
+| Route-only preview and styling | 047 → 048 → 051 → 052 → 053 → 124 → 056 → 059 → 060 → 037 |
+| Deterministic timeline and workspace | 067 → 085 → 068 → 069 → 086 → 087 → 073 → 074 → 104 |
+| Licensed maps and attribution | 036 → 022 → 040 → 041 |
+| Landmarks and minimaps | 061 → 062 → 076 → 064 → 065 → 077 → 063 → 078 → 079 → 081 → 082 → 084 → 123 |
+| Shared export safeguards | 126 → 128 → 095 → 096 → 097 → 098 → 099 → 101 → 129 |
+| User-facing output formats | 092 → 091 → 089 |
+| Workflow, quality and release verification | 105 → 107 → 108 → 110 → 111 → 112 → 113 → 114 → 117 |
+
+Keep verification evidence under the relevant item. Revisit deferred acceptance checks as soon as the required workflow exists.
+
+## First-release output plan
+
+| Deliverable | How it is used | Required tools at runtime |
+| --- | --- | --- |
+| Opaque H.264 MP4 intro (REQ-089) | 10–15 seconds, including a 3840×2160 UHD preset | User-installed FFmpeg encodes and decodes test samples. User-installed ffprobe inspects the finished stream. |
+| Transparent landmark PNG (REQ-092) | One still per manual export. Place bottom left and set the duration in Resolve. | Built-in Windows APIs |
+| PNG sequence (REQ-091) | Lossless, numbered RGBA frames for manual import as an image sequence | Built-in Windows APIs |
+
+Transparent PNG support is required in P0. Animated minimap controls (REQ-080) and batch generation (REQ-083) are P1. Transparent MOV video (REQ-090) is P2. None of these later features gates the P0 workflow.
+
+### Starting points for H.264 evaluation
+
+Use these as comparison cases for REQ-085, REQ-089 and REQ-128. They are provisional targets for testing, independent of the final timeline FPS. A quality-based encode can vary with scene complexity.
+
+| Profile | Pixels | Target video bitrate | Estimated video payload for 15 seconds |
+| --- | --- | --- | --- |
+| HD draft | 1920×1080 | 8 Mb/s | 15 MB |
+| HD high quality | 1920×1080 | 16 Mb/s | 30 MB |
+| UHD draft | 3840×2160 | 20 Mb/s | 37.5 MB |
+| UHD high quality | 3840×2160 | 40 Mb/s | 75 MB |
+| UHD very high quality | 3840×2160 | 60 Mb/s | 112.5 MB |
+
+Estimate decimal MB as target Mb/s × seconds ÷ 8, excluding container overhead. Compare fine text, red strokes and file size on a representative map before selecting defaults. Report working memory separately in MiB.
+
+The release demonstration includes save/reopen, gray-to-red animation, landmark stars, a licensed local raster and a route-only run. Verify the intro and transparent minimap in Resolve. No paid map service is required.
+
+## Architecture and engineering
+
+### REQ-001 --- Windows desktop application
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** None beyond foundation and applicable cross-cutting constraints
+
+**Requirement:** Target Windows 11 x64 using WPF and C# on .NET 10 LTS; use SDK-style projects and pin SDK via global.json.
+
+**Acceptance criteria:**
+
+- [ ] dotnet build and dotnet run succeed on a clean Windows 11 development machine; no browser runtime required.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification (2026-12-15)** — Windows 11 x64, SDK 10.0.402. Repository and fresh source copy both built without warnings and passed the x64 WPF startup test. Automated dotnet run --no-build check found the expected window and closed it with exit code 0. Clean-machine verification remains pending. No manual checks recorded.
+
+### REQ-002 --- MVVM separation
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-001
+
+**Requirement:** Use Core, Models, Services, ViewModels and Views with first-party MVVM helpers and xUnit tests. Keep business logic outside code-behind.
+
+**Acceptance criteria:**
+
+- [ ] View models can be instantiated and tested without opening a window; code-behind is limited to view concerns.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-003 --- Solution boundaries
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-002
+
+**Requirement:** Separate desktop UI, domain and geographic logic, infrastructure, rendering, export and tests as described above. Keep domain code independent of WPF.
+
+**Acceptance criteria:**
+
+- [ ] Dependency graph has no cycles; domain tests run without UI initialization.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-004 --- Dependency injection
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-003
+
+**Requirement:** Register services at composition root with explicit lifetimes; inject interfaces for storage, rendering and export.
+
+**Acceptance criteria:**
+
+- [ ] Tests replace services with fakes without global mutable state.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-005 --- Rendering abstraction
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-003, REQ-008, REQ-125
+
+**Requirement:** Define IFrameRenderer for immutable scene, camera, output size and frame state. Test Direct2D software rendering into WIC bitmaps with DirectWrite text. Document results before selecting a backend.
+
+**Acceptance criteria:**
+
+- [ ] Render a synthetic route, raster and text to an offscreen bitmap without WPF. Check repeated rendering, resource disposal, 4K pixel dimensions and text fidelity against documented tolerances. The renderer can change without changing the project model.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-006 --- GIS abstraction
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-003, REQ-125
+
+**Requirement:** Isolate coordinate transforms and spatial operations. Use explicit CRS and axis ordering. Start with first-party WGS84 and local UTM support.
+
+**Acceptance criteria:**
+
+- [ ] Known control points project correctly and domain does not depend on a tile provider.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-007 --- Encoder abstraction
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-003, REQ-008
+
+**Requirement:** Define IVideoEncoder and implement an external FFmpeg process adapter. Use explicit arguments, drain diagnostics without blocking, propagate process errors and dispose streams and processes. Support CPU encoding without a GPU.
+
+**Acceptance criteria:**
+
+- [ ] Fake encoder tests cover frame order, early exit and failure. A real encoder receives frames in order. A nonzero exit cannot publish output. Redact paths and GPS data in diagnostics.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-008 --- Dependency governance
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** None beyond foundation and applicable cross-cutting constraints
+
+**Requirement:** Pin NuGet versions and record package, native binary and font licences; prefer permissive libraries.
+
+**Acceptance criteria:**
+
+- [ ] Third-party inventory identifies versions, licences and redistribution obligations; no unreviewed dependency ships.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-009 --- Build automation
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-001, REQ-008
+
+**Requirement:** Provide reproducible CLI build and test commands and Windows CI.
+
+**Acceptance criteria:**
+
+- [ ] CI runs restore, build and tests on clean checkout.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-010 --- Logging
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** None beyond foundation and applicable cross-cutting constraints
+
+**Requirement:** Use structured local logs with severity and rolling retention; omit GPS coordinates and personal paths by default.
+
+**Acceptance criteria:**
+
+- [ ] Failed import/export has actionable diagnostic ID; logs contain no route coordinates by default.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+## Project lifecycle and persistence
+
+### REQ-011 --- Create adventure project
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-003, REQ-050
+
+**Requirement:** Create a named project with activity type, title, region and optional date.
+
+**Acceptance criteria:**
+
+- [ ] New project opens with empty route and default theme.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-012 --- Open project
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-013, REQ-016, REQ-120, REQ-121
+
+**Requirement:** Open a project from disk and validate schema before loading.
+
+**Acceptance criteria:**
+
+- [ ] Invalid project produces actionable error without replacing current state.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-013 --- Save project
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-011, REQ-015, REQ-120
+
+**Requirement:** Persist versioned JSON with relative asset references and invariant numeric serialization.
+
+**Acceptance criteria:**
+
+- [ ] Save/reopen preserves source identities, asset hashes, approvals, route occurrences, projection, layer settings, camera, timeline, theme, landmarks, minimap settings and export presets. References remain portable when the folder moves.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-014 --- Save As
+
+**Priority:** P1\
+**Status:** Open\
+**Dependencies:** REQ-013
+
+**Requirement:** Copy project and referenced assets to a new location without changing original.
+
+**Acceptance criteria:**
+
+- [ ] Original remains byte-identical; new project opens independently.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-015 --- Project asset storage
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-011, REQ-038, REQ-120, REQ-121
+
+**Requirement:** Copy imported GPX and approved map assets into project-managed storage; record hashes and provenance.
+
+**Acceptance criteria:**
+
+- [ ] Moving entire project folder preserves referenced assets.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-016 --- Schema migration
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-013
+
+**Requirement:** Version project format and implement explicit migrations; reject unsupported future versions safely.
+
+**Acceptance criteria:**
+
+- [ ] Migration fixtures load; future schema is not silently overwritten.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-017 --- Dirty state
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-013, REQ-118
+
+**Requirement:** Track edits and prompt on close, new or open.
+
+**Acceptance criteria:**
+
+- [ ] Cancel retains unsaved changes; save/discard behave as selected.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-018 --- Autosave recovery
+
+**Priority:** P1\
+**Status:** Open\
+**Dependencies:** REQ-013
+
+**Requirement:** Write atomic recovery snapshots separately from user saves.
+
+**Acceptance criteria:**
+
+- [ ] Simulated interruption offers recovery without overwriting last saved project.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-019 --- Recent projects
+
+**Priority:** P1\
+**Status:** Open\
+**Dependencies:** None beyond foundation and applicable cross-cutting constraints
+
+**Requirement:** Store recent project paths locally and allow removal.
+
+**Acceptance criteria:**
+
+- [ ] Missing files are handled gracefully.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-020 --- Application settings
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-002, REQ-004
+
+**Requirement:** Provide a Settings dialog backed by a versioned local JSON file under AppData, separate from projects. Store tool locations and resource limits locally. Validate proposed values, prepare folders and persist atomically before updating live settings.
+
+**Acceptance criteria:**
+
+- [ ] Preferences survive restart. Invalid files produce a warning and safe defaults. Failed save preserves prior preferences and project state.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+## GPS import and route processing
+
+### REQ-021 --- Import recorded GPX
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-015, REQ-121
+
+**Requirement:** Import Strava GPX tracks and track segments with latitude, longitude, optional elevation and timestamps; prohibit XML external entities.
+
+**Acceptance criteria:**
+
+- [ ] Valid GPX 1.0/1.1 loads; malformed or malicious XML is rejected safely.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-022 --- Import official route
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-021, REQ-038, REQ-039
+
+**Requirement:** Import separate GPX track or route as reference geometry. Keep it hidden by default pending licence review. Never substitute it for the recording or snap the recording to it.
+
+**Acceptance criteria:**
+
+- [ ] Recorded and official layers retain independent identities and visibility.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-023 --- Import GeoJSON
+
+**Priority:** P1\
+**Status:** Open\
+**Dependencies:** REQ-015
+
+**Requirement:** Support LineString and MultiLineString in WGS84 as alternate route inputs.
+
+**Acceptance criteria:**
+
+- [ ] Valid features load; unsupported geometries are explained.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-024 --- Route validation
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-021
+
+**Requirement:** Reject nonfinite or out-of-range coordinates; flag empty segments and suspicious jumps.
+
+**Acceptance criteria:**
+
+- [ ] Invalid points produce diagnostics; source file remains unchanged.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-025 --- Preserve original data
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-021
+
+**Requirement:** Keep raw imported samples immutable; store processing settings separately.
+
+**Acceptance criteria:**
+
+- [ ] Reset processing restores original geometry exactly.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-026 --- Segment gaps
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-024
+
+**Requirement:** Represent GPX segment boundaries explicitly; do not draw or count artificial connections by default.
+
+**Acceptance criteria:**
+
+- [ ] Two disconnected segments show a gap and no connecting distance.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-027 --- Distance calculation
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-026, REQ-006
+
+**Requirement:** Compute cumulative geodesic distance in metres using WGS84-compatible algorithm.
+
+**Acceptance criteria:**
+
+- [ ] Known distance fixtures meet documented tolerance; duplicate points add zero.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-028 --- Route interpolation
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-027
+
+**Requirement:** Interpolate marker position by cumulative distance, with clamping and segment-aware handling.
+
+**Acceptance criteria:**
+
+- [ ] Start/end and intermediate positions match fixtures. Duplicate samples and zero-length segments never divide by zero. Document and test a deterministic tie rule at equal cumulative distances across gaps. Never interpolate across a gap. Explain when a route has no travel distance.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-029 --- Timestamp handling
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-021
+
+**Requirement:** Normalize valid timestamps to UTC; detect missing or nonmonotonic values.
+
+**Acceptance criteria:**
+
+- [ ] Distance mode remains usable with absent timestamps; time mode explains invalid data.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-030 --- Elevation statistics
+
+**Priority:** P1\
+**Status:** Open\
+**Dependencies:** REQ-027
+
+**Requirement:** Compute optional elevation gain/loss using documented filtering and missing-data policy.
+
+**Acceptance criteria:**
+
+- [ ] Missing elevations display unavailable rather than zero; fixture results are repeatable.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-031 --- Route simplification
+
+**Priority:** P1\
+**Status:** Open\
+**Dependencies:** REQ-025, REQ-027
+
+**Requirement:** Offer configurable display simplification preserving endpoints and segment boundaries; retain full-resolution statistics.
+
+**Acceptance criteria:**
+
+- [ ] Simplified route stays within selected tolerance and does not change raw distance.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-032 --- Route trimming
+
+**Priority:** P1\
+**Status:** Open\
+**Dependencies:** REQ-025, REQ-027
+
+**Requirement:** Allow non-destructive start/end trimming for privacy or recording artifacts.
+
+**Acceptance criteria:**
+
+- [ ] Exported geometry and statistics exclude trimmed portions; reset restores source.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-033 --- Route direction
+
+**Priority:** P1\
+**Status:** Open\
+**Dependencies:** REQ-028
+
+**Requirement:** Allow reversing presentation direction without mutating source; disable timestamp mode if incompatible.
+
+**Acceptance criteria:**
+
+- [ ] Marker and distance order reverse consistently.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-034 --- Route bounds
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-024
+
+**Requirement:** Compute padded bounds including visible route and optionally landmarks.
+
+**Acceptance criteria:**
+
+- [ ] Fit view contains all selected geometry; degenerate bounds remain usable.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-035 --- Route comparison
+
+**Priority:** P1\
+**Status:** Open\
+**Dependencies:** REQ-022, REQ-039
+
+**Requirement:** Show official route as independent dashed reference, default hidden pending licence approval.
+
+**Acceptance criteria:**
+
+- [ ] Deviations remain visible; no automatic snapping to official trail.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+## Map data and licensing
+
+### REQ-036 --- Offline base map import
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-046, REQ-015, REQ-038, REQ-121
+
+**Requirement:** Import a georeferenced raster with explicit CRS and extent or world file. Require a matching project UTM CRS initially and document QGIS reprojection and export. Diagnose unsupported transforms.
+
+**Acceptance criteria:**
+
+- [ ] Raster and route align at known control points without network access.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-037 --- Route-only fallback
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-005, REQ-034, REQ-051, REQ-056
+
+**Requirement:** Render route and landmarks on plain background without a base map.
+
+**Acceptance criteria:**
+
+- [ ] Intro and minimap export successfully offline with no map dataset.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-038 --- Map source registry
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** None beyond foundation and applicable cross-cutting constraints
+
+**Requirement:** Record provider, dataset version, licence, attribution, acquisition date, permitted use and public source URL where applicable. Identify user recordings and original artwork as local sources without requiring a public URL.
+
+**Acceptance criteria:**
+
+- [ ] Each visible layer resolves to a provenance record.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-039 --- Licence approval
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-038
+
+**Requirement:** Require explicit user review of commercial video rights before export of third-party layers. Bind approval to the source identity, content hash and terms. Invalidate it when the content or terms change.
+
+**Acceptance criteria:**
+
+- [ ] Unknown or stale rights block export of visible affected layers. Identify the layer and let the user hide it and continue. Approval survives reopening an unchanged project.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-040 --- Attribution rendering
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-039, REQ-056, REQ-059
+
+**Requirement:** Render readable attribution for visible sources in intro and minimap according to source terms.
+
+**Acceptance criteria:**
+
+- [ ] Attribution remains inside safe area and visible in exported frames.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-041 --- Attribution manifest
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-038, REQ-039
+
+**Requirement:** Generate text and JSON credits alongside exports including URLs and licence notes.
+
+**Acceptance criteria:**
+
+- [ ] Credits reflect only used sources and include required notices.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-042 --- Local vector data
+
+**Priority:** P1\
+**Status:** Open\
+**Dependencies:** REQ-046, REQ-038
+
+**Requirement:** Support imported licensed GeoJSON layers for water, roads, forest and trails.
+
+**Acceptance criteria:**
+
+- [ ] Layer style and visibility work offline; unsupported features report errors.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-043 --- Offline data acquisition
+
+**Priority:** P1\
+**Status:** Open\
+**Dependencies:** None beyond foundation and applicable cross-cutting constraints
+
+**Requirement:** Document obtaining OSM extracts and Canadian open data; do not bulk download public OSM tiles.
+
+**Acceptance criteria:**
+
+- [ ] No automated public tile scraping; downloaded assets have source records.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-044 --- Elevation data
+
+**Priority:** P1\
+**Status:** Open\
+**Dependencies:** REQ-046, REQ-038
+
+**Requirement:** Import licensed georeferenced DEM and derive hillshade or contours with documented units and no-data handling.
+
+**Acceptance criteria:**
+
+- [ ] Known DEM fixture produces aligned terrain; missing cells do not create false elevations.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-045 --- Map cache
+
+**Priority:** P1\
+**Status:** Open\
+**Dependencies:** REQ-015
+
+**Requirement:** Cache processed local assets by source hash, CRS and processing settings.
+
+**Acceptance criteria:**
+
+- [ ] Changed source invalidates cache; cache deletion does not delete originals.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+## Map composition and styling
+
+### REQ-046 --- Coordinate projection
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-006
+
+**Requirement:** Project into the saved local WGS84 UTM zone and hemisphere. Document supported extents and reject unsupported zone crossings, polar and antimeridian cases with guidance.
+
+**Acceptance criteria:**
+
+- [ ] Route, landmarks and basemap use identical world-to-screen transform; unsupported extents fail clearly.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-047 --- Map viewport
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-046, REQ-005, REQ-034
+
+**Requirement:** Implement pan, zoom and fit with consistent screen/world conversions.
+
+**Acceptance criteria:**
+
+- [ ] Zoom around cursor preserves its geographic position within tolerance.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-048 --- Layer ordering
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-005
+
+**Requirement:** Draw background, terrain, water, roads, reference route, recorded route, markers, labels and attribution in explicit order.
+
+**Acceptance criteria:**
+
+- [ ] Overlapping layers follow configured order in preview and export.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-049 --- Theme model
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** None beyond foundation and applicable cross-cutting constraints
+
+**Requirement:** Store reusable versioned themes with colors, fonts, line widths and marker styles.
+
+**Acceptance criteria:**
+
+- [ ] Theme changes propagate to both compositions; project can override defaults.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-050 --- Default theme
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-049
+
+**Requirement:** Provide provisional dark charcoal green #202625, water #304B55, contours #48524A, gray #858585, red #E64640, gold #F7D36B and text #F5F5F5.
+
+**Acceptance criteria:**
+
+- [ ] Default theme matches tokens; all colors editable and not represented as approved brand standards.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-051 --- Route stroke
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-048, REQ-050, REQ-034, REQ-047, REQ-026
+
+**Requirement:** Render complete recorded route in gray with configurable width, caps and joins.
+
+**Acceptance criteria:**
+
+- [ ] Route is visible at zero progress and stays aligned at all zoom levels.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-052 --- Progress stroke
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-051, REQ-028
+
+**Requirement:** Render travelled portion in red above gray route; support partial segment endpoint.
+
+**Acceptance criteria:**
+
+- [ ] At 0% no red; at 100% entire route red; no future segment colored.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-053 --- Activity marker
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-052
+
+**Requirement:** Render a configurable hiking, canoe or vehicle icon at the current position. Custom icon import follows in REQ-055.
+
+**Acceptance criteria:**
+
+- [ ] Marker follows exact progress endpoint and maintains screen-space size.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-054 --- Marker orientation
+
+**Priority:** P1\
+**Status:** Open\
+**Dependencies:** REQ-053
+
+**Requirement:** Optionally orient marker to route tangent with stable behavior at stationary points.
+
+**Acceptance criteria:**
+
+- [ ] Heading changes smoothly; disabled mode remains upright.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-055 --- Custom icon import
+
+**Priority:** P1\
+**Status:** Open\
+**Dependencies:** REQ-053, REQ-015
+
+**Requirement:** Import PNG or sanitized SVG assets with recorded rights and size limits.
+
+**Acceptance criteria:**
+
+- [ ] Invalid assets fail safely; transparent icons render correctly.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-056 --- Map labels
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-049, REQ-005, REQ-124
+
+**Requirement:** Render configurable title, region and geographic labels with font fallback and halo.
+
+**Acceptance criteria:**
+
+- [ ] Text remains readable at target resolution and does not clip silently.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-057 --- Scale bar
+
+**Priority:** P1\
+**Status:** Open\
+**Dependencies:** REQ-047
+
+**Requirement:** Compute scale from current camera and projection; allow hiding.
+
+**Acceptance criteria:**
+
+- [ ] Known map scale matches measured screen distance within documented tolerance.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-058 --- North indicator
+
+**Priority:** P1\
+**Status:** Open\
+**Dependencies:** REQ-047
+
+**Requirement:** Display north arrow accounting for camera rotation; allow hiding.
+
+**Acceptance criteria:**
+
+- [ ] Arrow reflects camera bearing correctly.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-059 --- Safe areas
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-047
+
+**Requirement:** Provide configurable title/action safe margins and preview guides.
+
+**Acceptance criteria:**
+
+- [ ] Guides are not exported; out-of-bounds labels produce warning.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-060 --- Layer controls
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-048
+
+**Requirement:** Expose visibility, opacity and supported style controls for each layer.
+
+**Acceptance criteria:**
+
+- [ ] Changes appear immediately in preview and persist.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+## Landmarks and timeline
+
+### REQ-061 --- Create landmark
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-028, REQ-047, REQ-013, REQ-029
+
+**Requirement:** Let users click a route, enter coordinates or type a distance. Show candidate crossings with segment, distance and time when available. Highlight the selected occurrence and require a choice for ambiguity. Save a stable landmark ID, route identity, segment, sample interval, fractional position, coordinates and cumulative distance in the project.
+
+**Acceptance criteria:**
+
+- [ ] A keyboard user can choose the second visit to the same coordinates. After save/reopen the same visit is highlighted and drives reveal and minimap progress. Gaps cannot be selected as traversed edges.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-062 --- Edit landmark
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-061
+
+**Requirement:** Edit label, icon, color, description and label offset.
+
+**Acceptance criteria:**
+
+- [ ] Changes persist and appear in both compositions.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-063 --- Delete landmark
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-061, REQ-076, REQ-077
+
+**Requirement:** Remove landmark with undo support.
+
+**Acceptance criteria:**
+
+- [ ] Associated minimap is flagged or removed only with confirmation.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-064 --- Landmark reveal
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-061, REQ-069, REQ-056
+
+**Requirement:** Reveal star and label when progress crosses configured route distance.
+
+**Acceptance criteria:**
+
+- [ ] Seeking before/after threshold gives correct visibility without playback history.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-065 --- Landmark animation
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-064
+
+**Requirement:** Support configurable fade/scale duration and optional hold.
+
+**Acceptance criteria:**
+
+- [ ] Animation is deterministic at arbitrary frames; zero duration works.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-066 --- Label collision
+
+**Priority:** P1\
+**Status:** Open\
+**Dependencies:** REQ-056, REQ-064
+
+**Requirement:** Detect overlapping landmark labels and allow manual offset overrides.
+
+**Acceptance criteria:**
+
+- [ ] Preview warns on unresolved collisions; export honors manual placement.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-067 --- Intro duration
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-011
+
+**Requirement:** Default 15 seconds, configurable including 10--15 seconds; define exact frame count.
+
+**Acceptance criteria:**
+
+- [ ] 30 fps and 15 seconds yields 450 frames indexed 0--449.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-068 --- Intro phases
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-067, REQ-047, REQ-085
+
+**Requirement:** Provide editable establish, camera approach, route travel and final hold phases. P0 interpolates automatically between calculated camera endpoints. User-authored camera keyframes remain P1.
+
+**Acceptance criteria:**
+
+- [ ] Default phases at 15 seconds span 0–2, 2–4, 4–13 and 13–15 seconds. A 10-second preset has valid ordered phases. Document how duration changes affect boundaries. Reject invalid ranges and test direct seeking at every boundary.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-069 --- Distance-based progress
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-068, REQ-028
+
+**Requirement:** Map travel phase to cumulative route distance with selectable easing.
+
+**Acceptance criteria:**
+
+- [ ] Progress is monotonic and reaches 100% by final hold.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-070 --- Time-based progress
+
+**Priority:** P1\
+**Status:** Open\
+**Dependencies:** REQ-029, REQ-068
+
+**Requirement:** Optionally map valid GPS timestamps to timeline, with configurable pause compression.
+
+**Acceptance criteria:**
+
+- [ ] Missing timestamps disable mode with explanation; stationary periods are handled.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-071 --- Progress keyframes
+
+**Priority:** P1\
+**Status:** Open\
+**Dependencies:** REQ-069
+
+**Requirement:** Allow explicit frame/distance anchors for landmark holds and pacing.
+
+**Acceptance criteria:**
+
+- [ ] Anchors interpolate monotonically; conflicting anchors rejected.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-072 --- Camera keyframes
+
+**Priority:** P1\
+**Status:** Open\
+**Dependencies:** REQ-047, REQ-068
+
+**Requirement:** Animate center, zoom and optional bearing with interpolation.
+
+**Acceptance criteria:**
+
+- [ ] Seeking directly to a frame yields same camera as sequential playback.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-073 --- Timeline scrubbing
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-086
+
+**Requirement:** Provide playhead, frame/time display and seek controls.
+
+**Acceptance criteria:**
+
+- [ ] First, last and arbitrary frames render correctly while paused.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-074 --- Playback controls
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-073
+
+**Requirement:** Provide play, pause, stop and frame step.
+
+**Acceptance criteria:**
+
+- [ ] Playback follows project FPS; slow preview may skip display frames but not export frames.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-075 --- Summary overlay
+
+**Priority:** P1\
+**Status:** Open\
+**Dependencies:** REQ-027, REQ-056, REQ-030, REQ-029
+
+**Requirement:** Optionally show total distance, elevation and duration with explicit units and missing-value handling.
+
+**Acceptance criteria:**
+
+- [ ] Displayed metrics match processed route; unavailable values are omitted.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-076 --- Undo and redo
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-017, REQ-062
+
+**Requirement:** Support reversible edits to landmarks, styles, camera and timeline.
+
+**Acceptance criteria:**
+
+- [ ] Undo/redo restores exact prior project state; new edit clears redo branch.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+## Minimap compositions
+
+### REQ-077 --- Minimap creation
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-061, REQ-049
+
+**Requirement:** Create independent composition for any landmark or selected route distance.
+
+**Acceptance criteria:**
+
+- [ ] Each minimap references shared route and theme but has its own settings.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-078 --- Minimap progress
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-077, REQ-052, REQ-053
+
+**Requirement:** Show gray full route and red travelled portion at selected occurrence.
+
+**Acceptance criteria:**
+
+- [ ] Progress matches intro at equivalent distance, including repeated crossings.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-079 --- Minimap camera
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-077, REQ-047
+
+**Requirement:** Support whole-route overview and local zoom around current position.
+
+**Acceptance criteria:**
+
+- [ ] Marker remains visible and camera can be overridden.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-080 --- Minimap animation
+
+**Priority:** P1\
+**Status:** Open\
+**Dependencies:** REQ-078, REQ-086
+
+**Requirement:** Support static or animated progress around selected point with optional fade in/out.
+
+**Acceptance criteria:**
+
+- [ ] Clip duration and start/end progress are configurable; seeking is deterministic.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-081 --- Minimap layout
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-077, REQ-056, REQ-085
+
+**Requirement:** Provide configurable panel opacity, rounded corners, padding and label density. Use 960x720 as an editable starting size for a transparent PNG minimap.
+
+**Acceptance criteria:**
+
+- [ ] Outside panel is transparent; labels fit at default 960x720.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-082 --- Overlay placement preview
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-081, REQ-059
+
+**Requirement:** Preview the overlay bottom left over a neutral background or sample footage. Suggest approximately 10% of the target frame area, preserving aspect ratio. Allow placement and scale adjustment with safe margins. Keep placement independent of the exported PNG pixel dimensions.
+
+**Acceptance criteria:**
+
+- [ ] Show export dimensions, displayed size and percentage of target area. On 3840×2160, 960×720 at native size covers about 8.3% and 1052×789 covers about 10%. Preview scaling leaves the PNG dimensions unchanged. Exclude placement, footage and guides from the PNG.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-083 --- Minimap batch generation
+
+**Priority:** P1\
+**Status:** Open\
+**Dependencies:** REQ-077, REQ-100
+
+**Requirement:** Generate one minimap per selected landmark with stable names.
+
+**Acceptance criteria:**
+
+- [ ] Batch output count matches selected landmarks; collisions handled safely.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-084 --- Minimap attribution
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-081, REQ-040
+
+**Requirement:** Include readable source attribution or approved alternative placement per licence.
+
+**Acceptance criteria:**
+
+- [ ] Export validation rejects missing required credits.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+## Export and rendering pipeline
+
+### REQ-085 --- Export presets
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-067
+
+**Requirement:** Provide 1920×1080 and 3840×2160 intro presets, configurable FPS and independent minimap pixel size. Support 24, 25, 30, 50, 60 and rational rates such as 30000/1001. Persist the selected quality or bitrate mode and applicable values.
+
+**Acceptance criteria:**
+
+- [ ] Presets survive save/reopen. Document a single frame-count rounding rule and test integer and rational rates, first and last frame indices and actual duration. Preview, preflight, export and validation agree.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-086 --- Deterministic frame evaluation
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-005, REQ-069, REQ-085
+
+**Requirement:** Compute scene state from immutable project snapshot and integer frame index; no wall-clock animation.
+
+**Acceptance criteria:**
+
+- [ ] Repeated renders of same frame with same renderer/assets match within documented tolerance.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-087 --- Offscreen rendering
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-086
+
+**Requirement:** Render at output pixel dimensions independent of display DPI and preview size.
+
+**Acceptance criteria:**
+
+- [ ] 4K output has exact dimensions even on lower-resolution monitor.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-088 --- FFmpeg and ffprobe discovery
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-007, REQ-020
+
+**Requirement:** Let users select local FFmpeg and ffprobe executables in Settings. Probe versions and FFmpeg encoder capabilities. Keep paths machine-local. Never download, bundle or launch a tool specified by a project file.
+
+**Acceptance criteria:**
+
+- [ ] Missing, incompatible or failing tools identify the affected executable and corrective action. Disable only affected video operations. Project editing, preview, still PNG and PNG sequence exports work with neither executable installed.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-089 --- Opaque video export
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-088, REQ-087, REQ-085, REQ-039, REQ-095, REQ-096, REQ-097, REQ-099, REQ-101, REQ-129
+
+**Requirement:** Encode opaque intro MP4 with H.264, compatible yuv420p and explicit SDR color handling. Offer configurable quality and target bitrate when supported. Warn about fine line and label quality at low bitrates.
+
+**Acceptance criteria:**
+
+- [ ] ffprobe verifies H.264, yuv420p, dimensions, FPS, frame count, duration and SDR tags. Compare quality and bitrate modes where supported. Reject incompatible dimensions before encoding. Verify playback in Resolve.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-090 --- Alpha video export (deferred)
+
+**Priority:** P2\
+**Status:** Open\
+**Dependencies:** REQ-088, REQ-087, REQ-081, REQ-093, REQ-039, REQ-095, REQ-096, REQ-097, REQ-099, REQ-101, REQ-129
+
+**Requirement:** Encode minimap to MOV ProRes 4444 with alpha using supported FFmpeg encoder; validate actual alpha preservation.
+
+**Acceptance criteria:**
+
+- [ ] Transparent and semitransparent test pixels survive decode; manual Resolve import confirms compositing.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-091 --- PNG sequence export
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-087, REQ-093, REQ-129
+
+**Requirement:** Export numbered lossless RGBA frames as fallback and optional intermediate.
+
+**Acceptance criteria:**
+
+- [ ] Names sort chronologically. Validate every frame in a synthetic sequence for expected dimensions, order and count, including decoded transparency samples. Works with neither video tool installed.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-092 --- Static image export
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-078, REQ-079, REQ-081, REQ-084, REQ-087, REQ-093, REQ-129
+
+**Requirement:** Export a selected intro frame or landmark minimap as a standalone PNG with optional opaque background. Default landmark minimaps to transparent RGBA. Choose the landmark occurrence and export size independently of preview placement.
+
+**Acceptance criteria:**
+
+- [ ] Reopen the PNG without external tools. Verify exact dimensions, transparent exterior, semitransparent edges, readable labels and the selected route occurrence against the preview. Verify opaque output on request. Exclude preview guides and footage.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-093 --- Alpha handling
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-005
+
+**Requirement:** Use premultiplied pixels internally and convert explicitly to straight alpha for RGBA PNG stills and sequences. Define zero-alpha behavior and handle rounding at low alpha. Apply the same boundary checks if alpha video is introduced.
+
+**Acceptance criteria:**
+
+- [ ] Decode fixtures with fully transparent, partially transparent and opaque pixels. Composite over black and white and compare against references within REQ-125 tolerances. No visible light or dark fringes.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-094 --- Color management
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-005, REQ-007
+
+**Requirement:** Define sRGB rendering and explicit video color metadata/conversion for Rec.709 SDR; document Resolve interpretation.
+
+**Acceptance criteria:**
+
+- [ ] Color test chart renders within documented tolerance after decode; no unintended HDR tags.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-095 --- Frame streaming
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-087
+
+**Requirement:** Stream frames through a bounded queue to the selected sink. Handle backpressure and release buffers promptly for video and PNG sequences.
+
+**Acceptance criteria:**
+
+- [ ] Memory remains bounded as duration increases; encoder backpressure handled.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-096 --- Export progress
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-095
+
+**Requirement:** Report frame count, stage, elapsed time and estimated remaining time.
+
+**Acceptance criteria:**
+
+- [ ] Progress is monotonic; UI remains responsive.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-097 --- Cancellation
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-095
+
+**Requirement:** Cancel rendering, validation and pending writes. Stop an active encoder or probe, release queued frames and clean temporary output.
+
+**Acceptance criteria:**
+
+- [ ] Cancel a blocked encoder, a PNG sequence and a single frame job. The UI returns to idle, no child processes or staged files remain and completed files are untouched.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-098 --- Atomic output
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-003
+
+**Requirement:** Stage output and sidecars beside the destination, validate before committing and prompt before overwrite. For sequences stage a directory and recover or roll back partial publication.
+
+**Acceptance criteria:**
+
+- [ ] Failed export never replaces valid existing output.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-099 --- Export validation
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-098, REQ-087, REQ-088, REQ-093, REQ-094
+
+**Requirement:** Validate PNG dimensions, decoded pixels, transparency where applicable and sequence count and order with Windows imaging APIs. For video require REQ-088 and use ffprobe to check dimensions, codec, FPS, frame count, duration and color tags. Decode samples to verify visual properties.
+
+**Acceptance criteria:**
+
+- [ ] Invalid output reported as failure, not success.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-100 --- Batch export
+
+**Priority:** P1\
+**Status:** Open\
+**Dependencies:** REQ-089, REQ-092, REQ-099
+
+**Requirement:** Queue intro, selected minimap PNGs and stills from the same project snapshot.
+
+**Acceptance criteria:**
+
+- [ ] Each job has independent status; failed job does not corrupt completed assets.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-101 --- Export manifest
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-041, REQ-099, REQ-124, REQ-126
+
+**Requirement:** Write safe project-relative output names or basenames, export settings, source hashes, app and renderer versions, resolved fonts, applicable encoder version and credits. Exclude private paths, executable locations and raw GPS by default.
+
+**Acceptance criteria:**
+
+- [ ] Manifest enables reproduction and excludes private raw GPS by default.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-102 --- Hardware encoding
+
+**Priority:** P2\
+**Status:** Open\
+**Dependencies:** REQ-089, REQ-099
+
+**Requirement:** Later probe available NVENC, QSV or AMF encoders and provide CPU fallback; keep alpha export independent.
+
+**Acceptance criteria:**
+
+- [ ] Unsupported hardware falls back with notice; output passes same validation.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-103 --- GPU rendering
+
+**Priority:** P2\
+**Status:** Open\
+**Dependencies:** REQ-005, REQ-109
+
+**Requirement:** Benchmark a Windows GPU backend behind the renderer interface and retain the CPU reference.
+
+**Acceptance criteria:**
+
+- [ ] GPU backend meets visual tolerance and improves measured performance before default adoption.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+## Quality, usability and release
+
+### REQ-104 --- Main workspace
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-002, REQ-047, REQ-073
+
+**Requirement:** Provide project explorer, map preview, properties inspector and timeline with resizable panes.
+
+**Acceptance criteria:**
+
+- [ ] User can complete import-to-export workflow without editing JSON.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-105 --- Keyboard accessibility
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** None beyond foundation and applicable cross-cutting constraints
+
+**Requirement:** Support keyboard navigation, visible focus and accessible control names.
+
+**Acceptance criteria:**
+
+- [ ] Core workflow usable without mouse except optional map placement with coordinate alternative.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-106 --- High DPI
+
+**Priority:** P1\
+**Status:** Open\
+**Dependencies:** None beyond foundation and applicable cross-cutting constraints
+
+**Requirement:** Support Windows per-monitor DPI scaling.
+
+**Acceptance criteria:**
+
+- [ ] Controls and preview remain usable at 100%, 150% and 200% scaling.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-107 --- Error handling
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** None beyond foundation and applicable cross-cutting constraints
+
+**Requirement:** Surface actionable errors without crashing; preserve current project.
+
+**Acceptance criteria:**
+
+- [ ] Invalid input and encoder failures leave project editable.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-108 --- Privacy
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** None beyond foundation and applicable cross-cutting constraints
+
+**Requirement:** Operate offline by default; no telemetry or uploads; warn before sharing raw GPS.
+
+**Acceptance criteria:**
+
+- [ ] Network-disabled workflow succeeds with local assets; exported metadata excludes raw coordinates unless explicitly enabled.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-109 --- Performance benchmark
+
+**Priority:** P1\
+**Status:** Open\
+**Dependencies:** None beyond foundation and applicable cross-cutting constraints
+
+**Requirement:** Measure 4K 15-second 30 fps export, peak memory and preview responsiveness on documented hardware.
+
+**Acceptance criteria:**
+
+- [ ] Record baseline and regression thresholds; no unsupported speed guarantee.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-110 --- Unit tests
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** None beyond foundation and applicable cross-cutting constraints
+
+**Requirement:** Cover GPX parsing, distance, projection, interpolation, gaps, persistence, timeline and licence validation.
+
+**Acceptance criteria:**
+
+- [ ] Automated tests include malformed data and boundary conditions.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-111 --- Rendering regression tests
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-005, REQ-125
+
+**Requirement:** Use synthetic route and known map fixture with golden images at selected frames.
+
+**Acceptance criteria:**
+
+- [ ] Compare with documented pixel tolerance; changes require review.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-112 --- End-to-end export test
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-089, REQ-091, REQ-092, REQ-099
+
+**Requirement:** Render synthetic transparent landmark PNGs and a sequence without external tools. Separately encode a synthetic intro using real FFmpeg and inspect it with ffprobe.
+
+**Acceptance criteria:**
+
+- [ ] PNG tests always run and verify decoded alpha. Validate MP4 timing, dimensions and decoded samples. Missing tools skip only the video integration test with a reason. Require a passing real video run before release.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-113 --- Resolve acceptance test
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-089, REQ-092, REQ-099, REQ-082
+
+**Requirement:** Import the intro MP4 and transparent landmark PNG into Windows DaVinci Resolve. Place the PNG bottom left over contrasting footage, adjust duration and inspect labels at intended scale.
+
+**Acceptance criteria:**
+
+- [ ] Record Resolve version and edition, timeline FPS, output sizes and placement. Check a 10–15 second UHD intro for timing and color. Inspect PNG edges and text over light and dark footage at the chosen size. No unexpected matte, color shift or timing mismatch.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-114 --- User documentation
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** None beyond foundation and applicable cross-cutting constraints
+
+**Requirement:** Document setup, local FFmpeg and ffprobe configuration, PNG-only use without video tools, settings limits, QGIS workflow, licences, projects, landmark selection and exports. Include Resolve instructions for placement and still duration.
+
+**Acceptance criteria:**
+
+- [ ] New user can follow steps from clean install to first video.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-115 --- Packaging
+
+**Priority:** P1\
+**Status:** Open\
+**Dependencies:** None beyond foundation and applicable cross-cutting constraints
+
+**Requirement:** Provide Windows x64 release build and installation instructions; review native dependencies and FFmpeg distribution rights.
+
+**Acceptance criteria:**
+
+- [ ] Clean Windows machine launches app; third-party notices included.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-116 --- CLI automation
+
+**Priority:** P2\
+**Status:** Open\
+**Dependencies:** REQ-100
+
+**Requirement:** Later provide headless project export with preset and output directory arguments.
+
+**Acceptance criteria:**
+
+- [ ] Exit codes distinguish success, validation failure and cancellation; output matches desktop render.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-117 --- Release checklist
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-113, REQ-112, REQ-114, REQ-008, REQ-105, REQ-107, REQ-108, REQ-110, REQ-111
+
+**Requirement:** Document dependency review, tests, sample export and known limitations.
+
+**Acceptance criteria:**
+
+- [ ] Record evidence for every other P0 item, including clean-machine startup, offline PNG checks, real video integration and manual Resolve acceptance. Document known limitations and remaining work before marking the release ready.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+## Project integrity, reproducibility and export safeguards
+
+### REQ-118 --- Atomic project saves
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-013
+
+**Requirement:** Stage the document beside its destination, validate it and commit only after referenced assets are safely available. Preserve the last good project and handle interrupted writes separately from autosave.
+
+**Acceptance criteria:**
+
+- [ ] Simulated interruption, disk full and denied access leave the last saved project readable and edits dirty. Recovery identifies valid staged data without silently replacing files.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-119 --- Missing or changed assets
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-012, REQ-015, REQ-120
+
+**Requirement:** Verify referenced assets against stored hashes on open and before use. Report missing, unreadable and changed files by layer. Allow safe inspection of unaffected content.
+
+**Acceptance criteria:**
+
+- [ ] Missing GPX, changed raster and unreadable asset fixtures produce actionable diagnostics. Block affected exports until resolved or the optional layer is explicitly hidden. Never substitute data silently.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-120 --- Project path containment
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-011
+
+**Requirement:** Resolve managed asset paths under the project root. Reject absolute paths, traversal and links or junctions escaping the root on read or write. Treat explicit user-selected imports and export destinations separately.
+
+**Acceptance criteria:**
+
+- [ ] Traversal, rooted paths and escaping reparse points cannot read or overwrite external files. Valid moved projects and nested asset paths work.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-121 --- Configurable resource limits
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-020
+
+**Requirement:** Expose maximum project and GPX bytes, sample count, raster file bytes, width, height, decoded pixel count, decoded memory and cache budget in Settings and its local file. Document conservative defaults, units and hard safety bounds. Allow higher budgets after a capacity check and warning.
+
+**Acceptance criteria:**
+
+- [ ] Validate before expensive allocation and during streaming with checked arithmetic. Test boundary values, oversized compressed images, overflow and invalid settings. Limits persist across restart. Reject unsafe operations with actionable guidance while preserving current work.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-122 --- Concurrent editing and save conflicts
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-118, REQ-012
+
+**Requirement:** Detect another writer and external changes since open. Offer safe read-only access or cancellation and preserve unsaved edits on conflicts.
+
+**Acceptance criteria:**
+
+- [ ] Two instances and an external modification cannot silently overwrite newer data. Closing or recovering from a crash permits a subsequent valid save.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-123 --- Route replacement and landmark associations
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-025, REQ-061, REQ-076, REQ-077
+
+**Requirement:** Preview affected landmarks and minimaps before replacing a recording. Require confirmation for reassignment or removal. Preserve unresolved links visibly until explicitly resolved.
+
+**Acceptance criteria:**
+
+- [ ] Cancel and undo restore the previous route and links. No automatic nearest-crossing reassignment occurs. Unresolved compositions cannot export.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-124 --- Font availability and reproducibility
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-049, REQ-005
+
+**Requirement:** Record requested and resolved font identity, fallback order and applicable usage rights. Warn about substitution and remeasure labels consistently. Never copy restricted fonts automatically.
+
+**Acceptance criteria:**
+
+- [ ] Missing font and unsupported glyph fixtures show visible diagnostics. Preview and export agree on layout and manifests record substitutions.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-125 --- Geographic and rendering tolerances
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-003
+
+**Requirement:** Document independently sourced control points, expected values, units and numerical pass thresholds for geodesic distance, projection, inverse transforms, raster alignment, pixel differences, alpha and decoded color before accepting the relevant features.
+
+**Acceptance criteria:**
+
+- [ ] Fixtures on both sides of documented thresholds pass or fail as expected. Record reference provenance, resolution and environment. Distinguish synthetic correctness from verified real-world alignment.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-126 --- Export snapshot isolation
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-086, REQ-015, REQ-039, REQ-119, REQ-124
+
+**Requirement:** Freeze project state, approved sources, asset identities, fonts and output settings per job. Pin resources or fail safely if content changes. Release them on completion, failure or cancellation.
+
+**Acceptance criteria:**
+
+- [ ] Edits during export do not alter later frames or credits. A changed source cannot silently mix content across frames. A subsequent job sees the latest edits.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-127 --- Relink and repair assets
+
+**Priority:** P1\
+**Status:** Open\
+**Dependencies:** REQ-119, REQ-123
+
+**Requirement:** Let users locate missing assets, verify hashes and explicitly review substitutions, provenance and affected links before committing.
+
+**Acceptance criteria:**
+
+- [ ] Matching assets restore references. Changed content requires confirmation and renewed rights review where applicable. Cancellation preserves the original project.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-128 --- Output sizing and resource preflight
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-085, REQ-121
+
+**Requirement:** Require explicit output dimensions before generation. Show FPS, duration and exact frame count for timed outputs. Estimate raw working memory from stride, buffer count and render surfaces. Show available memory and disk space when known. Document warning thresholds, respect configured limits and distinguish raw frame cost from compressed file size.
+
+**Acceptance criteria:**
+
+- [ ] At 3840×2160 BGRA, 30 fps and 15 seconds show 450 frames and about 31.6 MiB per raw frame. A 40 Mb/s target estimates 75 MB of video. Label quality-based size uncertain. Estimate sequence disk needs separately. Warn before large jobs, allow resize or cancel and block hard limit violations before allocation.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+### REQ-129 --- Shared export safeguards
+
+**Priority:** P0\
+**Status:** Open\
+**Dependencies:** REQ-039, REQ-040, REQ-041, REQ-084, REQ-093, REQ-094, REQ-096, REQ-097, REQ-098, REQ-099, REQ-101, REQ-123, REQ-126, REQ-128
+
+**Requirement:** Route every output through a common coordinator. Enforce visible-layer rights, readable credits, snapshot isolation, sizing, applicable color and alpha handling, bounded memory, progress, cancellation, staged writes, validation and manifests. Use native PNG checks independently of video tools.
+
+**Acceptance criteria:**
+
+- [ ] For each format test unapproved layers, cancellation, invalid output and write failure. Preserve prior files and credits, clean staging and report errors. Test sequence and sidecar rollback. No output is reported successful before validation and publication.
+- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+## Remaining decisions and validation
+
+- Verify Windows offscreen rendering, text quality, deployment and resource use with representative synthetic fixtures. Escalate shortcomings for review before considering any third-party library.
+- Confirm the available FFmpeg build, encoder controls, external tool licences and Resolve version and edition. Compare quality and size using a representative 4K route with fine text. Verify PNG placement in the first edit.
+- Confirm final brand colors, fonts, artwork, timeline FPS, output dimensions and minimap footprint. Obtain recorded GPX, raster coverage and any official route permissions.
+
+## Definition of done for first release
+
+Implement and verify every P0 requirement. Enforce REQ-129 on all export paths. Record clean build and test results, a real video integration run, manual Resolve acceptance and remaining P1/P2 work. Never export an unapproved layer. Do not claim real geographic accuracy until the recorded route and basemap alignment have been verified.

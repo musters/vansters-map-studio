@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/VanstersMapStudio/VanstersMapStudio.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/VanstersMapStudio.Tests/VanstersMapStudio.Tests.csproj" />
+  </Folder>
+</Solution>
