@@ -52,6 +52,7 @@ GPS processing, map assets and exports will stay on the device. Keep personal re
 | [src/VanstersMapStudio](src/VanstersMapStudio/) | WPF application and [version number](src/VanstersMapStudio/VanstersMapStudio.csproj) |
 | [tests/VanstersMapStudio.Tests](tests/VanstersMapStudio.Tests/) | Automated tests |
 | [BACKLOG.md](BACKLOG.md) | Product requirements, dependency order and acceptance criteria |
+| [DEPENDENCIES.md](DEPENDENCIES.md) | Locked package versions, licences and dependency review |
 | [AGENTS.md](AGENTS.md) | Engineering and verification instructions |
 
 ## License

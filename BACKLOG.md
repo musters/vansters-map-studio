@@ -87,7 +87,7 @@ The release demonstration includes save/reopen, gray-to-red animation, landmark 
 - [ ] dotnet build and dotnet run succeed on a clean Windows 11 development machine; no browser runtime required.
 - [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
-**Verification (2026-12-15)** — Windows 11 x64, SDK 10.0.402. Repository and fresh source copy both built without warnings and passed the x64 WPF startup test. Automated dotnet run --no-build check found the expected window and closed it with exit code 0. Clean-machine verification remains pending. No manual checks recorded.
+**Verification (2026-12-15)** — Windows 11 x64, SDK 10.0.402. Repository and fresh source copy both built without warnings and passed the x64 WPF startup test. Automated dotnet run --no-build check found the expected window and closed it with exit code 0. A fresh GitHub clone of 5fbd763 on the same Windows 11 host also passed build, test and launch with exit code 0. Independent clean-machine verification remains pending. No manual checks recorded.
 
 ### REQ-002 --- MVVM separation
 
@@ -170,15 +170,17 @@ The release demonstration includes save/reopen, gray-to-red animation, landmark 
 ### REQ-008 --- Dependency governance
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** None beyond foundation and applicable cross-cutting constraints
 
 **Requirement:** Pin NuGet versions and record package, native binary and font licences; prefer permissive libraries.
 
 **Acceptance criteria:**
 
-- [ ] Third-party inventory identifies versions, licences and redistribution obligations; no unreviewed dependency ships.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Third-party inventory identifies versions, licences and redistribution obligations; no unreviewed dependency ships.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Dependency inventory](DEPENDENCIES.md) covers all 13 test packages. Locked restore and build passed with no warnings, all three tests passed, and an isolated xUnit version change failed normal restore with NU1004 as expected. Application output contained only first-party build files.
 
 ### REQ-009 --- Build automation
 
