@@ -29,6 +29,85 @@ public sealed class AtomicSaveTests : IDisposable, IPreviewService, IExportServi
         return shell;
     }
 
+    [Fact]
+    public async Task SaveBeforeCloseCannotDiscardAnEditMadeDuringPublication()
+    {
+        MainWindowViewModel? active = null;
+        using var shell = CreateShell(new ProjectStorage(_ =>
+            active!.Project!.Theme.SetOverrides(new() { RouteWidthPixels = 12 })));
+        active = shell;
+        var prompt = new ProjectPrompt(() => UnsavedChoice.Save, () => PathToProject);
+        Assert.False(await shell.ConfirmReplacementAsync(prompt));
+        Assert.True(shell.HasUnsavedProject);
+        Assert.Equal(12, shell.Project!.Theme.Current.RouteWidthPixels);
+        Assert.True(await shell.ConfirmReplacementAsync(prompt));
+        Assert.False(shell.HasUnsavedProject);
+    }
+
+    [Fact]
+    public async Task SuccessfulEditsOnlyMarkTheActiveProjectDirty()
+    {
+        using var shell = CreateShell(new());
+        var project = shell.Project!;
+        Assert.True(await shell.SaveProjectAsync(PathToProject));
+        project.Theme.SetOverrides(project.Theme.Overrides);
+        Assert.False(shell.HasUnsavedProject);
+        var source = CommercialUseTests.Sample();
+        project.Sources.Register(source);
+        Assert.True(shell.HasUnsavedProject);
+        Assert.True(await shell.SaveProjectAsync(PathToProject));
+        Assert.Throws<ArgumentException>(() => project.Sources.Register(source));
+        ExportLayer[] layers = [new(new LayerSource("Map", source.Id, true), CommercialUseTests.Digest)];
+        project.CommercialUse.ReviewVisible(project.Sources, layers, _ => ReviewDecision.Cancel);
+        Assert.False(shell.HasUnsavedProject);
+        project.CommercialUse.ReviewVisible(project.Sources, layers, _ => ReviewDecision.ConfirmCommercialVideoRights);
+        Assert.True(shell.HasUnsavedProject);
+        Assert.True(await shell.SaveProjectAsync(PathToProject));
+        using var files = new ProjectAssets(_temp.FullName);
+        await new ManagedAssetStore(project, files, _limits).CopyGpxAsync(new MemoryStream([1, 2]), source.Id);
+        Assert.True(shell.HasUnsavedProject);
+        Assert.True(await shell.OpenProjectAsync(PathToProject, () => true));
+        project.Theme.SetOverrides(new() { RouteWidthPixels = 12 });
+        Assert.False(shell.HasUnsavedProject);
+    }
+
+    [Fact]
+    public async Task SaveBeforeReopeningSameFileUsesNewSnapshot()
+    {
+        using var shell = CreateShell(new());
+        Assert.True(await shell.SaveProjectAsync(PathToProject));
+        var original = shell.Project!;
+        original.Theme.SetOverrides(new() { RouteWidthPixels = 12 });
+        Assert.True(shell.HasUnsavedProject);
+        Assert.False(await shell.OpenProjectAsync(PathToProject, new ProjectPrompt(() => UnsavedChoice.Cancel, () => null)));
+        Assert.Same(original, shell.Project);
+        Assert.True(shell.HasUnsavedProject);
+        Assert.True(await shell.OpenProjectAsync(PathToProject, new ProjectPrompt(() => UnsavedChoice.Save, () => null)));
+        Assert.NotSame(original, shell.Project);
+        Assert.Equal(12, shell.Project!.Theme.Current.RouteWidthPixels);
+        Assert.False(shell.HasUnsavedProject);
+    }
+
+    [Fact]
+    public async Task NewProjectWaitsForSaveAndHonoursCancellationAndFailure()
+    {
+        using var shell = CreateShell(new());
+        var original = shell.Project;
+        var draft = new NewProjectViewModel { Name = "Next", Title = "Trip", Region = "East" };
+        var save = new ProjectPrompt(() => UnsavedChoice.Save, () => null);
+        Assert.False(await shell.CreateProjectAsync(draft, save));
+        Assert.False(await shell.CreateProjectAsync(draft, save with { ChooseDestination = () => "invalid" }));
+        Assert.Same(original, shell.Project);
+        Assert.True(shell.HasUnsavedProject);
+        Assert.True(await shell.CreateProjectAsync(draft, save with { ChooseDestination = () => PathToProject }));
+        Assert.Equal("Next", shell.Project!.Name);
+        Assert.True(shell.HasUnsavedProject);
+        Assert.Null(shell.ProjectPath);
+        Assert.Equal(original!.ProjectId, (await new ProjectStorage().OpenAsync(PathToProject, _limits)).Project.ProjectId);
+        Assert.True(await shell.ConfirmReplacementAsync(new ProjectPrompt(() => UnsavedChoice.Discard, () => null)));
+        Assert.True(shell.HasUnsavedProject);
+    }
+
     [Theory]
     [InlineData("interrupt")]
     [InlineData("disk-full")]

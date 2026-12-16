@@ -15,11 +15,18 @@ public partial class NewProjectWindow : Window
         DataContext = _draft;
     }
 
-    private void Create(object sender, RoutedEventArgs e)
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
-        if (_shell.CreateProject(_draft, () => MessageBox.Show(this,
-            "Discard the current unsaved project and create this one?", "Replace project",
-            MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes))
-            DialogResult = true;
+        base.OnClosing(e);
+        if (_shell.IsBusy) e.Cancel = true;
+    }
+
+    private async void Create(object sender, RoutedEventArgs e)
+    {
+        var create = _shell.CreateProjectAsync(_draft, MainWindow.Prompt(this));
+        if (!create.IsCompleted) IsEnabled = false;
+        bool created = await create;
+        IsEnabled = true;
+        if (created) DialogResult = true;
     }
 }

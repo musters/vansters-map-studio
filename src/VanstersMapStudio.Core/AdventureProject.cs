@@ -20,6 +20,8 @@ public sealed class AdventureProject
     private ImmutableDictionary<Guid, ProjectAsset> _assets = ImmutableDictionary<Guid, ProjectAsset>.Empty;
     public ImmutableDictionary<Guid, ProjectAsset> Assets => _assets;
 
+    public event EventHandler? AssetRegistered;
+
     public void RegisterAsset(ProjectAsset asset)
     {
         ArgumentNullException.ThrowIfNull(asset);
@@ -31,6 +33,7 @@ public sealed class AdventureProject
             throw new ArgumentException("Register the asset source first.", nameof(asset));
         if (!ImmutableInterlocked.TryAdd(ref _assets, asset.Id, asset))
             throw new ArgumentException("This asset is already registered.", nameof(asset));
+        AssetRegistered?.Invoke(this, EventArgs.Empty);
     }
 
     public CommercialUseReviews CommercialUse { get; init; } = new();

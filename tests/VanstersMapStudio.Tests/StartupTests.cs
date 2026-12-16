@@ -92,6 +92,7 @@ public class StartupTests
                     Assert.Contains("provisional", Text("ProjectThemeName"));
                     Assert.EndsWith("0", Text("ProjectRoute"));
                     Assert.Equal("Unsaved project", Text("SaveStatus"));
+                    Assert.StartsWith("*", window.Title);
                     var open = Assert.IsType<MenuItem>(window.FindName("OpenMenu"));
                     Assert.Same(System.Windows.Input.ApplicationCommands.Open, open.Command);
                     var save = Assert.IsType<MenuItem>(window.FindName("SaveMenu"));

@@ -317,15 +317,17 @@ Verification so far (REQ-013) — [File → Save](README.md#save-a-project) init
 ### REQ-017 --- Dirty state
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-013, REQ-118
 
 **Requirement:** Track edits and prompt on close, new or open.
 
 **Acceptance criteria:**
 
-- [ ] Cancel retains unsaved changes; save/discard behave as selected.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Cancel retains unsaved changes; save/discard behave as selected.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Unsaved changes](README.md#unsaved-changes) tracks new projects, theme edits, source and asset registrations and commercial-use approvals. All 224 Release tests passed. Coverage includes the WPF title indicator, the shared save/discard/cancel decision, cancelled and failed first saves, edits during publication, reopening the same file after saving and detaching the previous project.
 
 ### REQ-018 --- Autosave recovery
 

@@ -55,9 +55,7 @@ public partial class MainWindow : Window
         _opening = cancellation;
         try
         {
-            var open = _model.OpenProjectAsync(dialog.FileName, () =>
-                MessageBox.Show(this, "Discard the current unsaved project and open this one?", "Open project",
-                    MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes,
+            var open = _model.OpenProjectAsync(dialog.FileName, Prompt(this),
                 cancellation.Token, () =>
                     MessageBox.Show(this, "Another window is editing this project. Open a read-only snapshot?",
                         "Project in use", MessageBoxButton.YesNo, MessageBoxImage.Question,
@@ -97,21 +95,32 @@ public partial class MainWindow : Window
     private void CanSaveProject(object sender, CanExecuteRoutedEventArgs e) =>
         e.CanExecute = _settingsLoaded && _model.Project != null && !_model.IsReadOnly && !_model.IsBusy;
 
+    internal static ProjectPrompt Prompt(Window owner) => new(
+        () => MessageBox.Show(owner,
+            "Save changes to the current project before continuing?\n\nYes saves changes. No discards them. Cancel keeps the project open.",
+            "Unsaved changes", MessageBoxButton.YesNoCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) switch
+        {
+            MessageBoxResult.Yes => UnsavedChoice.Save,
+            MessageBoxResult.No => UnsavedChoice.Discard,
+            _ => UnsavedChoice.Cancel
+        }, () => ChooseDestination(owner),
+        message => MessageBox.Show(owner, message, "Save project", MessageBoxButton.OK, MessageBoxImage.Warning));
+
+    private static string? ChooseDestination(Window owner)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = "Save a new project file",
+            Filter = "Vansters Map Studio project (*.vmsproj)|*.vmsproj",
+            AddExtension = true, DefaultExt = ".vmsproj", OverwritePrompt = false
+        };
+        return dialog.ShowDialog(owner) == true ? dialog.FileName : null;
+    }
+
     private async void SaveProject(object sender, ExecutedRoutedEventArgs e)
     {
-        string? path = _model.ProjectPath;
-        if (path == null)
-        {
-            var dialog = new SaveFileDialog
-            {
-                Title = "Save a new project file",
-                Filter = "Vansters Map Studio project (*.vmsproj)|*.vmsproj",
-                AddExtension = true, DefaultExt = ".vmsproj", OverwritePrompt = false
-            };
-            if (dialog.ShowDialog(this) != true)
-                return;
-            path = dialog.FileName;
-        }
+        var path = _model.ProjectPath ?? ChooseDestination(this);
+        if (path == null) return;
 
         var save = _model.SaveProjectAsync(path);
         CommandManager.InvalidateRequerySuggested();
@@ -125,14 +134,20 @@ public partial class MainWindow : Window
         base.OnClosed(e);
     }
 
-    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    protected override async void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
         base.OnClosing(e);
         if (_model.IsBusy)
             e.Cancel = true;
-        if (!e.Cancel && IsLoaded && _model.HasUnsavedProject)
-            e.Cancel = MessageBox.Show(this, "Discard the unsaved project and exit?", "Close project",
-                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes;
+        if (e.Cancel || !IsLoaded || !_model.HasUnsavedProject) return;
+
+        // WPF closing is synchronous. Defer a second close only for an asynchronous save.
+        e.Cancel = true;
+        var decision = _model.ConfirmReplacementAsync(Prompt(this));
+        if (decision.IsCompletedSuccessfully)
+            e.Cancel = !await decision;
+        else if (await decision && IsLoaded && !_model.HasUnsavedProject)
+            Close();
     }
 
     private void OpenSettings(object sender, RoutedEventArgs e) =>

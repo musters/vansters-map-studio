@@ -49,6 +49,16 @@ Keep the entire project folder together when moving it, including the `Assets` d
 
 The version 2 JSON document stores a persistent project ID, adventure details, the optional UTM grid, route segments, theme defaults and overrides, sources, asset records and commercial-use approvals. Asset paths are relative to the document folder. The writer checks managed files against their recorded sizes and SHA-256 hashes. It checks the project size limit and rejects a repeat save if the destination contents differ from the last successful open or save.
 
+## Unsaved changes
+
+An asterisk in the title bar marks a new project or unsaved edits. Changes to the theme, registered sources, managed assets and commercial-use approvals count as project edits.
+
+When you close the window, create a new project or open another file, the app asks whether to save any unsaved changes.
+
+- **Yes** saves before continuing. For a new project, choose an unused filename. If you cancel the file picker, the save fails or newer edits arrive during the save, the current project stays open.
+- **No** continues without saving the current edits.
+- **Cancel** keeps the current project and its edits open.
+
 ## Concurrent editing
 
 When another Vansters Map Studio window on this Windows computer has the same project path open for editing, choose **Yes** to inspect a read-only snapshot or **No** to keep your current project. Save is disabled for the snapshot. Reopen the file after the writer closes or switches projects to edit the latest version. Windows releases the reservation if the writer exits unexpectedly.

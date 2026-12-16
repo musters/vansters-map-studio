@@ -1,8 +1,18 @@
 <Window x:Class="VanstersMapStudio.Views.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="{Binding Title}" Width="1024" Height="720"
+        Width="1024" Height="720"
         WindowStartupLocation="CenterScreen" Loaded="OnLoaded">
+    <Window.Style>
+        <Style TargetType="Window">
+            <Setter Property="Title" Value="{Binding Title}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HasUnsavedProject}" Value="True">
+                    <Setter Property="Title" Value="* Vansters Map Studio"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Style>
     <Window.CommandBindings>
         <CommandBinding Command="ApplicationCommands.Open" CanExecute="CanOpenProject" Executed="OpenProject"/>
         <CommandBinding Command="ApplicationCommands.Save" CanExecute="CanSaveProject" Executed="SaveProject"/>

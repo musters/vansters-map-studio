@@ -71,12 +71,15 @@ public sealed class MapSourceRegistry
             Register(source);
     }
 
+    public event EventHandler? Changed;
+
     public void Register(MapSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
         source.Validate();
         if (!_sources.TryAdd(source.Id, source))
             throw new ArgumentException("This source ID is already registered.", nameof(source));
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     public MapSource? Find(Guid sourceId) => _sources.GetValueOrDefault(sourceId);

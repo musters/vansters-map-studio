@@ -36,6 +36,8 @@ public sealed class CommercialUseReviews
     private readonly HashSet<CommercialUseApproval> _approvals = new();
     public ImmutableArray<CommercialUseApproval> Approvals => [.. _approvals];
 
+    public event EventHandler? Changed;
+
     public CommercialUseReviews() { }
 
     [JsonConstructor]
@@ -97,7 +99,11 @@ public sealed class CommercialUseReviews
             included.Add(item);
         }
 
-        _approvals.UnionWith(pending);
+        if (pending.Count > 0)
+        {
+            _approvals.UnionWith(pending);
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
         return included.ToImmutable();
     }
 }

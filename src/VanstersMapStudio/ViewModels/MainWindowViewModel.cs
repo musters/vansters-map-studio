@@ -9,6 +9,11 @@ using VanstersMapStudio.Mvvm;
 
 namespace VanstersMapStudio.ViewModels;
 
+public enum UnsavedChoice { Cancel, Save, Discard }
+
+public sealed record ProjectPrompt(Func<UnsavedChoice> Choose, Func<string?> ChooseDestination,
+    Action<string>? ReportFailure = null);
+
 public sealed class MainWindowViewModel(
     IProjectStorage storage,
     IPreviewService preview,
@@ -19,8 +24,46 @@ public sealed class MainWindowViewModel(
     private IDisposable? _writer;
     public bool IsReadOnly => _saved != null && _writer == null;
 
+    private long _revision;
+    private bool _dirty;
+    public bool HasUnsavedProject
+    {
+        get => _dirty;
+        private set => SetProperty(ref _dirty, value);
+    }
+
+    private void DetachProject()
+    {
+        if (Project == null) return;
+        Project.Theme.Changed -= ProjectEdited;
+        Project.Sources.Changed -= ProjectEdited;
+        Project.CommercialUse.Changed -= ProjectEdited;
+        Project.AssetRegistered -= ProjectEdited;
+    }
+
+    private void Activate(AdventureProject project)
+    {
+        DetachProject();
+        Project = project;
+        project.Theme.Changed += ProjectEdited;
+        project.Sources.Changed += ProjectEdited;
+        project.CommercialUse.Changed += ProjectEdited;
+        project.AssetRegistered += ProjectEdited;
+        HasUnsavedProject = _saved == null;
+    }
+
+    private void ProjectEdited(object? sender, EventArgs args)
+    {
+        if (IsReadOnly) return;
+        Interlocked.Increment(ref _revision);
+        HasUnsavedProject = true;
+        if (!IsSaving)
+            SaveStatus = "Unsaved changes";
+    }
+
     public void Dispose()
     {
+        DetachProject();
         _writer?.Dispose();
         _writer = null;
     }
@@ -39,9 +82,7 @@ public sealed class MainWindowViewModel(
     private SavedProjectFile? _saved;
     private string _saveStatus = "Unsaved project";
     private bool _isSaving;
-    private bool _saveFailed;
     public bool IsSaving { get => _isSaving; private set => SetProperty(ref _isSaving, value); }
-    public bool HasUnsavedProject => Project != null && (_saved == null || _saveFailed);
     public string? ProjectPath => _saved?.Path;
     public string SaveStatus { get => _saveStatus; private set => SetProperty(ref _saveStatus, value); }
 
@@ -57,7 +98,12 @@ public sealed class MainWindowViewModel(
     public bool IsBusy => IsOpening || IsSaving;
     public string? OpenError { get; private set; }
 
-    public async Task<bool> OpenProjectAsync(string path, Func<bool> confirmDiscard, CancellationToken token = default,
+    public Task<bool> OpenProjectAsync(string path, Func<bool> confirmDiscard, CancellationToken token = default,
+        Func<bool>? confirmReadOnly = null) =>
+        OpenProjectAsync(path, new ProjectPrompt(
+            () => confirmDiscard() ? UnsavedChoice.Discard : UnsavedChoice.Cancel, () => null), token, confirmReadOnly);
+
+    public async Task<bool> OpenProjectAsync(string path, ProjectPrompt prompt, CancellationToken token = default,
         Func<bool>? confirmReadOnly = null)
     {
         if (IsBusy || !CanOpenProjects)
@@ -75,8 +121,13 @@ public sealed class MainWindowViewModel(
             token.ThrowIfCancellationRequested();
             if (!reuse && reservation == null && confirmReadOnly?.Invoke() != true)
                 return false;
-            if (HasUnsavedProject && !confirmDiscard())
+            bool dirty = HasUnsavedProject;
+            if (!await ResolveChangesAsync(prompt, token))
                 return false;
+            token.ThrowIfCancellationRequested();
+            // Saving while reopening the active path invalidates the pre-prompt snapshot.
+            if (reuse && dirty && !HasUnsavedProject)
+                candidate = await storage.OpenAsync(path, new ResourceLimits(settings.Current), token);
             token.ThrowIfCancellationRequested();
 
             if (!reuse)
@@ -86,8 +137,7 @@ public sealed class MainWindowViewModel(
                 reservation = null;
             }
             _saved = candidate.File;
-            _saveFailed = false;
-            Project = candidate.Project;
+            Activate(candidate.Project);
             AssetIssues = candidate.AssetIssues;
             ActivityName = NewProjectViewModel.ActivityNames[candidate.Project.Activity];
             SaveStatus = IsReadOnly
@@ -119,9 +169,33 @@ public sealed class MainWindowViewModel(
         finally { reservation?.Dispose(); IsOpening = false; }
     }
 
-    public async Task<bool> SaveProjectAsync(string destination, CancellationToken token = default)
+    public Task<bool> ConfirmReplacementAsync(ProjectPrompt prompt) =>
+        IsBusy ? Task.FromResult(false) : ResolveChangesAsync(prompt, CancellationToken.None);
+
+    private async Task<bool> ResolveChangesAsync(ProjectPrompt prompt, CancellationToken token)
     {
-        if (Project == null || IsBusy || IsReadOnly)
+        if (!HasUnsavedProject) return true;
+        switch (prompt.Choose())
+        {
+            case UnsavedChoice.Discard:
+                return true;
+            case UnsavedChoice.Save:
+                var path = ProjectPath ?? prompt.ChooseDestination();
+                if (path == null) return false;
+                if (await SaveCoreAsync(path, token) && !HasUnsavedProject) return true;
+                if (!token.IsCancellationRequested) prompt.ReportFailure?.Invoke(SaveStatus);
+                return false;
+            default:
+                return false;
+        }
+    }
+
+    public Task<bool> SaveProjectAsync(string destination, CancellationToken token = default) =>
+        IsBusy ? Task.FromResult(false) : SaveCoreAsync(destination, token);
+
+    private async Task<bool> SaveCoreAsync(string destination, CancellationToken token)
+    {
+        if (Project == null || IsReadOnly)
             return false;
 
         IsSaving = true;
@@ -135,29 +209,33 @@ public sealed class MainWindowViewModel(
                 reservation = storage.TryAcquireWriter(destination);
                 if (reservation == null)
                 {
-                    _saveFailed = true;
+                    HasUnsavedProject = true;
                     SaveStatus = "Another window is editing this project. Choose an unused filename.";
                     return false;
                 }
             }
+            long snapshot = Interlocked.Read(ref _revision);
             _saved = await storage.SaveAsync(Project, destination, new ResourceLimits(settings.Current), _saved, token);
             _writer ??= reservation;
             reservation = null;
-            _saveFailed = false;
+            HasUnsavedProject = Interlocked.Read(ref _revision) != snapshot;
+            // An asset registration can arrive on a worker while the flag is updated.
+            if (!HasUnsavedProject && Interlocked.Read(ref _revision) != snapshot)
+                HasUnsavedProject = true;
             AssetIssues = [];
-            SaveStatus = $"Saved to {_saved.Path}";
+            SaveStatus = HasUnsavedProject ? "Newer changes remain unsaved." : $"Saved to {_saved.Path}";
             return true;
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            _saveFailed = true;
+            HasUnsavedProject = true;
             SaveStatus = "Save cancelled. Project remains open.";
             return false;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or
             InvalidDataException or ArgumentException or JsonException or NotSupportedException)
         {
-            _saveFailed = true;
+            HasUnsavedProject = true;
             SaveStatus = error switch
             {
                 ProjectConflictException conflict => conflict.Message,
@@ -206,13 +284,24 @@ public sealed class MainWindowViewModel(
         var next = draft.Build();
         if (next == null || (HasUnsavedProject && !confirmDiscard()))
             return false;
+        return StartNewProject(next);
+    }
+
+    public async Task<bool> CreateProjectAsync(NewProjectViewModel draft, ProjectPrompt prompt)
+    {
+        if (IsBusy) return false;
+        var next = draft.Build();
+        return next != null && await ConfirmReplacementAsync(prompt) && StartNewProject(next);
+    }
+
+    private bool StartNewProject(AdventureProject next)
+    {
         _writer?.Dispose();
         _writer = null;
         _saved = null;
-        _saveFailed = false;
         SaveStatus = "Unsaved project";
         AssetIssues = [];
-        Project = next;
+        Activate(next);
         ActivityName = NewProjectViewModel.ActivityNames[next.Activity];
         return true;
     }
