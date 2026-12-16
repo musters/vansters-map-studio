@@ -2,7 +2,7 @@
 
 Vansters Map Studio is a Windows desktop app for turning recorded GPS tracks into animated route introductions and landmark minimaps for DaVinci Resolve.
 
-**Current status:** The development build supports creating, saving and reopening adventure projects, along with local application settings. GPX import, map editing, preview and export controls are planned. You can build and run the shell without GPS data, map assets, FFmpeg or Resolve.
+**Current status:** The development build supports creating, saving and reopening adventure projects, importing recorded GPX tracks and configuring local application settings. Map editing, preview and export controls are planned. You can build and run the shell without GPS data, map assets, FFmpeg or Resolve.
 
 ## Build and run
 
@@ -49,9 +49,19 @@ Keep the entire project folder together when moving it, including the `Assets` d
 
 The version 2 JSON document stores a persistent project ID, adventure details, the optional UTM grid, route segments, theme defaults and overrides, sources, asset records and commercial-use approvals. Asset paths are relative to the document folder. The writer checks managed files against their recorded sizes and SHA-256 hashes. It checks the project size limit and rejects a repeat save if the destination contents differ from the last successful open or save.
 
+## Import a recorded GPX
+
+1. Save a new project or open a writable project with no route.
+2. Choose **File → Import recorded GPX** and select your own GPX 1.0 or 1.1 track export, such as a Strava recording. This command registers the source as your own recording. Use it only for personal recordings. Route-only files, waypoints and third-party reference routes are outside this workflow.
+3. Check the point and segment counts in the summary. Press **Ctrl+S** to save the route. Importing another recording over an existing route is disabled.
+
+The importer preserves track order, segment boundaries, longitude, latitude, optional elevation in metres and optional timestamps. It converts times to UTC and treats timestamps without a zone as UTC. GPX file and sample limits come from Settings. The reader rejects DTDs and external entities. **Cancel GPX import** stops an import before the managed copy is committed. If import fails, check the summary for guidance and the local diagnostic ID.
+
+The original file stays untouched. Import creates a copy in `Assets/Tracks` before you save the project, so discarding the edits can leave an unreferenced copy there. Keep this folder with the project. Version 2 projects with a recording store its asset ID alongside the route coordinates. Opening verifies the managed GPX before reading track details. If it is missing or changed, you can still inspect the saved geometry. Restore the original copy and reopen to recover the details.
+
 ## Unsaved changes
 
-An asterisk in the title bar marks a new project or unsaved edits. Changes to the theme, registered sources, managed assets and commercial-use approvals count as project edits.
+An asterisk in the title bar marks a new project or unsaved edits. Changes to recordings, the theme, registered sources, managed assets and commercial-use approvals count as project edits.
 
 When you close the window, create a new project or open another file, the app asks whether to save any unsaved changes.
 
@@ -113,7 +123,7 @@ Each field accepts whole numbers starting at 1. One MiB is 1,048,576 bytes. The 
 
 Raising any limit prompts for confirmation after a capacity check. The estimated working set includes one decoded image, the cache, four times the maximum project file size and 128 bytes per GPS sample. It must fit within half the memory capacity reported by .NET. This estimate leaves headroom for Windows and other work. It cannot guarantee that an allocation will succeed.
 
-Settings version 1 loads with defaults for the new fields. Saving writes version 2. The checks for file streams, samples, raster dimensions, decoded rows and cache growth are available for the planned importers. The current shell does not import maps or tracks yet.
+Settings version 1 loads with defaults for the new fields. Saving writes version 2. Project loading and GPX import enforce file and sample limits. Raster import and cache controls are planned.
 
 The first save creates `%LOCALAPPDATA%\VanstersMapStudio\settings.json`. The application stages changes in the same directory and updates live preferences only after the file is successfully replaced. If another instance has saved changes, restart before editing again.
 
@@ -123,7 +133,7 @@ Invalid settings trigger a warning and safe defaults. Saving then preserves the 
 
 The [project asset store](src/VanstersMapStudio.Infrastructure/ProjectAssets.cs) accepts project-relative references such as `Assets/Maps/lake.png`. It can read an existing file or create a new file and its parent folders. It never replaces an existing file. Closing the store and reopening it at a moved project folder preserves the same relative references.
 
-Use ordinary folders and files for managed assets. The store rejects traversal, absolute paths, device names, alternate streams, reparse points (including internal junctions and symbolic links) and files with multiple hard links. Select a project folder that is itself an ordinary directory. Explicitly chosen import files and export destinations are separate from these managed references. The import controls and format parsers are still planned.
+Use ordinary folders and files for managed assets. The store rejects traversal, absolute paths, device names, alternate streams, reparse points (including internal junctions and symbolic links) and files with multiple hard links. Select a project folder that is itself an ordinary directory. Explicitly chosen import files and export destinations are separate from these managed references. Map import controls and format parsers are still planned.
 
 The [managed asset store](src/VanstersMapStudio.Infrastructure/ManagedAssetStore.cs) streams GPX bytes into `Assets/Tracks` and approved map bytes into `Assets/Maps`. Generated names keep private source paths out of the asset records. Each record includes a stable ID, source registry ID, asset kind, relative path, byte count and SHA-256 digest. Copies use the GPX or raster file limit from Settings. Incomplete copies are marked for deletion until the write succeeds.
 

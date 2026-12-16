@@ -43,7 +43,7 @@ public sealed class CompositionRoot
             new LocalSettingsStore(Path.Combine(local, "VanstersMapStudio")), new Direct2DFrameRenderer());
     }
 
-    public MainWindowViewModel CreateMainWindowViewModel() => new(_storage, _preview, _export, _settings, _videoTools);
+    public MainWindowViewModel CreateMainWindowViewModel() => new(_storage, _preview, _export, _settings, _videoTools, new RecordingImporter(), Diagnostics);
 
     // Replace each registration as its implementation becomes available.
     private sealed class UnavailableCapabilities : IPreviewService, IExportService

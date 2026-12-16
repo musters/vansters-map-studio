@@ -1,0 +1,19 @@
+using System;
+using System.Collections.Immutable;
+using System.Threading;
+using System.Threading.Tasks;
+using VanstersMapStudio.Core.Geography;
+
+namespace VanstersMapStudio.Core;
+
+public readonly record struct RecordedSample(Wgs84Point Position, double? ElevationMetres, DateTimeOffset? TimeUtc);
+public sealed record RecordedSegment(int TrackIndex, ImmutableArray<RecordedSample> Samples);
+public sealed record RecordedGpx(string Version, int TrackCount, ImmutableArray<RecordedSegment> Segments,
+    ImmutableArray<ImmutableArray<Wgs84Point>> Geometry, int SampleCount);
+public sealed record RecordingImport(RecordedGpx Recording, MapSource Source, ProjectAsset Asset);
+
+public interface IRecordingImporter
+{
+    Task<RecordingImport> ImportAsync(string path, string projectFolder, ProjectGrid? grid,
+        ResourceLimits limits, CancellationToken token);
+}

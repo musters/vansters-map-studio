@@ -97,6 +97,9 @@ public class StartupTests
                     Assert.Same(System.Windows.Input.ApplicationCommands.Open, open.Command);
                     var save = Assert.IsType<MenuItem>(window.FindName("SaveMenu"));
                     Assert.Same(System.Windows.Input.ApplicationCommands.Save, save.Command);
+                    var import = Assert.IsType<MenuItem>(window.FindName("ImportMenu"));
+                    Assert.Same(VanstersMapStudio.Views.MainWindow.ImportGpx, import.Command);
+                    Assert.False(model.CanImport);
                 }
                 finally
                 {

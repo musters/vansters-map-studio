@@ -57,6 +57,16 @@ public sealed class ProjectStorage : IProjectStorage
                 .Select(asset => new AssetLayer(asset.Id,
                     $"{(asset.Kind == AssetKind.Gpx ? "GPX" : "Map")} · {project.Sources.Find(asset.SourceId)!.Provider}"));
             var check = await store.CheckLayersAsync(layers, token).ConfigureAwait(false);
+            if (project.RecordingAssetId is Guid id && !check.Issues.Any(issue => issue.Asset.Id == id))
+            {
+                await using var original = await store.OpenVerifiedAsync(id, token).ConfigureAwait(false);
+                var recording = GpxReader.Read(original, limits, token);
+                if (recording.Geometry.Length != project.RouteSegments.Length ||
+                    recording.Geometry.Where((segment, index) =>
+                        !segment.AsSpan().SequenceEqual(project.RouteSegments[index].AsSpan())).Any())
+                    throw new InvalidDataException("Recorded GPX does not match the saved route.");
+                project.AttachRecording(id, recording);
+            }
             return new OpenedProject(project, new SavedProjectFile(fullPath, digest), document.WasMigrated, check.Issues);
         }, token);
     }
@@ -202,6 +212,8 @@ public sealed class ProjectStorage : IProjectStorage
             project.Sources.Register(source);
         foreach (var asset in document.Assets)
             project.RegisterAsset(asset);
+        if (document.RecordingAssetId is Guid recordingId)
+            project.AttachRecording(recordingId, null);
         return project;
     }
 

@@ -15,7 +15,29 @@ public sealed class AdventureProject
     public string Region { get; }
     public DateOnly? Date { get; }
     public ProjectGrid? Grid { get; }
-    public ImmutableArray<ImmutableArray<Wgs84Point>> RouteSegments { get; init; } = [];
+    private ImmutableArray<ImmutableArray<Wgs84Point>> _segments = [];
+    public ImmutableArray<ImmutableArray<Wgs84Point>> RouteSegments { get => _segments; init => _segments = value; }
+    public Guid? RecordingAssetId { get; private set; }
+    public RecordedGpx? Recording { get; private set; }
+
+    public void ImportRecording(RecordingImport import)
+    {
+        if (!_segments.IsEmpty || RecordingAssetId.HasValue)
+            throw new InvalidOperationException("This project already has a route.");
+        Sources.Register(import.Source);
+        RegisterAsset(import.Asset);
+        _segments = import.Recording.Geometry;
+        AttachRecording(import.Asset.Id, import.Recording);
+    }
+
+    public void AttachRecording(Guid id, RecordedGpx? recording)
+    {
+        if (!Assets.TryGetValue(id, out var asset) || asset.Kind != AssetKind.Gpx ||
+            Sources.Find(asset.SourceId)?.Origin != SourceOrigin.UserRecording || _segments.IsEmpty)
+            throw new System.IO.InvalidDataException("Invalid recorded GPX reference.");
+        RecordingAssetId = id;
+        Recording = recording;
+    }
     public MapSourceRegistry Sources { get; } = new();
     private ImmutableDictionary<Guid, ProjectAsset> _assets = ImmutableDictionary<Guid, ProjectAsset>.Empty;
     public ImmutableDictionary<Guid, ProjectAsset> Assets => _assets;

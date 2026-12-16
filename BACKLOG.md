@@ -297,7 +297,7 @@ Verification so far (REQ-013) — [File → Save](README.md#save-a-project) init
 - [x] Moving entire project folder preserves referenced assets.
 - [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
-**Verification** — [Managed asset tests](tests/VanstersMapStudio.Tests/ManagedAssetStoreTests.cs) copied GPX and synthetic map bytes, moved the project directory, restored asset records from JSON and verified both copies against their hashes. Tests also covered source links, size limits, invalid records, changed content, cancellation and interrupted writes. All 176 Release tests passed. Format parsing and full project file persistence follow separately.
+**Verification** — [Managed asset tests](tests/VanstersMapStudio.Tests/ManagedAssetStoreTests.cs) copied GPX and synthetic map bytes, moved the project directory, restored asset records from JSON and verified both copies against their hashes. Tests also covered source links, size limits, invalid records, changed content, cancellation and interrupted writes. All 176 Release tests passed. REQ-021 adds recorded GPX parsing and a saved-project round trip.
 
 ### REQ-016 --- Schema migration
 
@@ -375,15 +375,17 @@ Verification so far (REQ-013) — [File → Save](README.md#save-a-project) init
 ### REQ-021 --- Import recorded GPX
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-015, REQ-121
 
 **Requirement:** Import Strava GPX tracks and track segments with latitude, longitude, optional elevation and timestamps; prohibit XML external entities.
 
 **Acceptance criteria:**
 
-- [ ] Valid GPX 1.0/1.1 loads; malformed or malicious XML is rejected safely.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Valid GPX 1.0/1.1 loads; malformed or malicious XML is rejected safely.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Recorded GPX import](README.md#import-a-recorded-gpx) validates a bounded stream before copying the recording into managed storage. An optional asset ID links saved geometry to its verified original for track, elevation and UTC time data. [Synthetic GPX tests](tests/VanstersMapStudio.Tests/GpxImportTests.cs) covered 1.0 and 1.1, multiple tracks and segments, missing fields, limits, cancellation, malformed XML, DTDs, external entities, private diagnostics and reopening with a changed or intact managed copy. The Release build had zero warnings and all 229 tests passed.
 
 ### REQ-022 --- Import official route
 
@@ -1723,7 +1725,7 @@ Verification so far (REQ-088) — Settings checks both versions and libx264 avai
 - [ ] Validate before expensive allocation and during streaming with checked arithmetic. Test boundary values, oversized compressed images, overflow and invalid settings. Limits persist across restart. Reject unsafe operations with actionable guidance while preserving current work.
 - [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
-**Verification** — Settings expose all nine limits with version 1 compatibility, documented bounds, capacity checks and confirmation for increases. The build passed without warnings and all 55 tests passed. Tests cover restart, a growing stream, compressed PNG metadata, row pitch overflow, cache and sample counts, rejected increases and invalid files. Keep open for end-to-end checks that project and GPX readers, raster import and cache consumers enforce these limits while preserving the active project.
+**Verification** — Settings expose all nine limits with version 1 compatibility, documented bounds, capacity checks and confirmation for increases. The build passed without warnings and all 55 tests passed. Tests cover restart, a growing stream, compressed PNG metadata, row pitch overflow, cache and sample counts, rejected increases and invalid files. REQ-012 and REQ-021 verified project and GPX reader limits. Keep open for raster import and cache enforcement.
 
 ### REQ-122 --- Concurrent editing and save conflicts
 

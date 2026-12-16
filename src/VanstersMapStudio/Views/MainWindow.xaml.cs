@@ -34,6 +34,36 @@ public partial class MainWindow : Window
             MessageBox.Show(this, warning, "Settings", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
+    public static RoutedUICommand ImportGpx { get; } = new("Import recorded GPX", nameof(ImportGpx), typeof(MainWindow));
+    private CancellationTokenSource? _importing;
+
+    private void CanImportRecording(object sender, CanExecuteRoutedEventArgs e) =>
+        e.CanExecute = _settingsLoaded && _model.CanImport;
+
+    private void CancelImport(object sender, RoutedEventArgs e) => _importing?.Cancel();
+
+    private async void ImportRecording(object sender, ExecutedRoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Import your own recorded track", Filter = "GPS Exchange Format (*.gpx)|*.gpx"
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        using var cancellation = new CancellationTokenSource();
+        _importing = cancellation;
+        try
+        {
+            var import = _model.ImportRecordingAsync(dialog.FileName, cancellation.Token);
+            CommandManager.InvalidateRequerySuggested();
+            await import;
+        }
+        finally
+        {
+            _importing = null;
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
+
     private CancellationTokenSource? _opening;
 
     private void CanOpenProject(object sender, CanExecuteRoutedEventArgs e) =>

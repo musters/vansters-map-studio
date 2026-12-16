@@ -19,7 +19,7 @@ public sealed class MainWindowViewModel(
     IPreviewService preview,
     IExportService export,
     ISettingsStore settings,
-    IVideoToolProbe videoTools) : ObservableObject, IDisposable
+    IVideoToolProbe videoTools, IRecordingImporter? importer = null, IDiagnosticLog? diagnostics = null) : ObservableObject, IDisposable
 {
     private IDisposable? _writer;
     public bool IsReadOnly => _saved != null && _writer == null;
@@ -45,6 +45,7 @@ public sealed class MainWindowViewModel(
     {
         DetachProject();
         Project = project;
+        SegmentCount = project.RouteSegments.Length;
         project.Theme.Changed += ProjectEdited;
         project.Sources.Changed += ProjectEdited;
         project.CommercialUse.Changed += ProjectEdited;
@@ -95,7 +96,49 @@ public sealed class MainWindowViewModel(
 
     private bool _isOpening;
     public bool IsOpening { get => _isOpening; private set => SetProperty(ref _isOpening, value); }
-    public bool IsBusy => IsOpening || IsSaving;
+    private int _segmentCount;
+    public int SegmentCount { get => _segmentCount; private set => SetProperty(ref _segmentCount, value); }
+    private bool _isImporting;
+    public bool IsImporting { get => _isImporting; private set => SetProperty(ref _isImporting, value); }
+    public bool IsBusy => IsOpening || IsSaving || IsImporting;
+    public bool CanImport => importer != null && !IsBusy && !IsReadOnly && _saved != null && SegmentCount == 0;
+
+    public async Task<bool> ImportRecordingAsync(string path, CancellationToken token = default)
+    {
+        if (!CanImport || Project == null) return false;
+        IsImporting = true;
+        string previous = SaveStatus;
+        SaveStatus = "Importing recorded GPX…";
+        try
+        {
+            var result = await importer!.ImportAsync(path, Path.GetDirectoryName(_saved!.Path)!, Project.Grid,
+                new ResourceLimits(settings.Current), token);
+            // The managed copy is committed. Apply it even if cancellation arrives after publication.
+            Project.ImportRecording(result);
+            SegmentCount = result.Recording.Segments.Length;
+            SaveStatus = $"Imported {result.Recording.SampleCount:N0} points in {SegmentCount:N0} segments. Save the project to keep this route.";
+            return true;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            SaveStatus = previous;
+            return false;
+        }
+        catch (Exception error) when (error is InvalidDataException or IOException or UnauthorizedAccessException
+            or ArgumentException or NotSupportedException)
+        {
+            string guidance = error switch
+            {
+                InvalidDataException invalid => invalid.Message,
+                ArgumentException => "Check the selected file and the project UTM grid.",
+                _ => "Check read access to the GPX and write access and free space in the project folder."
+            };
+            var result = diagnostics == null ? null : await diagnostics.WriteAsync(DiagnosticEvent.ImportFailed);
+            SaveStatus = $"Import failed. {guidance}" + (result == null ? "" : $" ({result.Id})");
+            return false;
+        }
+        finally { IsImporting = false; }
+    }
     public string? OpenError { get; private set; }
 
     public Task<bool> OpenProjectAsync(string path, Func<bool> confirmDiscard, CancellationToken token = default,

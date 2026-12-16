@@ -39,15 +39,22 @@ public sealed class ManagedAssetStore(AdventureProject project, ProjectAssets fi
         if (project.Sources.Find(sourceId) == null)
             throw new ArgumentException("Register the asset source before copying.", nameof(sourceId));
 
+        var asset = await StoreAsync(files, limits, input, sourceId, kind, expected, token).ConfigureAwait(false);
+        project.RegisterAsset(asset);
+        return asset;
+    }
+
+    // Recording import commits metadata on the UI thread only after the entire copy succeeds.
+    internal static async Task<ProjectAsset> StoreAsync(ProjectAssets files, ResourceLimits limits, Stream input,
+        Guid sourceId, AssetKind kind, string? expected, CancellationToken token)
+    {
         var id = Guid.NewGuid();
         string path = kind == AssetKind.Gpx ? $"Assets/Tracks/{id:N}.gpx" : $"Assets/Maps/{id:N}.bin";
         long? originalLength = input.CanSeek ? input.Length : null;
         using var limited = new LimitedInputStream(input, LimitKind(kind), limits);
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var buffer = new byte[CopyBufferBytes];
-        var asset = await WriteAsync().ConfigureAwait(false);
-        project.RegisterAsset(asset);
-        return asset;
+        return await WriteAsync().ConfigureAwait(false);
 
         async Task<ProjectAsset> WriteAsync()
         {
