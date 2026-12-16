@@ -78,7 +78,7 @@ $env:VMS_TEST_FFMPEG = 'C:\Tools\ffmpeg\bin\ffmpeg.exe'
 dotnet test --configuration Release --no-build
 ```
 
-The integration test encodes and decodes three solid colors and checks their order. It skips when the variable is unset. This variable does not change application settings.
+The integration tests check frame order and encode 15-second [Rec.709 SDR charts](docs/accuracy.md#rec709-sdr-video) at 1080p and 4K. Use an FFmpeg build with libx264 and the lutrgb, scale and select filters. These tests skip when the variable is unset. This variable does not change application settings.
 
 ## Planned first release
 

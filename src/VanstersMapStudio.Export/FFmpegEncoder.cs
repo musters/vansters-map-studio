@@ -14,6 +14,13 @@ namespace VanstersMapStudio.Export;
 
 public sealed class FFmpegEncoder : IVideoEncoder
 {
+    // sRGB and BT.709 share primaries. Convert through linear light before
+    // forming luma and chroma. lutrgb evaluates each channel table once.
+    private const string Linear = "if(lte(val/255,0.04045),val/255/12.92,pow((val/255+0.055)/1.055,2.4))";
+    private const string Transfer = $"'floor(0.5+255*if(lt({Linear},0.018),4.5*{Linear},1.099*pow({Linear},0.45)-0.099))'";
+    private const string SdrFilter = $"lutrgb=r={Transfer}:g={Transfer}:b={Transfer}," +
+        "scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p";
+
     private readonly string _executable;
     private readonly Action<ProcessStartInfo>? _configureTestProcess;
 
@@ -79,7 +86,8 @@ public sealed class FFmpegEncoder : IVideoEncoder
         foreach (string argument in new[] {
             "-nostdin", "-hide_banner", "-loglevel", "error", "-n", "-xerror",
             "-f", "rawvideo", "-pixel_format", "bgra", "-video_size", size, "-framerate", rate,
-            "-i", "pipe:0", "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+            "-i", "pipe:0", "-an", "-vf", SdrFilter, "-c:v", "libx264", "-pix_fmt", "yuv420p",
+            "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
             "-progress", "pipe:1", "-f", "mp4", stage })
             start.ArgumentList.Add(argument);
         start.Environment.Remove("FFREPORT");

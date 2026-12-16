@@ -6,7 +6,7 @@ namespace VanstersMapStudio.Core.Rendering;
 
 public readonly record struct VideoSpec(FrameSize Size, int FrameCount, int RateNumerator, int RateDenominator);
 
-// Supply one opaque, packed BGRA frame at a time. The source may reuse its
+// Supply one opaque, packed sRGB BGRA frame at a time. The source may reuse its
 // buffer when the next zero-based index is requested.
 public delegate ValueTask<ReadOnlyMemory<byte>> FrameSource(int index, CancellationToken token);
 

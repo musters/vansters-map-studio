@@ -84,6 +84,18 @@ Alpha stays unchanged. Fully transparent pixels become transparent black and opa
 
 Run `dotnet test --filter FullyQualifiedName~PngAlphaTests` to check every valid nonzero alpha and channel pair against decimal rounding. The Windows PNG round trips check the five strips above and a 256 × 128 antialiased route. The route references are separate Direct2D renders on solid black and white. All decoded pixels met the exact alpha and one-level composite limits.
 
+### Rec.709 SDR video
+
+Treat scene colors and raster samples as full-range sRGB. Direct2D receives normalized sRGB components and renders premultiplied BGRA8. Supply an opaque frame to the H.264 encoder. Transparent overlays use the PNG path above.
+
+The encoder uses FFmpeg's `lutrgb` to linearize each sRGB channel and apply the BT.709 transfer function. The two spaces share primaries. The `scale` filter then uses the BT.709 matrix and converts full-range RGB to limited-range Y′CbCr. Output is 8-bit H.264 `yuv420p` with TV range and BT.709 primaries, transfer and matrix.
+
+In DaVinci Resolve, interpret the MP4 as Rec.709 SDR with Video data levels. In a color-managed project, match the clip input to the encoded BT.709 transfer and let the project handle the timeline and display transform. Avoid a second sRGB conversion. For a level check, compare black, middle gray and white against the chart after conversion to the same viewing space. Actual Resolve playback remains a separate REQ-113 check.
+
+With `VMS_TEST_FFMPEG` set as described in the README, run `dotnet test --filter FullyQualifiedName~SdrChart --logger "console;verbosity=detailed"`. The tests render the eight bars once per size and stream the same opaque frame 450 times. They inspect FFmpeg's reported input stream tags on reopening the MP4, then read decoded Y, Cb and Cr planes. Independent limited-range expansion, inverse BT.709 matrix and transfer, and sRGB encoding recover RGB values for comparison.
+
+On Windows x64 with FFmpeg N-92722-gf22fcd4483 and libx264, both 1080p and UHD measured a maximum error of 3 levels per channel in the patches on all three sampled frames. The limit is 4. The two columns on each side of each internal boundary across the central 16 rows also peaked at 3. These aligned bars do not measure fine text or moving lines. Both streams reported limited-range BT.709 with no reported HDR mastering or content light metadata.
+
 ## Reproduction and evidence
 
 The comparison fixtures were checked on Windows 11 Home x64 build 26300, SDK 10.0.402 and .NET runtime 10.0.13. From the repository root run `dotnet test --filter FullyQualifiedName~AccuracyTests`. These tests inject known deviations and verify the reference arithmetic. They do not measure production rendering or geographic accuracy.

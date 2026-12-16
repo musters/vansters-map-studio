@@ -8,7 +8,7 @@ namespace VanstersMapStudio.Core.Rendering;
 // A render request is an evaluated snapshot. The renderer never advances the timeline.
 public interface IFrameRenderer
 {
-    // The caller owns this tightly packed, top-down, premultiplied BGRA8 output.
+    // The caller owns this tightly packed, top-down, premultiplied sRGB BGRA8 output.
     // Only consume the buffer after a successful return.
     void Render(FrameScene scene, FrameCamera camera, FrameSize size, FrameState state,
         Span<byte> destination, CancellationToken cancellationToken = default);
@@ -38,6 +38,7 @@ public readonly record struct FrameSize(int Width, int Height)
 }
 
 public readonly record struct FrameCamera(MapPoint Center, double MetresPerPixel);
+// Straight sRGB components and linear coverage, each in the range 0–255.
 public readonly record struct Rgba(byte R, byte G, byte B, byte A = 255);
 
 public sealed record FrameScene(Rgba Background, ImmutableArray<DrawItem> Layers);

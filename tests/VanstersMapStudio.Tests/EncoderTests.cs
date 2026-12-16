@@ -9,7 +9,7 @@ using Xunit;
 
 namespace VanstersMapStudio.Tests;
 
-public sealed class EncoderTests : IDisposable
+public sealed partial class EncoderTests(Xunit.Abstractions.ITestOutputHelper report) : IDisposable
 {
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("Video test ");
     private string Output => Path.Combine(_directory.FullName, "movie.mp4");
@@ -35,6 +35,11 @@ public sealed class EncoderTests : IDisposable
         Assert.Contains("30000/1001", start.ArgumentList);
         Assert.Contains("libx264", start.ArgumentList);
         Assert.Contains("bgra", start.ArgumentList);
+        foreach (string option in new[] { "-colorspace", "-color_primaries", "-color_trc", "-color_range" })
+        {
+            Assert.Contains(option, start.ArgumentList);
+            Assert.Equal(option == "-color_range" ? "tv" : "bt709", start.ArgumentList[start.ArgumentList.IndexOf(option) + 1]);
+        }
         start.Environment["STAGE"] = start.ArgumentList[^1];
         start.FileName = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
         start.ArgumentList.Clear();

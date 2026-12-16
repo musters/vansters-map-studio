@@ -1328,15 +1328,17 @@ Verification so far (REQ-088) — Settings checks both versions and libx264 avai
 ### REQ-094 --- Color management
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-005, REQ-007
 
 **Requirement:** Define sRGB rendering and explicit video color metadata/conversion for Rec.709 SDR; document Resolve interpretation.
 
 **Acceptance criteria:**
 
-- [ ] Color test chart renders within documented tolerance after decode; no unintended HDR tags.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Color test chart renders within documented tolerance after decode; no unintended HDR tags.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — The [Rec.709 SDR charts](docs/accuracy.md#rec709-sdr-video) at 1080p and UHD peaked at 3 levels of RGB error against a limit of 4. FFmpeg reported limited-range BT.709 without HDR metadata. All 119 Release tests passed. Resolve playback remains under REQ-113.
 
 ### REQ-095 --- Frame streaming
 
