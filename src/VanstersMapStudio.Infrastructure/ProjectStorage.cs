@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Threading;
@@ -33,7 +34,13 @@ public sealed class ProjectStorage : IProjectStorage
             var project = Restore(document, token);
             input.Position = 0;
             string digest = await HashAsync(input, token).ConfigureAwait(false);
-            return new OpenedProject(project, new SavedProjectFile(fullPath, digest), document.WasMigrated);
+            using var files = new ProjectAssets(Path.GetDirectoryName(fullPath)!);
+            var store = new ManagedAssetStore(project, files, limits);
+            var layers = project.Assets.Values.OrderBy(asset => asset.RelativePath, StringComparer.Ordinal)
+                .Select(asset => new AssetLayer(asset.Id,
+                    $"{(asset.Kind == AssetKind.Gpx ? "GPX" : "Map")} · {project.Sources.Find(asset.SourceId)!.Provider}"));
+            var check = await store.CheckLayersAsync(layers, token).ConfigureAwait(false);
+            return new OpenedProject(project, new SavedProjectFile(fullPath, digest), document.WasMigrated, check.Issues);
         }, token);
     }
 

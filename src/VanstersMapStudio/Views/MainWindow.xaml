@@ -68,6 +68,35 @@
                     <TextBlock x:Name="ProjectActivity" Text="{Binding ActivityName, StringFormat='Activity  •  {0}'}"/>
                     <TextBlock x:Name="ProjectThemeName" Text="{Binding Project.Theme.Current.Name, StringFormat='Theme  •  {0}'}" Margin="0,5"/>
                     <TextBlock x:Name="ProjectRoute" Text="{Binding Project.RouteSegments.Length, StringFormat='Route segments  •  {0}'}"/>
+                    <StackPanel Margin="0,16,0,0">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding AssetIssues.Length}" Value="0">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock Text="Assets need attention" FontWeight="SemiBold" FontSize="18"
+                                   AutomationProperties.LiveSetting="Polite"/>
+                        <TextBlock Text="You can inspect the project. Restore the original files and reopen to check again."
+                                   TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        <ItemsControl x:Name="AssetWarnings" ItemsSource="{Binding AssetIssues}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Margin="0,12,0,0" Padding="10" BorderThickness="1"
+                                            BorderBrush="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding LayerName}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding Asset.RelativePath}" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding Guidance}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
                     <TextBlock x:Name="SaveStatus" Text="{Binding SaveStatus}" AutomationProperties.LiveSetting="Polite"
                                Margin="0,20,0,0" TextWrapping="Wrap"/>
                 </StackPanel>

@@ -55,7 +55,9 @@ Choose **Open project** on the welcome screen, select **File → Open project**,
 
 Opening checks the format, project size, route sample count, coordinates, saved grid and managed asset references. If a check fails, the app displays guidance and keeps your existing project and save destination. After a successful open, **Ctrl+S** saves to the file you opened, including after moving the project folder.
 
-Opening restores asset records. The app checks file contents when saving or reading a managed asset. Checking all asset files on open is planned under REQ-119.
+When you open a project, the app checks managed files against their saved hashes. **Assets need attention** lists missing, changed, unreadable or oversized files by type, provider and project-relative path. You can inspect unaffected content. The app never substitutes a different file.
+
+Restore the original file at the listed path, close any program locking it, check read permissions or review the configured size limit as indicated. Reopen the project to refresh the warnings. The app checks files again before reading them and requires all managed files to pass verification before saving.
 
 ### Project format compatibility
 

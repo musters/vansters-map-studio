@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -8,7 +9,8 @@ public sealed class FutureProjectVersionException(int version) : System.IO.IOExc
 
 public sealed record SavedProjectFile(string Path, string Sha256);
 
-public sealed record OpenedProject(AdventureProject Project, SavedProjectFile File, bool WasMigrated);
+public sealed record OpenedProject(AdventureProject Project, SavedProjectFile File, bool WasMigrated,
+    ImmutableArray<AssetIssue> AssetIssues);
 
 public interface IProjectStorage
 {

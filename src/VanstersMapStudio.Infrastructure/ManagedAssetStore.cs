@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.ComponentModel;
 using System.IO;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
@@ -73,6 +76,63 @@ public sealed class ManagedAssetStore(AdventureProject project, ProjectAssets fi
         }
     }
 
+    // Inspect all requested layers even if one fails, so every affected layer
+    // can be reported and unrelated assets remain available for inspection.
+    public async Task<AssetCheck> CheckLayersAsync(IEnumerable<AssetLayer> layers, CancellationToken token = default)
+    {
+        ArgumentNullException.ThrowIfNull(layers);
+        token.ThrowIfCancellationRequested();
+        var issues = ImmutableArray.CreateBuilder<AssetIssue>();
+        var verified = ImmutableArray.CreateBuilder<ExportLayer>();
+        var results = new Dictionary<Guid, AssetProblem?>();
+        var assets = project.Assets;
+        foreach (var layer in layers)
+        {
+            token.ThrowIfCancellationRequested();
+            if (!layer.IsVisible)
+            {
+                if (layer.IsOptional)
+                    continue;
+                throw new InvalidDataException($"Required layer “{layer.LayerName}” cannot be omitted.");
+            }
+            ArgumentException.ThrowIfNullOrWhiteSpace(layer.LayerName);
+            if (!assets.TryGetValue(layer.AssetId, out var asset))
+                throw new InvalidDataException($"Layer “{layer.LayerName}” has no registered project asset.");
+
+            if (!results.TryGetValue(asset.Id, out var problem))
+            {
+                problem = await InspectAsync(asset, token).ConfigureAwait(false);
+                results.Add(asset.Id, problem);
+            }
+            if (problem.HasValue)
+                issues.Add(new AssetIssue(asset, layer.LayerName, problem.Value));
+            else
+                verified.Add(new ExportLayer(new LayerSource(layer.LayerName, asset.SourceId, true), asset.Sha256));
+        }
+        token.ThrowIfCancellationRequested();
+        return new AssetCheck(issues.ToImmutable(), verified.ToImmutable());
+    }
+
+    private async Task<AssetProblem?> InspectAsync(ProjectAsset asset, CancellationToken token)
+    {
+        const int fileNotFound = 2, pathNotFound = 3;
+        try
+        {
+            await using var input = await OpenMatchingAsync(asset, token).ConfigureAwait(false);
+            return input == null ? AssetProblem.Changed : null;
+        }
+        catch (IOException error) when (error.InnerException is Win32Exception
+            { NativeErrorCode: fileNotFound or pathNotFound })
+        {
+            return AssetProblem.Missing;
+        }
+        catch (InvalidDataException) { return AssetProblem.SizeLimit; }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return AssetProblem.Unreadable;
+        }
+    }
+
     // Hash and consume the same open file so a path change cannot substitute
     // other bytes between verification and use. The caller owns the stream.
     public async Task<FileStream> OpenVerifiedAsync(Guid assetId, CancellationToken token = default)
@@ -80,6 +140,12 @@ public sealed class ManagedAssetStore(AdventureProject project, ProjectAssets fi
         token.ThrowIfCancellationRequested();
         if (!project.Assets.TryGetValue(assetId, out var asset))
             throw new ArgumentException("Unknown project asset.", nameof(assetId));
+        return await OpenMatchingAsync(asset, token).ConfigureAwait(false)
+            ?? throw new InvalidDataException("Managed asset content has changed. Review the source before using it.");
+    }
+
+    private async Task<FileStream?> OpenMatchingAsync(ProjectAsset asset, CancellationToken token)
+    {
         var input = files.OpenRead(asset.RelativePath);
         try
         {
@@ -87,7 +153,10 @@ public sealed class ManagedAssetStore(AdventureProject project, ProjectAssets fi
             if (input.Length != asset.ByteCount ||
                 !Convert.ToHexString(await SHA256.HashDataAsync(limited, token).ConfigureAwait(false))
                     .Equals(asset.Sha256, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("Managed asset content has changed. Review the source before using it.");
+            {
+                await input.DisposeAsync().ConfigureAwait(false);
+                return null;
+            }
             input.Position = 0;
             return input;
         }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Immutable;
 using System.IO;
 using System.Text.Json;
 using System.Threading;
@@ -36,6 +37,13 @@ public sealed class MainWindowViewModel(
     public string? ProjectPath => _saved?.Path;
     public string SaveStatus { get => _saveStatus; private set => SetProperty(ref _saveStatus, value); }
 
+    private ImmutableArray<AssetIssue> _assetIssues = [];
+    public ImmutableArray<AssetIssue> AssetIssues
+    {
+        get => _assetIssues;
+        private set => SetProperty(ref _assetIssues, value);
+    }
+
     private bool _isOpening;
     public bool IsOpening { get => _isOpening; private set => SetProperty(ref _isOpening, value); }
     public bool IsBusy => IsOpening || IsSaving;
@@ -58,6 +66,7 @@ public sealed class MainWindowViewModel(
             _saved = candidate.File;
             _saveFailed = false;
             Project = candidate.Project;
+            AssetIssues = candidate.AssetIssues;
             ActivityName = NewProjectViewModel.ActivityNames[candidate.Project.Activity];
             SaveStatus = candidate.WasMigrated
                 ? $"Opened {candidate.File.Path} in memory. Save to upgrade this version 1 file to version 2."
@@ -97,6 +106,7 @@ public sealed class MainWindowViewModel(
         {
             _saved = await storage.SaveAsync(Project, destination, new ResourceLimits(settings.Current), _saved, token);
             _saveFailed = false;
+            AssetIssues = [];
             SaveStatus = $"Saved to {_saved.Path}";
             return true;
         }
@@ -160,6 +170,7 @@ public sealed class MainWindowViewModel(
         _saved = null;
         _saveFailed = false;
         SaveStatus = "Unsaved project";
+        AssetIssues = [];
         Project = next;
         ActivityName = NewProjectViewModel.ActivityNames[next.Activity];
         return true;

@@ -254,7 +254,7 @@ Verification: EncoderTests covered frame order, blocked pipes, cancellation, fai
 - [x] Invalid project produces actionable error without replacing current state.
 - [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
-**Verification** — [Open project](README.md#open-a-project) validates a candidate before replacing the active project. Release tests covered the WPF Open binding, moved folders, version 1 migration on explicit save, route and UTM constraints, configured limits, cancellation, declined replacement and malformed or unsupported files. Failed opens preserved the active project and save destination. All 214 tests passed. File content diagnostics on open follow under REQ-119.
+**Verification** — [Open project](README.md#open-a-project) validates a candidate before replacing the active project. Release tests covered the WPF Open binding, moved folders, version 1 migration on explicit save, route and UTM constraints, configured limits, cancellation, declined replacement and malformed or unsupported files. Failed opens preserved the active project and save destination. All 214 tests passed. REQ-119 adds checks of managed file contents on open.
 
 ### REQ-013 --- Save project
 
@@ -1688,6 +1688,10 @@ Verification so far (REQ-088) — Settings checks both versions and libx264 avai
 
 - [ ] Missing GPX, changed raster and unreadable asset fixtures produce actionable diagnostics. Block affected exports until resolved or the optional layer is explicitly hidden. Never substitute data silently.
 - [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification so far** — [Open project](README.md#open-a-project) reports asset issues by type, provider and relative path. Release tests covered missing GPX, changed map data, locked files, size limits, unaffected reads, recovery and WPF warnings. Licence review requires a verified selection. Tests confirmed that only explicitly hidden optional layers can bypass verification. All 218 tests passed.
+
+**Remaining** — Connect named layers and visibility controls to these checks when available and verify blocked exports end to end under REQ-129.
 
 ### REQ-120 --- Project path containment
 
