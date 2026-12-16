@@ -1,0 +1,158 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using VanstersMapStudio.Core.Rendering;
+using VanstersMapStudio.Export;
+using Xunit;
+
+namespace VanstersMapStudio.Tests;
+
+public sealed class EncoderTests : IDisposable
+{
+    private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("Video test ");
+    private string Output => Path.Combine(_directory.FullName, "movie.mp4");
+    private static readonly VideoSpec Video = new(new(32, 32), 3, 30000, 1001);
+    private const string ToolVariable = "VMS_TEST_FFMPEG";
+    public void Dispose() => _directory.Delete(true);
+
+    private static ValueTask<ReadOnlyMemory<byte>> Frame(int index, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        byte[] pixels = new byte[Video.Size.ByteCount];
+        for (int offset = 0; offset < pixels.Length; offset += FrameSize.BytesPerPixel)
+        {
+            pixels[offset + index] = 255;
+            pixels[offset + 3] = 255;
+        }
+        return new(pixels);
+    }
+
+    // Use a real redirected child process so pipe capacity, shutdown and exit codes are exercised.
+    private static FFmpegEncoder Fake(string script) => new(@"C:\Tools\ffmpeg.exe", start =>
+    {
+        Assert.Contains("30000/1001", start.ArgumentList);
+        Assert.Contains("libx264", start.ArgumentList);
+        Assert.Contains("bgra", start.ArgumentList);
+        start.Environment["STAGE"] = start.ArgumentList[^1];
+        start.FileName = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
+        start.ArgumentList.Clear();
+        foreach (string arg in new[] { "-NoProfile", "-NonInteractive", "-Command", "$ErrorActionPreference='Stop'; " + script })
+            start.ArgumentList.Add(arg);
+    });
+
+    private const string CopyInput = """
+        $output = [IO.File]::Create($env:STAGE)
+        [Console]::OpenStandardInput().CopyTo($output)
+        $output.Dispose()
+        """;
+
+    [Fact(Timeout = 30000)]
+    public async Task StreamsFramesInOrderDespiteFullDiagnosticPipe()
+    {
+        var encoder = Fake("[Console]::Error.Write('X' * 262144); " + CopyInput + "; 'frame=3'");
+        await encoder.EncodeAsync(Video, Frame, Output);
+        byte[] result = File.ReadAllBytes(Output);
+        Assert.Equal(Video.Size.ByteCount * Video.FrameCount, result.Length);
+        for (int i = 0; i < Video.FrameCount; i++)
+        {
+            var expected = await Frame(i, default);
+            Assert.True(expected.Span.SequenceEqual(result.AsSpan(i * expected.Length, expected.Length)));
+        }
+        Assert.Single(_directory.GetFiles());
+    }
+
+    [Theory(Timeout = 30000)]
+    [InlineData("exit 7", "exit 7")]
+    [InlineData("'frame=1'", "all requested frames")]
+    public async Task RejectsFailureAndIncompleteSuccessWithoutExposingDiagnostics(string finish, string message)
+    {
+        var encoder = Fake(CopyInput + "; [Console]::Error.WriteLine('C:\\private 45.123'); " + finish);
+        var error = await Assert.ThrowsAsync<EncoderException>(() => encoder.EncodeAsync(Video, Frame, Output));
+        Assert.Contains(message, error.Message);
+        Assert.DoesNotContain("private", error.ToString());
+        Assert.DoesNotContain("45.123", error.ToString());
+        Assert.Empty(_directory.GetFiles());
+    }
+
+    [Fact(Timeout = 30000)]
+    public async Task EarlyExitWhileWritingCannotPublish()
+    {
+        var video = Video with { Size = new(1024, 1024) };
+        var encoder = Fake("[IO.File]::WriteAllText($env:STAGE,'partial'); exit 9");
+        await Assert.ThrowsAsync<EncoderException>(() =>
+            encoder.EncodeAsync(video, (_, _) => new(new byte[video.Size.ByteCount]), Output));
+        Assert.Empty(_directory.GetFiles());
+    }
+
+    [Fact(Timeout = 30000)]
+    public async Task CancellationUnblocksWriter()
+    {
+        using var cancel = new CancellationTokenSource();
+        var video = Video with { Size = new(1024, 1024) };
+        var encoder = Fake("Start-Sleep -Seconds 120");
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => encoder.EncodeAsync(video, (_, _) =>
+        {
+            cancel.CancelAfter(TimeSpan.FromMilliseconds(300));
+            return new(new byte[video.Size.ByteCount]);
+        }, Output, cancel.Token));
+        Assert.Empty(_directory.GetFiles());
+    }
+
+    [Fact]
+    public async Task PreservesExistingOutput()
+    {
+        File.WriteAllText(Output, "original");
+        await Assert.ThrowsAsync<EncoderException>(() => Fake("exit 1").EncodeAsync(Video, Frame, Output));
+        Assert.Equal("original", File.ReadAllText(Output));
+    }
+
+    [Fact(Timeout = 30000)]
+    public async Task FailedSourceStopsProcessAndRedactsInputPath()
+    {
+        var encoder = Fake(CopyInput);
+        var error = await Assert.ThrowsAsync<EncoderException>(() => encoder.EncodeAsync(Video,
+            (_, _) => throw new IOException(@"C:\private.gpx"), Output));
+        Assert.Contains("frame 0", error.Message);
+        Assert.DoesNotContain("private", error.ToString());
+        Assert.Empty(_directory.GetFiles());
+    }
+
+    private sealed class InstalledEncoderFactAttribute : FactAttribute
+    {
+        public InstalledEncoderFactAttribute()
+        {
+            if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable(ToolVariable)))
+                Skip = $"Set {ToolVariable} to a local FFmpeg executable with libx264.";
+        }
+    }
+
+    [InstalledEncoderFact(Timeout = 30000)]
+    public async Task RealEncoderPreservesBlueGreenRedFrameOrder()
+    {
+        string path = Environment.GetEnvironmentVariable(ToolVariable)!;
+        await new FFmpegEncoder(path).EncodeAsync(Video, Frame, Output);
+        var start = new ProcessStartInfo(path)
+        {
+            UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            ArgumentList = { "-nostdin", "-v", "error", "-i", Output, "-f", "rawvideo", "-pix_fmt", "bgra", "pipe:1" }
+        };
+        using var decoder = Process.Start(start)!;
+        var drain = decoder.StandardError.BaseStream.CopyToAsync(Stream.Null);
+        using var decoded = new MemoryStream();
+        await decoder.StandardOutput.BaseStream.CopyToAsync(decoded);
+        await Task.WhenAll(drain, decoder.WaitForExitAsync());
+        Assert.Equal(0, decoder.ExitCode);
+        Assert.Equal(Video.FrameCount * Video.Size.ByteCount, decoded.Length);
+        byte[] pixels = decoded.ToArray();
+        for (int i = 0; i < Video.FrameCount; i++)
+        {
+            int offset = i * Video.Size.ByteCount;
+            Assert.InRange(pixels[offset + i], 240, 255);
+            Assert.InRange(pixels[offset + (i + 1) % 3], 0, 15);
+            Assert.InRange(pixels[offset + (i + 2) % 3], 0, 15);
+        }
+    }
+}

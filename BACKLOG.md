@@ -167,15 +167,17 @@ The release demonstration includes save/reopen, gray-to-red animation, landmark 
 ### REQ-007 --- Encoder abstraction
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-003, REQ-008
 
 **Requirement:** Define IVideoEncoder and implement an external FFmpeg process adapter. Use explicit arguments, drain diagnostics without blocking, propagate process errors and dispose streams and processes. Support CPU encoding without a GPU.
 
 **Acceptance criteria:**
 
-- [ ] Fake encoder tests cover frame order, early exit and failure. A real encoder receives frames in order. A nonzero exit cannot publish output. Redact paths and GPS data in diagnostics.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Fake encoder tests cover frame order, early exit and failure. A real encoder receives frames in order. A nonzero exit cannot publish output. Redact paths and GPS data in diagnostics.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+Verification: EncoderTests covered frame order, blocked pipes, cancellation, failed input, early termination, diagnostic privacy and preservation of existing output. Local FFmpeg N-92722-gf22fcd4483 with libx264 encoded three 32x32 frames at 30000/1001 fps. Decoding confirmed blue, green and red in order. All 104 Release tests passed with no skips.
 
 ### REQ-008 --- Dependency governance
 

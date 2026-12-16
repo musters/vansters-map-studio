@@ -64,7 +64,7 @@ public sealed record AppSettings(
         return null;
     }
 
-    private static bool IsToolPath(string? path) => path == "" ||
+    public static bool IsToolPath(string? path) => path == "" ||
         (path != null && Path.IsPathFullyQualified(path)
             && path.Length > 3 && char.IsAsciiLetter(path[0]) && path[1] == ':'
             && path.AsSpan(2).IndexOfAny("<>:\"|?*") < 0 && !Array.Exists(path.ToCharArray(), char.IsControl)
