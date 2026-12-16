@@ -690,15 +690,17 @@ The release demonstration includes save/reopen, gray-to-red animation, landmark 
 ### REQ-046 --- Coordinate projection
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-006
 
 **Requirement:** Project into the saved local WGS84 UTM zone and hemisphere. Document supported extents and reject unsupported zone crossings, polar and antimeridian cases with guidance.
 
 **Acceptance criteria:**
 
-- [ ] Route, landmarks and basemap use identical world-to-screen transform; unsupported extents fail clearly.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Route, landmarks and basemap use identical world-to-screen transform; unsupported extents fail clearly.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Project projection](docs/accuracy.md#project-grid-and-layer-alignment) passed grid JSON round-trip, independent raster controls, invalid extent tests and native camera translation checks for route, text and raster layers. Locked Release build passed with all 96 tests. Full project files and real-data alignment remain separate checks.
 
 ### REQ-047 --- Map viewport
 

@@ -25,7 +25,7 @@ public sealed class Wgs84Utm : ICoordinateTransform
     private const double CentralScale = 0.9996;
     private const double FalseEasting = 500_000;
     private const double SouthernOffset = 10_000_000;
-    private const int ZoneDegrees = 6;
+    internal const int ZoneDegrees = 6;
     private const int HalfZone = ZoneDegrees / 2;
     private const int NorthEpsgBase = 32600;
     private const int SouthEpsgBase = 32700;

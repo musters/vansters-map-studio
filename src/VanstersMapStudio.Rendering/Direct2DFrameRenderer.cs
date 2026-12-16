@@ -23,9 +23,7 @@ public sealed class Direct2DFrameRenderer : IFrameRenderer
             throw new ArgumentException("Initialize both layer collections.");
         if (size.ByteCount != destination.Length)
             throw new ArgumentException("Expected one tightly packed BGRA frame.", nameof(destination));
-        if (!double.IsFinite(camera.Center.Easting) || !double.IsFinite(camera.Center.Northing)
-            || !double.IsFinite(camera.MetresPerPixel) || camera.MetresPerPixel <= 0)
-            throw new ArgumentOutOfRangeException(nameof(camera));
+        var transform = new FrameTransform(camera, size);
 
         int init = CoInitializeEx(0, MultiThreadedApartment);
         // An existing STA is already initialized. Only balance calls that we own.
@@ -114,9 +112,9 @@ public sealed class Direct2DFrameRenderer : IFrameRenderer
 
         Point Project(MapPoint world)
         {
-            // Subtract the camera center in double precision before converting to physical pixels.
-            float x = (float)(size.Width / 2d + (world.Easting - camera.Center.Easting) / camera.MetresPerPixel);
-            float y = (float)(size.Height / 2d - (world.Northing - camera.Center.Northing) / camera.MetresPerPixel);
+            var pixel = transform.WorldToScreen(world);
+            float x = (float)pixel.X;
+            float y = (float)pixel.Y;
             if (!float.IsFinite(x) || !float.IsFinite(y))
                 throw new ArgumentException("Point lies outside the representable camera range.");
             return new Point(x, y);

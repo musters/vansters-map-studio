@@ -46,7 +46,17 @@ The southern example specifies zone 59 even at the zone boundary. Keep it fixed.
 
 The supported domain is the [standard six-degree strip](https://proj.org/en/stable/operations/projections/tmerc.html) within 3° of the central meridian, from the equator through 84°N or 80°S. Both edges are included for explicitly selected zones. No automatic wrapping, zone changes or widened Norway/Svalbard exceptions are applied. Inverse conversion allows up to 0.0000002° of rounding at an edge and clamps this residual to the edge. The hemisphere determines the false northing even at latitude zero.
 
-[Transform tests](../tests/VanstersMapStudio.Tests/UtmTests.cs) use the reference values above independently in each direction. Additional round trips check 60 zones × 6 latitudes × 5 longitude offsets. These checks do not establish accuracy of recorded GPS data or raster alignment. Project-level zone selection, persistence and extent handling follow under REQ-046.
+[Transform tests](../tests/VanstersMapStudio.Tests/UtmTests.cs) use the reference values above independently in each direction. Additional round trips check 60 zones × 6 latitudes × 5 longitude offsets. These checks do not establish accuracy of recorded GPS data or raster alignment.
+
+### Project grid and layer alignment
+
+[ProjectProjection](../src/VanstersMapStudio.Core/Geography/ProjectProjection.cs) selects a single standard UTM strip containing the entire initial extent. If all points sit on one shared edge, the eastern strip wins. The endpoints −180° and +180° use zones 1 and 60 respectively. Equator-only data defaults to north. Empty projects can defer grid selection until there is a location.
+
+The serializable grid contains both fields, for example `{"Zone":17,"Hemisphere":"North"}`. Reuse that grid for every segment and landmark. Never reselect it to accommodate a new layer. Full project file persistence follows in REQ-013 and REQ-012.
+
+- Split routes crossing a zone boundary, the equator or the antimeridian into separate local projects. Polar extents beyond 80°S or 84°N are unsupported.
+- Use a north-up raster in the project EPSG coordinate system. Reproject mismatched rasters externally before importing. The extent check uses all four outer corners.
+- [FrameTransform](../src/VanstersMapStudio.Core/Rendering/FrameTransform.cs) subtracts the camera center in double precision, divides by metres per physical pixel and flips northing for downward screen Y. The renderer uses this transform for raster edges, stroke vertices and text anchors. Text glyphs have their own font metrics relative to the anchor.
 
 ## Synthetic raster and viewport
 
