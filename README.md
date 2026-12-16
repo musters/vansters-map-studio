@@ -40,7 +40,26 @@ The tests use the Release binaries produced by the build. If restore reports a l
 Open **Settings** in the menu bar or press **Alt+S**. Select **Save** to apply changes, or **Cancel** to discard the draft. These preferences belong to the current Windows user and stay separate from map projects.
 
 - **FFmpeg and ffprobe** accept optional absolute local executable paths. Browse for each tool or leave the fields blank. The dialog checks path syntax only. Tool detection and execution are planned under REQ-088.
-- **Memory budgets** default to 512 MiB per decoded image and 256 MiB for the cache. The current dialog stores whole numbers from 1 to 65,536 MiB. These values do not reserve memory. Capacity checks, additional limits and enforcement during import are tracked under REQ-121.
+
+### Resource limits
+
+Each field accepts whole numbers starting at 1. One MiB is 1,048,576 bytes. The file size, pixel count and decoded memory limits apply independently. A small compressed image may still exceed the decoded memory budget.
+
+| Limit | Default | Hard maximum |
+| --- | ---: | ---: |
+| Project file (MiB) | 16 | 256 |
+| GPX file (MiB) | 64 | 1,024 |
+| GPS samples | 500,000 | 10,000,000 |
+| Raster file (MiB) | 512 | 16,384 |
+| Raster width (px) | 16,384 | 65,536 |
+| Raster height (px) | 16,384 | 65,536 |
+| Decoded pixels | 100,000,000 | 1,000,000,000 |
+| Decoded image (MiB) | 512 | 65,536 |
+| Cache (MiB) | 256 | 65,536 |
+
+Raising any limit prompts for confirmation after a capacity check. The estimated working set includes one decoded image, the cache, four times the maximum project file size and 128 bytes per GPS sample. It must fit within half the memory capacity reported by .NET. This estimate leaves headroom for Windows and other work. It cannot guarantee that an allocation will succeed.
+
+Settings version 1 loads with defaults for the new fields. Saving writes version 2. The checks for file streams, samples, raster dimensions, decoded rows and cache growth are available for the planned importers. The current shell does not import maps or tracks yet.
 
 The first save creates `%LOCALAPPDATA%\VanstersMapStudio\settings.json`. The application stages changes in the same directory and updates live preferences only after the file is successfully replaced. If another instance has saved changes, restart before editing again.
 

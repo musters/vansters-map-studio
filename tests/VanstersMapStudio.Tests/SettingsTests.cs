@@ -30,7 +30,7 @@ public sealed class SettingsTests : IDisposable
             CacheMiB = "128"
         };
         Assert.Equal(new AppSettings(), store.Current);
-        Assert.True(await draft.SaveAsync());
+        Assert.True(await draft.SaveAsync(_ => true));
         var expected = new AppSettings(draft.FFmpegPath, draft.FFprobePath, 1024, 128);
         Assert.Equal(expected, store.Current);
         var discarded = new SettingsViewModel(store) { CacheMiB = "32" };
@@ -67,7 +67,7 @@ public sealed class SettingsTests : IDisposable
     [Fact]
     public async Task UnknownSchemaCannotBeOverwritten()
     {
-        const string future = """{"Version":2,"NewField":true}""";
+        const string future = """{"Version":3,"NewField":true}""";
         Directory.CreateDirectory(Folder);
         File.WriteAllText(FilePath, future);
         var store = new LocalSettingsStore(Folder);
@@ -89,7 +89,7 @@ public sealed class SettingsTests : IDisposable
         var store = new LocalSettingsStore(Folder);
         await store.LoadAsync();
         var draft = new SettingsViewModel(store) { FFmpegPath = path, CacheMiB = budget };
-        Assert.False(await draft.SaveAsync());
+        Assert.False(await draft.SaveAsync(_ => true));
         Assert.NotNull(draft.Message);
         Assert.Equal(new AppSettings(), store.Current);
         Assert.False(File.Exists(FilePath));
@@ -104,12 +104,12 @@ public sealed class SettingsTests : IDisposable
         var before = File.ReadAllBytes(FilePath);
         var draft = new SettingsViewModel(store) { CacheMiB = "96" };
         using (File.OpenRead(FilePath))
-            Assert.False(await draft.SaveAsync());
+            Assert.False(await draft.SaveAsync(_ => true));
         Assert.NotNull(draft.Message);
         Assert.Equal(48, store.Current.CacheMiB);
         Assert.Equal(before, File.ReadAllBytes(FilePath));
         Assert.Empty(Directory.GetFiles(Folder, "*.tmp"));
-        Assert.True(await draft.SaveAsync());
+        Assert.True(await draft.SaveAsync(_ => true));
         Assert.Equal(96, store.Current.CacheMiB);
     }
 
@@ -133,11 +133,62 @@ public sealed class SettingsTests : IDisposable
         await second.LoadAsync();
         await first.SaveAsync(new AppSettings(CacheMiB: 321));
         var draft = new SettingsViewModel(second) { CacheMiB = "432" };
-        Assert.False(await draft.SaveAsync());
+        Assert.False(await draft.SaveAsync(_ => true));
         Assert.Contains("restart", draft.Message);
         Assert.Equal(new AppSettings(), second.Current);
         await second.LoadAsync();
         Assert.Equal(first.Current, second.Current);
+    }
+
+    [Fact]
+    public async Task VersionOneRetainsPreferencesAndAddsDefaultsUntilNextSave()
+    {
+        Directory.CreateDirectory(Folder);
+        const string original = """{"Version":1,"Settings":{"DecodedImageMiB":128,"CacheMiB":64}}""";
+        File.WriteAllText(FilePath, original);
+        var store = new LocalSettingsStore(Folder);
+        await store.LoadAsync();
+        Assert.Equal(new AppSettings(DecodedImageMiB: 128, CacheMiB: 64), store.Current);
+        Assert.Equal(original, File.ReadAllText(FilePath));
+
+        var draft = new SettingsViewModel(store)
+        {
+            ProjectMiB = "8", GpxMiB = "32", SampleCount = "100000", RasterMiB = "128",
+            RasterWidth = "4096", RasterHeight = "8192", RasterPixels = "30000000"
+        };
+        Assert.True(await draft.SaveAsync());
+        var restart = new LocalSettingsStore(Folder);
+        await restart.LoadAsync();
+        Assert.Equal(new AppSettings("", "", 128, 64, 8, 32, 100000, 128, 4096, 8192, 30000000), restart.Current);
+    }
+
+    [Fact]
+    public async Task RejectingIncreaseLeavesWorkingSettingsAndFileUntouched()
+    {
+        var store = new LocalSettingsStore(Folder);
+        await store.LoadAsync();
+        var draft = new SettingsViewModel(store) { RasterWidth = "20000" };
+        bool warned = false;
+        Assert.False(await draft.SaveAsync(_ => { warned = true; return false; }));
+        Assert.True(warned);
+        Assert.Equal(new AppSettings(), store.Current);
+        Assert.False(File.Exists(FilePath));
+    }
+
+    [Fact]
+    public async Task OverCapacitySettingsCannotBypassValidationOnDiskOrDuringSave()
+    {
+        Directory.CreateDirectory(Folder);
+        const string oversized = """{"Version":2,"Settings":{"CacheMiB":4096}}""";
+        File.WriteAllText(FilePath, oversized);
+        var store = new LocalSettingsStore(Folder, () => 4096 * ResourceLimits.BytesPerMiB);
+        await store.LoadAsync();
+        Assert.Contains("memory", store.Warning);
+        Assert.Equal(new AppSettings(), store.Current);
+        await Assert.ThrowsAsync<ResourceCapacityException>(() =>
+            store.SaveAsync(new AppSettings(CacheMiB: 4096)));
+        Assert.Equal(oversized, File.ReadAllText(FilePath));
+        Assert.Equal(new AppSettings(), store.Current);
     }
 
     public void Dispose() => _temp.Delete(recursive: true);

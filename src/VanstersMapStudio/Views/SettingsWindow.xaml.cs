@@ -31,7 +31,12 @@ public partial class SettingsWindow : Window
     {
         Editor.IsEnabled = false;
         bool saved;
-        try { saved = await _model.SaveAsync(); }
+        try
+        {
+            saved = await _model.SaveAsync(message =>
+                MessageBox.Show(this, message, "Increase resource limits", MessageBoxButton.YesNo,
+                    MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes);
+        }
         finally { Editor.IsEnabled = true; }
         if (saved)
             DialogResult = true;

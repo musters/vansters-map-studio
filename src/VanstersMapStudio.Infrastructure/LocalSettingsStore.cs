@@ -10,7 +10,8 @@ namespace VanstersMapStudio.Infrastructure;
 
 public sealed class LocalSettingsStore : ISettingsStore
 {
-    private const int SchemaVersion = 1;
+    private const int SchemaVersion = 2;
+    private const int OriginalVersion = 1;
     private const int MaxSettingsBytes = 64 * 1024;
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -22,15 +23,17 @@ public sealed class LocalSettingsStore : ISettingsStore
     private sealed record Document(int Version, AppSettings Settings);
 
     private readonly string _path;
+    private readonly Func<long> _memoryCapacity;
     private byte[]? _loadedBytes;
     private readonly SemaphoreSlim _gate = new(1, 1);
     public AppSettings Current { get; private set; } = new();
     public string? Warning { get; private set; }
     public bool CanSave { get; private set; }
 
-    public LocalSettingsStore(string directory)
+    public LocalSettingsStore(string directory, Func<long>? memoryCapacity = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
+        _memoryCapacity = memoryCapacity ?? (() => GC.GetGCMemoryInfo().TotalAvailableMemoryBytes);
         _path = Path.Combine(Path.GetFullPath(directory), "settings.json");
     }
 
@@ -41,6 +44,12 @@ public sealed class LocalSettingsStore : ISettingsStore
         {
             Current = await Task.Run(() => Read(token), token).ConfigureAwait(false);
             Warning = null;
+            CanSave = true;
+        }
+        catch (ResourceCapacityException ex)
+        {
+            Current = new();
+            Warning = ex.Message + " Defaults are active. Saving will back up the original file.";
             CanSave = true;
         }
         catch (JsonException)
@@ -85,12 +94,20 @@ public sealed class LocalSettingsStore : ISettingsStore
         if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("Version", out var version)
             || version.ValueKind != JsonValueKind.Number || !version.TryGetInt32(out var number))
             throw new JsonException();
-        if (number != SchemaVersion)
+        if (number is not (OriginalVersion or SchemaVersion))
             throw new NotSupportedException();
         var document = root.Deserialize<Document>(Options);
         if (document?.Settings == null || document.Settings.Validate() != null)
             throw new JsonException();
+        CheckCapacity(document.Settings, new AppSettings());
         return document.Settings;
+    }
+
+    private void CheckCapacity(AppSettings proposed, AppSettings previous)
+    {
+        if (proposed.RaisesLimitsFrom(previous) &&
+            new ResourceLimits(proposed).CapacityWarning(_memoryCapacity()) is string warning)
+            throw new ResourceCapacityException(warning);
     }
 
     public async Task SaveAsync(AppSettings proposed, CancellationToken token = default)
@@ -104,6 +121,7 @@ public sealed class LocalSettingsStore : ISettingsStore
         {
             if (!CanSave)
                 throw new InvalidOperationException("Load compatible settings before saving.");
+            CheckCapacity(proposed, Current);
             await Task.Run(() => Persist(proposed, token), token).ConfigureAwait(false);
             Current = proposed;
             Warning = null;

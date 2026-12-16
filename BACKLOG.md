@@ -1681,6 +1681,8 @@ The release demonstration includes save/reopen, gray-to-red animation, landmark 
 - [ ] Validate before expensive allocation and during streaming with checked arithmetic. Test boundary values, oversized compressed images, overflow and invalid settings. Limits persist across restart. Reject unsafe operations with actionable guidance while preserving current work.
 - [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
+**Verification** — Settings expose all nine limits with version 1 compatibility, documented bounds, capacity checks and confirmation for increases. The build passed without warnings and all 55 tests passed. Tests cover restart, a growing stream, compressed PNG metadata, row pitch overflow, cache and sample counts, rejected increases and invalid files. Keep open for end-to-end checks that project and GPX readers, raster import and cache consumers enforce these limits while preserving the active project.
+
 ### REQ-122 --- Concurrent editing and save conflicts
 
 **Priority:** P0\
