@@ -108,6 +108,7 @@ Each record contains a UTC timestamp, severity, event name, unique diagnostic ID
 | [Export](src/VanstersMapStudio.Export/) | Encoding and output validation |
 | [tests/VanstersMapStudio.Tests](tests/VanstersMapStudio.Tests/) | Automated tests |
 | [BACKLOG.md](BACKLOG.md) | Product requirements, dependency order and acceptance criteria |
+| [Accuracy checks](docs/accuracy.md) | Geographic control points, rendering tolerances and verification scope |
 | [DEPENDENCIES.md](DEPENDENCIES.md) | Locked package versions, licences and dependency review |
 | [AGENTS.md](AGENTS.md) | Engineering and verification instructions |
 

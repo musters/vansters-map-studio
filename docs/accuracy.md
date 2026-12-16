@@ -1,0 +1,67 @@
+# Geographic and rendering accuracy
+
+REQ-125 defines acceptance limits for subsequent implementations. The limits are project decisions. The linked sources provide reference values or conventions. The [offline fixtures](../tests/VanstersMapStudio.Tests/Fixtures/Accuracy.cs) and [comparison tests](../tests/VanstersMapStudio.Tests/AccuracyTests.cs) run without a map, renderer, encoder or network connection.
+
+## Acceptance rules
+
+Use absolute error and inclusive limits. Check each axis and channel separately. Reject nonfinite numbers, missing samples, wrong dimensions, incorrect CRS or mismatched channel layouts before comparing. Report the worst error and its location. Never average away a failing sample.
+
+| Measurement | Maximum absolute error | Reason |
+| --- | ---: | --- |
+| WGS84 ellipsoid distance | 0.01 m per reference pair | Above the published millimetre rounding, small enough to catch a spherical approximation |
+| Projected easting and northing | 0.02 m per axis | Allows centimetre-rounded inputs and outputs |
+| Inverse longitude and latitude | 0.0000002° per axis | About 2.2 cm of latitude |
+| Raster or viewport position | 0.25 physical pixel per axis | Detects a half-pixel origin shift |
+| CPU golden image | 2 levels per 8-bit premultiplied channel | Small allowance for rasterization rounding |
+| Lossless PNG alpha | 0 levels | PNG must preserve every alpha byte |
+| PNG composited RGB | 1 level per 8-bit channel | Allows integer conversion rounding |
+| Decoded SDR video | 4 levels per 8-bit RGB channel in patch interiors | Allows limited-range conversion and compression while detecting range errors |
+
+Use exact equality for duplicate-point distance, dimensions, frame indices and frame counts. Review changes to limits and reference data separately from changes to algorithms. Record any proposed exception with measurements and justification.
+
+## Geographic controls
+
+Use longitude then latitude in decimal degrees. Distance is surface distance on WGS84 without elevation. The equatorial pair spans 0.01° along the equator, so its length is 6,378,137 × π / 18,000 metres. The [GeographicLib WGS84 examples](https://geographiclib.sourceforge.io/html/python/examples.html) give the semi-major axis and the long inverse-distance case in latitude-first order.
+
+| From (lon, lat) | To (lon, lat) | Metres |
+| --- | --- | ---: |
+| −81, 0 | −80.99, 0 | 1,113.194907932736 |
+| 174.81, −41.32 | −5.50, 40.96 | 19,959,679.267 |
+
+Use the second pair to stress geodesic inversion only. It is outside the supported extent for a single local UTM map.
+
+For projection, test both directions independently with the printed coordinates. Feed the reference metres directly into the inverse transform. A forward/inverse round trip alone can hide matching errors.
+
+| Fixed UTM zone | Longitude | Latitude | Easting (m) | Northing (m) | Reference |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 10 north | −120.108 | 34.36116666 | 765975.641 | 3805993.134 | [pyproj WGS84 example](https://pyproj4.github.io/pyproj/stable/api/proj.html) |
+| 17 north | −81 | 0 | 500000 | 0 | Central meridian and equator by [UTM definition](https://proj.org/en/stable/operations/projections/utm.html) |
+| 59 south | 174 | −44 | 740526.32 | 5123750.87 | [PROJ southern example](https://proj.org/en/stable/operations/projections/utm.html) |
+
+The southern example specifies zone 59 even at the zone boundary. Keep it fixed. PROJ's example uses its default GRS80 ellipsoid and centimetre rounding. Use it as a secondary check of southern false northing within the stated budget. The first row is the explicit WGS84 control.
+
+## Synthetic raster and viewport
+
+Use a north-up 960 × 720 raster in zone 10 north. The [GDAL geotransform convention](https://gdal.org/en/stable/tutorials/geotransforms_tut.html) places the upper-left outer corner at (0, 0). The transform is (765014.641, 2, 0, 3806714.134, 0, −2). The matching world file uses the first pixel **center** as its origin. At native scale use these projected points.
+
+| Easting (m) | Northing (m) | Expected x, y in pixels |
+| ---: | ---: | --- |
+| 765015.641 | 3806713.134 | 0.5, 0.5 |
+| 765975.641 | 3805993.134 | 480.5, 360.5 |
+| 766933.641 | 3805275.134 | 959.5, 719.5 |
+
+The middle point is the independent WGS84 control above. At 2× zoom around the upper-left outer corner, its position becomes (961, 721) on a 1920 × 1440 surface. Also verify that zoom around the point itself preserves its screen position.
+
+## Image and video controls
+
+- **CPU rendering.** Compare the same immutable scene at 960 × 720 and 3840 × 2160 against separate, reviewed same-size references. Compare 8-bit premultiplied RGBA after channel reordering, with no scaling. Use the provisional opaque progress red (230, 70, 64, 255) from REQ-050 for a solid interior sample. Pin fonts, assets and rasterizer settings before creating full golden images under REQ-111.
+- **Alpha.** Use a 960 × 720 transparent panel with five equal vertical strips of straight red at alpha 0, 1, 128, 254 and 255. Check decoded [PNG](https://www.w3.org/TR/png-3/) alpha exactly. Using [source-over](https://www.w3.org/TR/compositing-1/#porterduffcompositingoperators_srcover) in the same 8-bit sample space, red at alpha 128 gives (128, 0, 0) over black and (255, 127, 127) over white. Check both backgrounds. Ignore hidden straight RGB at zero alpha.
+- **SDR.** Use eight equal vertical bars at 1920 × 1080 and 3840 × 2160. In sRGB order use black, gray 128, white, red, green, blue, route red (230, 70, 64) and route gray (133, 133, 133). Primaries use 255 in one channel and zero elsewhere. Encode an opaque 15-second, 30 fps H.264 yuv420p reference with [BT.709](https://www.itu.int/rec/R-REC-BT.709-6-201506-I/en) SDR conversion and tags. Verify metadata separately. Decode back to full-range sRGB and check every channel in the central 16 × 16 pixels of each bar on frames 0, 225 and 449. Examine edge quality separately because chroma subsampling mixes adjacent colors.
+
+## Reproduction and evidence
+
+The comparison fixtures were checked on Windows 11 Home x64 build 26300, SDK 10.0.402 and .NET runtime 10.0.13. From the repository root run `dotnet test --filter FullyQualifiedName~AccuracyTests`. These tests inject known deviations and verify the reference arithmetic. They do not measure production rendering or geographic accuracy.
+
+For actual feature acceptance, record the commit, OS, architecture, SDK/runtime, fixture source or hash, resolution, DPI, frame, renderer, fonts, encoder and decoder versions, settings, maximum errors and pass/fail result where applicable. Keep personal paths and GPS data out of shared evidence.
+
+Real Hermit Lake alignment remains unverified. Check a permitted raster against the recorded route and independently identified landmarks, documenting source resolution, GPS uncertainty and observed offsets before making accuracy claims.

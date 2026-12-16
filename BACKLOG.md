@@ -1725,15 +1725,17 @@ The release demonstration includes save/reopen, gray-to-red animation, landmark 
 ### REQ-125 --- Geographic and rendering tolerances
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-003
 
 **Requirement:** Document independently sourced control points, expected values, units and numerical pass thresholds for geodesic distance, projection, inverse transforms, raster alignment, pixel differences, alpha and decoded color before accepting the relevant features.
 
 **Acceptance criteria:**
 
-- [ ] Fixtures on both sides of documented thresholds pass or fail as expected. Record reference provenance, resolution and environment. Distinguish synthetic correctness from verified real-world alignment.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Fixtures on both sides of documented thresholds pass or fail as expected. Record reference provenance, resolution and environment. Distinguish synthetic correctness from verified real-world alignment.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Accuracy checks](docs/accuracy.md) document the reference sources, expected values, units, resolutions, environment and pass limits. Seven offline tests check numerical boundaries, per-channel deviations and raster control arithmetic. Locked Release build passed with zero warnings and all 62 tests passed. Production measurements and real-world alignment remain separate feature checks.
 
 ### REQ-126 --- Export snapshot isolation
 
