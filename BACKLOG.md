@@ -152,15 +152,17 @@ The release demonstration includes save/reopen, gray-to-red animation, landmark 
 ### REQ-006 --- GIS abstraction
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-003, REQ-125
 
 **Requirement:** Isolate coordinate transforms and spatial operations. Use explicit CRS and axis ordering. Start with first-party WGS84 and local UTM support.
 
 **Acceptance criteria:**
 
-- [ ] Known control points project correctly and domain does not depend on a tile provider.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Known control points project correctly and domain does not depend on a tile provider.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — The [fixed-zone WGS84 transform](docs/accuracy.md#local-wgs84-transform) passed independent forward and inverse controls, invalid-input checks and 1,800 round trips. Core has no provider or package dependency. Locked restore and Release build passed with all 84 tests. Project integration remains under REQ-046.
 
 ### REQ-007 --- Encoder abstraction
 

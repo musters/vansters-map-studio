@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using VanstersMapStudio.Core.Geography;
 using VanstersMapStudio.Core.Rendering;
 
 namespace VanstersMapStudio.Tests.Fixtures;

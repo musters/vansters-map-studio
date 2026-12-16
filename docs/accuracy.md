@@ -40,6 +40,14 @@ For projection, test both directions independently with the printed coordinates.
 
 The southern example specifies zone 59 even at the zone boundary. Keep it fixed. PROJ's example uses its default GRS80 ellipsoid and centimetre rounding. Use it as a secondary check of southern false northing within the stated budget. The first row is the explicit WGS84 control.
 
+### Local WGS84 transform
+
+[Wgs84Utm](../src/VanstersMapStudio.Core/Geography/Wgs84Utm.cs) implements [EPSG method 9807](https://epsg.io/9807-method) using the fourth-order series. The API takes WGS84 (EPSG:4326) in explicit **longitude, latitude** order. Adapt external data with latitude-first axes at its input boundary. The output is **easting, northing** in metres. Select one zone and hemisphere for the entire transform. Use EPSG:32601–32660 north or EPSG:32701–32760 south. Coordinates from different grids cannot be combined directly.
+
+The supported domain is the [standard six-degree strip](https://proj.org/en/stable/operations/projections/tmerc.html) within 3° of the central meridian, from the equator through 84°N or 80°S. Both edges are included for explicitly selected zones. No automatic wrapping, zone changes or widened Norway/Svalbard exceptions are applied. Inverse conversion allows up to 0.0000002° of rounding at an edge and clamps this residual to the edge. The hemisphere determines the false northing even at latitude zero.
+
+[Transform tests](../tests/VanstersMapStudio.Tests/UtmTests.cs) use the reference values above independently in each direction. Additional round trips check 60 zones × 6 latitudes × 5 longitude offsets. These checks do not establish accuracy of recorded GPS data or raster alignment. Project-level zone selection, persistence and extent handling follow under REQ-046.
+
 ## Synthetic raster and viewport
 
 Use a north-up 960 × 720 raster in zone 10 north. The [GDAL geotransform convention](https://gdal.org/en/stable/tutorials/geotransforms_tut.html) places the upper-left outer corner at (0, 0). The transform is (765014.641, 2, 0, 3806714.134, 0, −2). The matching world file uses the first pixel **center** as its origin. At native scale use these projected points.

@@ -2,6 +2,7 @@ using System;
 using System.Buffers;
 using System.Collections.Immutable;
 using System.Threading;
+using VanstersMapStudio.Core.Geography;
 using VanstersMapStudio.Core.Rendering;
 using static VanstersMapStudio.Rendering.WindowsGraphics;
 

@@ -87,7 +87,7 @@ The C# and WPF shell uses MVVM with no NuGet package references. The window in `
 
 At startup, the application creates one [composition root](src/VanstersMapStudio/CompositionRoot.cs). Each window receives a separate view model. Storage, preview and export capability interfaces are shared within that application instance. Their default registrations report those features as unavailable until implemented.
 
-The shell references four libraries. Core targets plain .NET 10 and has no project references. Infrastructure, Rendering and Export each reference only Core. These project boundaries are in place for future features. Preview and export will evaluate the same scene at a given frame. The offscreen CPU renderer uses Direct2D, Windows Imaging Component (WIC) and DirectWrite. See the [native rendering trial](docs/rendering-trial.md) for sample frames and measurements. Map preview is still in development.
+The shell references four libraries. Core targets plain .NET 10 and has no project references. It converts between WGS84 and [a fixed local UTM grid](docs/accuracy.md#local-wgs84-transform) without a map provider. Infrastructure, Rendering and Export each reference only Core. These project boundaries are in place for future features. Preview and export will evaluate the same scene at a given frame. The offscreen CPU renderer uses Direct2D, Windows Imaging Component (WIC) and DirectWrite. See the [native rendering trial](docs/rendering-trial.md) for sample frames and measurements. Map preview is still in development.
 
 GPS processing, map assets and exports will stay on the device. Keep personal recordings and licensed maps outside the repository or in the ignored `local/` directory at its root. Use synthetic data for shared test fixtures.
 

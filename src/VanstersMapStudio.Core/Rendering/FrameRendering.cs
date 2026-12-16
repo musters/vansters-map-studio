@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Immutable;
 using System.Threading;
+using VanstersMapStudio.Core.Geography;
 
 namespace VanstersMapStudio.Core.Rendering;
 
@@ -36,7 +37,6 @@ public readonly record struct FrameSize(int Width, int Height)
     }
 }
 
-public readonly record struct MapPoint(double Easting, double Northing);
 public readonly record struct FrameCamera(MapPoint Center, double MetresPerPixel);
 public readonly record struct Rgba(byte R, byte G, byte B, byte A = 255);
 
