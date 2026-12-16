@@ -47,7 +47,15 @@ Choose **File → Save** or press **Ctrl+S**. For the first save, select a dedic
 
 **This build can write project files but cannot reopen them yet.** Keep the entire project folder together when moving it, including the `Assets` directory when present.
 
-The version 1 JSON document stores adventure details, the optional UTM grid, route segments, theme defaults and overrides, sources, asset records and commercial-use approvals. Asset paths are relative to the document folder. The writer checks managed files against their recorded sizes and SHA-256 hashes. It checks the project size limit and rejects a repeat save if the destination contents differ from the last successful save. Concurrent writer coordination and interruption recovery are planned separately.
+The version 1 JSON document stores adventure details, the optional UTM grid, route segments, theme defaults and overrides, sources, asset records and commercial-use approvals. Asset paths are relative to the document folder. The writer checks managed files against their recorded sizes and SHA-256 hashes. It checks the project size limit and rejects a repeat save if the destination contents differ from the last successful save. Concurrent writer coordination is planned separately.
+
+### Recover an interrupted save
+
+Save writes a uniquely named `.pending` file beside the destination. It flushes the file to disk, validates the JSON and compares the staged bytes with the submitted data. Verified asset files stay open until the final rename. If a save fails, the app keeps the edits in memory and prompts before discarding them.
+
+If the app stops during a manual save, choose **File → Recover interrupted save** and select the matching `<project>.vmsproj.<id>.pending` file in the project folder. The app checks the selected document and its managed assets. If they pass, it creates a separate `Recovered-<id>.vmsproj` in that folder. It leaves the pending file, original project and active session unchanged. A partial document or missing or changed asset prevents recovery. The app cannot yet open the recovered copy.
+
+Recovery only covers files left by an explicit save. There is no background autosave in this build.
 
 ## Application settings
 

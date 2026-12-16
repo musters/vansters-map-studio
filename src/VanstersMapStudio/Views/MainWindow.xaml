@@ -11,6 +11,7 @@
             <MenuItem Header="_File">
                 <MenuItem Header="_New adventure project…" Click="NewProject"/>
                 <MenuItem x:Name="SaveMenu" Header="_Save" Command="ApplicationCommands.Save"/>
+                <MenuItem x:Name="RecoverMenu" Header="_Recover interrupted save…" Click="RecoverProject" IsEnabled="False"/>
             </MenuItem>
             <MenuItem x:Name="SettingsMenu" Header="_Settings…" Click="OpenSettings" IsEnabled="False"/>
         </Menu>

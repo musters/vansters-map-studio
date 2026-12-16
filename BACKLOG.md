@@ -1660,15 +1660,17 @@ Verification so far (REQ-088) — Settings checks both versions and libx264 avai
 ### REQ-118 --- Atomic project saves
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-013
 
 **Requirement:** Stage the document beside its destination, validate it and commit only after referenced assets are safely available. Preserve the last good project and handle interrupted writes separately from autosave.
 
 **Acceptance criteria:**
 
-- [ ] Simulated interruption, disk full and denied access leave the last saved project readable and edits dirty. Recovery identifies valid staged data without silently replacing files.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Simulated interruption, disk full and denied access leave the last saved project readable and edits dirty. Recovery identifies valid staged data without silently replacing files.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Atomic save tests](tests/VanstersMapStudio.Tests/AtomicSaveTests.cs) simulated interruption, disk full, denied access, truncated output and valid JSON with changed bytes. A Windows file lock also blocked replacement. Original files stayed readable and edits remained unsaved. [Manual-save recovery](README.md#recover-an-interrupted-save) created a separate copy and rejected malformed documents, unsupported versions and missing or changed assets. All 191 Release tests passed.
 
 ### REQ-119 --- Missing or changed assets
 

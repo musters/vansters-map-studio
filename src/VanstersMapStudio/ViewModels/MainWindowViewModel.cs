@@ -25,6 +25,8 @@ public sealed class MainWindowViewModel(
     private string? _activityName;
     public string? ActivityName { get => _activityName; private set => SetProperty(ref _activityName, value); }
 
+    private const int DiskFull = unchecked((int)0x80070070);
+    private const int HandleDiskFull = unchecked((int)0x80070027);
     private SavedProjectFile? _saved;
     private string _saveStatus = "Unsaved project";
     private bool _isSaving;
@@ -60,12 +62,37 @@ public sealed class MainWindowViewModel(
             _saveFailed = true;
             SaveStatus = error switch
             {
-                InvalidDataException => "Save failed. Check the project size limit and managed asset contents.",
+                IOException { HResult: DiskFull or HandleDiskFull } =>
+                    "Save failed. Free up disk space in the project folder and try again.",
+                UnauthorizedAccessException => "Save failed. Check write permissions for the project folder and file.",
+                InvalidDataException or JsonException => "Save failed. Check the project data, size limit and managed assets.",
                 ArgumentException => "Save failed. Choose a valid .vmsproj filename.",
                 _ when _saved == null => "Save failed. Choose an unused filename in a writable project folder and check the assets.",
                 _ => "Save failed. Check for external changes, missing assets, file locks or insufficient disk space."
             };
             return false;
+        }
+        finally { IsSaving = false; }
+    }
+
+    public async Task<string> RecoverProjectAsync(string pendingPath, CancellationToken token = default)
+    {
+        if (IsSaving)
+            return "Wait for the current save to finish.";
+        IsSaving = true;
+        try
+        {
+            var recovered = await storage.RecoverAsync(pendingPath, new ResourceLimits(settings.Current), token);
+            return $"Recovered a separate copy at {recovered.Path}";
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            return "Recovery cancelled.";
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or
+            InvalidDataException or ArgumentException or JsonException or NotSupportedException)
+        {
+            return "Recovery failed. Check the pending file, its Assets folder, size limits and folder permissions.";
         }
         finally { IsSaving = false; }
     }

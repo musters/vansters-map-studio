@@ -8,6 +8,7 @@ public sealed record SavedProjectFile(string Path, string Sha256);
 public interface IProjectStorage
 {
     bool CanOpenProjects { get; }
+    Task<SavedProjectFile> RecoverAsync(string pendingPath, ResourceLimits limits, CancellationToken token = default);
     Task<SavedProjectFile> SaveAsync(AdventureProject project, string destination, ResourceLimits limits,
         SavedProjectFile? previous = null, CancellationToken token = default);
 }

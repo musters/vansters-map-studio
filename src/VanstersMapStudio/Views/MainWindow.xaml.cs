@@ -27,9 +27,25 @@ public partial class MainWindow : Window
 
         _settingsLoaded = true;
         SettingsMenu.IsEnabled = true;
+        RecoverMenu.IsEnabled = true;
         CommandManager.InvalidateRequerySuggested();
         if (_model.SettingsWarning is string warning)
             MessageBox.Show(this, warning, "Settings", MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+
+    private async void RecoverProject(object sender, RoutedEventArgs e)
+    {
+        if (_model.IsSaving)
+            return;
+        var dialog = new OpenFileDialog
+        {
+            Title = "Recover a pending save as a separate project file",
+            Filter = "Interrupted project saves (*.vmsproj.*.pending)|*.vmsproj.*.pending"
+        };
+        if (dialog.ShowDialog(this) != true)
+            return;
+        string message = await _model.RecoverProjectAsync(dialog.FileName);
+        MessageBox.Show(this, message, "Recover interrupted save", MessageBoxButton.OK);
     }
 
     private void NewProject(object sender, RoutedEventArgs e)
