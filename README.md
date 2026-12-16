@@ -61,6 +61,12 @@ The shell references four libraries. Core targets plain .NET 10 and has no proje
 
 GPS processing, map assets and exports will stay on the device. Keep personal recordings and licensed maps outside the repository or in the ignored `local/` directory at its root. Use synthetic data for shared test fixtures.
 
+## Local diagnostics
+
+On startup and normal shutdown, the shell writes JSON Lines records to `%LOCALAPPDATA%\VanstersMapStudio\Logs\studio.jsonl`. Open this folder in File Explorer to inspect diagnostics. The newest archive is `studio.1.jsonl`. Rotation keeps the active file and up to four archives, each targeting 1 MiB.
+
+Each record contains a UTC timestamp, severity, event name, unique diagnostic ID and guidance. The logger accepts only predefined events. It excludes personal paths, raw GPS data and exception text. Logs stay on this device. Writes are best effort when storage is unavailable or the application exits.
+
 ## Repository guide
 
 | Path | Purpose |

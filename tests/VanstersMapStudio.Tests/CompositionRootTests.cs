@@ -1,3 +1,5 @@
+using System.Threading;
+using System.Threading.Tasks;
 using VanstersMapStudio.Core;
 using Xunit;
 
@@ -21,7 +23,7 @@ public class CompositionRootTests
     [InlineData(false, false, true)]
     public void EachServiceCanBeReplacedIndependently(bool open, bool render, bool export)
     {
-        var root = new CompositionRoot(new Storage(open), new Preview(render), new Exporter(export));
+        var root = new CompositionRoot(new Storage(open), new Preview(render), new Exporter(export), new TestLog());
         var shell = root.CreateMainWindowViewModel();
 
         Assert.Equal(open, shell.CanOpenProjects);
@@ -33,10 +35,10 @@ public class CompositionRootTests
     public void WindowsShareServicesOnlyWithinTheirOwnComposition()
     {
         var storage = new Storage(false);
-        var root = new CompositionRoot(storage, new Preview(false), new Exporter(false));
+        var root = new CompositionRoot(storage, new Preview(false), new Exporter(false), new TestLog());
         var first = root.CreateMainWindowViewModel();
         var second = root.CreateMainWindowViewModel();
-        var other = new CompositionRoot(new Storage(false), new Preview(false), new Exporter(false)).CreateMainWindowViewModel();
+        var other = new CompositionRoot(new Storage(false), new Preview(false), new Exporter(false), new TestLog()).CreateMainWindowViewModel();
 
         Assert.NotSame(first, second);
         Assert.False(first.CanOpenProjects);
@@ -44,6 +46,12 @@ public class CompositionRootTests
         Assert.True(first.CanOpenProjects);
         Assert.True(second.CanOpenProjects);
         Assert.False(other.CanOpenProjects);
+    }
+
+    private sealed class TestLog : IDiagnosticLog
+    {
+        public Task<DiagnosticResult> WriteAsync(DiagnosticEvent kind, CancellationToken cancellationToken = default)
+            => throw new System.InvalidOperationException("Creating a view model must not write logs.");
     }
 
     private sealed class Storage(bool available) : IProjectStorage

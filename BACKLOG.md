@@ -216,6 +216,8 @@ The release demonstration includes save/reopen, gray-to-red animation, landmark 
 - [ ] Failed import/export has actionable diagnostic ID; logs contain no route coordinates by default.
 - [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
+**Verification** — Local JSON Lines logging is wired to startup and shutdown. All 21 tests passed, including synthetic import/export diagnostics, privacy, rotation, concurrent writers, cancellation and unavailable storage. A launch and normal exit produced both lifecycle records. Keep open until actual import and export failures return the matching diagnostic IDs and guidance in those workflows.
+
 ## Project lifecycle and persistence
 
 ### REQ-011 --- Create adventure project

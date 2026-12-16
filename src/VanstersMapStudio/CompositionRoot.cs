@@ -1,4 +1,6 @@
 using System;
+using System.IO;
+using VanstersMapStudio.Infrastructure;
 using VanstersMapStudio.Core;
 using VanstersMapStudio.ViewModels;
 
@@ -11,8 +13,11 @@ public sealed class CompositionRoot
     private readonly IPreviewService _preview;
     private readonly IExportService _export;
 
-    public CompositionRoot(IProjectStorage storage, IPreviewService preview, IExportService export)
+    public IDiagnosticLog Diagnostics { get; }
+
+    public CompositionRoot(IProjectStorage storage, IPreviewService preview, IExportService export, IDiagnosticLog diagnostics)
     {
+        Diagnostics = diagnostics ?? throw new ArgumentNullException(nameof(diagnostics));
         _storage = storage ?? throw new ArgumentNullException(nameof(storage));
         _preview = preview ?? throw new ArgumentNullException(nameof(preview));
         _export = export ?? throw new ArgumentNullException(nameof(export));
@@ -21,7 +26,9 @@ public sealed class CompositionRoot
     public static CompositionRoot CreateDefault()
     {
         var unavailable = new UnavailableCapabilities();
-        return new CompositionRoot(storage: unavailable, preview: unavailable, export: unavailable);
+        var logs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "VanstersMapStudio", "Logs");
+        return new CompositionRoot(unavailable, unavailable, unavailable, new LocalDiagnosticLog(logs));
     }
 
     public MainWindowViewModel CreateMainWindowViewModel() => new(_storage, _preview, _export);
