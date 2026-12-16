@@ -28,6 +28,22 @@ public class StartupTests
                     window.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
                     Assert.Equal("Vansters Map Studio", window.Title);
                     Assert.Same(model, window.DataContext);
+                    var projectDialog = new NewProjectWindow(model);
+                    try
+                    {
+                        projectDialog.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+                        var draft = Assert.IsType<ViewModels.NewProjectViewModel>(projectDialog.DataContext);
+                        var activity = Assert.IsType<ComboBox>(projectDialog.FindName("Activity"));
+                        Assert.Equal(3, activity.Items.Count);
+                        Assert.Equal(Core.AdventureActivity.Hiking, activity.SelectedValue);
+                        activity.SetCurrentValue(ComboBox.SelectedValueProperty, Core.AdventureActivity.Canoeing);
+                        Assert.Equal(Core.AdventureActivity.Canoeing, draft.Activity);
+                        var name = Assert.IsType<TextBox>(projectDialog.FindName("ProjectName"));
+                        name.SetCurrentValue(TextBox.TextProperty, "Canoe trip");
+                        Assert.Equal("Canoe trip", draft.Name);
+                    }
+                    finally { projectDialog.Close(); }
+                    Assert.Null(model.Project);
                     var editor = model.CreateSettingsEditor();
                     var dialog = new SettingsWindow(editor);
                     try
@@ -47,6 +63,20 @@ public class StartupTests
                     }
                     finally { dialog.Close(); }
                     Assert.Equal(model.Title, Assert.IsType<TextBlock>(window.FindName("Heading")).Text);
+                    var summary = Assert.IsType<StackPanel>(window.FindName("ProjectSummary"));
+                    Assert.Equal(System.Windows.Visibility.Collapsed, summary.Visibility);
+                    Assert.True(model.CreateProject(new ViewModels.NewProjectViewModel
+                    {
+                        Name = "Ontario", Title = "Lake loop", Region = "Temagami",
+                        Activity = Core.AdventureActivity.RoadTrip, Date = "2026-07-09"
+                    }, () => false));
+                    window.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+                    Assert.Equal(System.Windows.Visibility.Visible, summary.Visibility);
+                    string Text(string name) => Assert.IsType<TextBlock>(window.FindName(name)).Text;
+                    Assert.Equal("2026-07-09", Text("ProjectDate"));
+                    Assert.Contains("Road trip", Text("ProjectActivity"));
+                    Assert.Contains("provisional", Text("ProjectThemeName"));
+                    Assert.EndsWith("0", Text("ProjectRoute"));
                 }
                 finally
                 {

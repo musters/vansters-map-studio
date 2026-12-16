@@ -2,7 +2,7 @@
 
 Vansters Map Studio is a Windows desktop app for turning recorded GPS tracks into animated route introductions and landmark minimaps for DaVinci Resolve.
 
-**Current status:** The development build includes a WPF shell and local application settings. GPX import, map editing, rendering and export are planned. You can build and run the shell without GPS data, map assets, FFmpeg or Resolve.
+**Current status:** The development build supports creating an adventure project in memory and saving local application settings. Project files, GPX import, map editing, preview and export controls are planned. You can build and run the shell without GPS data, map assets, FFmpeg or Resolve.
 
 ## Build and run
 
@@ -34,6 +34,14 @@ dotnet test --configuration Release --no-build
 ```
 
 The tests use the Release binaries produced by the build. If restore reports a lock mismatch, compare project references and lock files with the [dependency inventory](DEPENDENCIES.md) before updating them.
+
+## Create an adventure project
+
+Select **New adventure project** on the welcome screen or choose **File → New adventure project**. Enter a project name, map title and region. Choose Hiking, Canoeing or Road trip. Leave the date blank or enter a calendar date in `YYYY-MM-DD` format.
+
+Select **Create project** to open the summary with zero route segments and a fresh provisional theme. Canoeing and Road trip use canoe and vehicle markers respectively. **Cancel** leaves the current project unchanged.
+
+**Projects are kept in memory only in this build.** The app asks before replacing a project or closing it on exit. Choose **No** to keep the current project. Saving application settings does not save the project.
 
 ## Application settings
 

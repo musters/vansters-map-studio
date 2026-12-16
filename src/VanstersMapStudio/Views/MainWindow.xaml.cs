@@ -27,6 +27,17 @@ public partial class MainWindow : Window
             MessageBox.Show(this, warning, "Settings", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
+    private void NewProject(object sender, RoutedEventArgs e) =>
+        new NewProjectWindow(_model) { Owner = this }.ShowDialog();
+
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (!e.Cancel && IsLoaded && _model.Project != null)
+            e.Cancel = MessageBox.Show(this, "Discard the unsaved project and exit?", "Close project",
+                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes;
+    }
+
     private void OpenSettings(object sender, RoutedEventArgs e) =>
         new SettingsWindow(_model.CreateSettingsEditor()) { Owner = this }.ShowDialog();
 }

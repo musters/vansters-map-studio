@@ -229,15 +229,17 @@ Verification: EncoderTests covered frame order, blocked pipes, cancellation, fai
 ### REQ-011 --- Create adventure project
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-003, REQ-050
 
 **Requirement:** Create a named project with activity type, title, region and optional date.
 
 **Acceptance criteria:**
 
-- [ ] New project opens with empty route and default theme.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] New project opens with empty route and default theme.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Adventure project creation](README.md#create-an-adventure-project) opens an in-memory summary with an empty route and independent default theme. Tests cover all three activities, dates, invalid drafts, declined replacement and compiled WPF bindings. Locked Release build passed with all 130 tests. Project file save and reopen remain under REQ-013 and REQ-012.
 
 ### REQ-012 --- Open project
 

@@ -1,0 +1,42 @@
+<Window x:Class="VanstersMapStudio.Views.NewProjectWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="New adventure project" Width="460" Height="560" MinWidth="350" MinHeight="350"
+        WindowStartupLocation="CenterOwner" FocusManager.FocusedElement="{Binding ElementName=ProjectName}">
+    <Window.Resources>
+        <Style TargetType="TextBox">
+            <Setter Property="Padding" Value="6,5"/>
+        </Style>
+        <Style TargetType="Label">
+            <Setter Property="Margin" Value="0,6,0,0"/>
+        </Style>
+    </Window.Resources>
+    <DockPanel Margin="22">
+        <StackPanel DockPanel.Dock="Bottom">
+            <TextBlock Text="{Binding Error}" AutomationProperties.LiveSetting="Assertive"
+                       Margin="0,10" TextWrapping="Wrap" MinHeight="20"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Cancel" Padding="16,6" IsCancel="True"/>
+                <Button Content="_Create project" Padding="16,6" Margin="10,0,0,0" IsDefault="True" Click="Create"/>
+            </StackPanel>
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,8,0">
+                <TextBlock Text="Adventure details" FontSize="22" FontWeight="SemiBold"/>
+                <TextBlock Text="This build keeps projects in memory only. Saving to disk is unavailable."
+                           TextWrapping="Wrap" Margin="0,6,0,4"/>
+                <Label Content="Project _name" Target="{Binding ElementName=ProjectName}"/>
+                <TextBox x:Name="ProjectName" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
+                <Label Content="_Activity" Target="{Binding ElementName=Activity}"/>
+                <ComboBox x:Name="Activity" ItemsSource="{Binding Activities}" DisplayMemberPath="Value"
+                          SelectedValuePath="Key" SelectedValue="{Binding Activity, Mode=TwoWay}" Padding="6,5"/>
+                <Label Content="Map _title" Target="{Binding ElementName=MapTitle}"/>
+                <TextBox x:Name="MapTitle" Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}"/>
+                <Label Content="_Region" Target="{Binding ElementName=Region}"/>
+                <TextBox x:Name="Region" Text="{Binding Region, UpdateSourceTrigger=PropertyChanged}"/>
+                <Label Content="_Date (optional, YYYY-MM-DD)" Target="{Binding ElementName=AdventureDate}"/>
+                <TextBox x:Name="AdventureDate" Text="{Binding Date, UpdateSourceTrigger=PropertyChanged}"/>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

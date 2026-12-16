@@ -5,9 +5,50 @@
         WindowStartupLocation="CenterScreen" Loaded="OnLoaded">
     <DockPanel>
         <Menu DockPanel.Dock="Top">
+            <MenuItem Header="_File">
+                <MenuItem Header="_New adventure project…" Click="NewProject"/>
+            </MenuItem>
             <MenuItem x:Name="SettingsMenu" Header="_Settings…" Click="OpenSettings" IsEnabled="False"/>
         </Menu>
-        <TextBlock x:Name="Heading" Text="{Binding Title}" FontSize="28"
-                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <Grid Margin="32">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Project}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <TextBlock x:Name="Heading" Text="{Binding Title}" FontSize="28" TextAlignment="Center"/>
+                    <Button Content="_New adventure project…" Click="NewProject" Padding="20,9"
+                            Margin="0,18,0,0" HorizontalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel x:Name="ProjectSummary" MaxWidth="650" VerticalAlignment="Center">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Project}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <TextBlock Text="{Binding Project.Name}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding Project.Title}" TextWrapping="Wrap" FontSize="30" Margin="0,4,0,8"/>
+                    <TextBlock Text="{Binding Project.Region}" TextWrapping="Wrap" FontSize="18"/>
+                    <TextBlock x:Name="ProjectDate" Text="{Binding Project.Date, StringFormat={}{0:yyyy-MM-dd}}"/>
+                    <Separator Margin="0,16"/>
+                    <TextBlock x:Name="ProjectActivity" Text="{Binding ActivityName, StringFormat='Activity  •  {0}'}"/>
+                    <TextBlock x:Name="ProjectThemeName" Text="{Binding Project.Theme.Current.Name, StringFormat='Theme  •  {0}'}" Margin="0,5"/>
+                    <TextBlock x:Name="ProjectRoute" Text="{Binding Project.RouteSegments.Length, StringFormat='Route segments  •  {0}'}"/>
+                    <TextBlock Text="Unsaved project. Saving is unavailable in this build."
+                               Margin="0,20,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
     </DockPanel>
 </Window>
