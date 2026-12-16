@@ -1682,15 +1682,17 @@ Verification so far (REQ-088) — Settings checks both versions and libx264 avai
 ### REQ-120 --- Project path containment
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-011
 
 **Requirement:** Resolve managed asset paths under the project root. Reject absolute paths, traversal and links or junctions escaping the root on read or write. Treat explicit user-selected imports and export destinations separately.
 
 **Acceptance criteria:**
 
-- [ ] Traversal, rooted paths and escaping reparse points cannot read or overwrite external files. Valid moved projects and nested asset paths work.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Traversal, rooted paths and escaping reparse points cannot read or overwrite external files. Valid moved projects and nested asset paths work.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Managed asset tests](tests/VanstersMapStudio.Tests/ProjectAssetsTests.cs) covered nested Unicode paths after a project move, exclusive creation, traversal, absolute and device paths, alternate streams, hard links and real Windows junctions including directory replacement. External files stayed intact. Locked Release build passed with all 170 tests.
 
 ### REQ-121 --- Configurable resource limits
 

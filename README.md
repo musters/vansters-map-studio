@@ -73,6 +73,12 @@ The first save creates `%LOCALAPPDATA%\VanstersMapStudio\settings.json`. The app
 
 Invalid settings trigger a warning and safe defaults. Saving then preserves the malformed file in a separate `.bak` file. For an unsupported version or unreadable file, saving is disabled. Check the file and permissions, then restart. Settings and backups can contain private executable paths.
 
+## Managed asset paths
+
+The [project asset store](src/VanstersMapStudio.Infrastructure/ProjectAssets.cs) accepts project-relative references such as `Assets/Maps/lake.png`. It can read an existing file or create a new file and its parent folders. It never replaces an existing file. Closing the store and reopening it at a moved project folder preserves the same relative references.
+
+Use ordinary folders and files for managed assets. The store rejects traversal, absolute paths, device names, alternate streams, reparse points (including internal junctions and symbolic links) and files with multiple hard links. Select a project folder that is itself an ordinary directory. Explicitly chosen import files and export destinations are separate from these managed references. The import workflow is still planned.
+
 ## Map sources
 
 Each adventure project has its own [source registry](src/VanstersMapStudio.Core/MapSourceRegistry.cs). A source records the provider, dataset version, licence, attribution, acquisition date, permitted use and an optional public web address. The registry stores the address without visiting it. User recordings and original artwork are local sources. Third-party data keeps its third-party status even when supplied offline.

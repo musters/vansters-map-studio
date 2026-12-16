@@ -6,6 +6,8 @@ The WPF shell targets Windows 11 x64 and uses the installed .NET 10 Windows Desk
 
 FFmpeg and ffprobe are planned user-installed programs for video only. Neither is included or invoked by the current build. Do not bundle or download them. Record the selected build, version and licence when video support is introduced. The CPU renderer calls Windows-provided Direct2D, WIC, DirectWrite and COM APIs. The [trial report](docs/rendering-trial.md) records system versions and the Segoe UI fingerprint. No system binaries or font files are bundled. No third-party rendering or GIS libraries are approved.
 
+Infrastructure uses Windows-provided kernel32.dll and ntdll.dll for managed asset access. [NtCreateFile](https://learn.microsoft.com/en-us/windows/win32/api/winternl/nf-winternl-ntcreatefile) opens each reference relative to an open project directory handle. [OBJ_DONT_REPARSE](https://learn.microsoft.com/en-us/windows/win32/api/ntdef/ns-ntdef-_object_attributes) rejects reparse traversal during that operation. This avoids checking a string and then opening a potentially changed path. Unsafe code is confined to the native bindings in ProjectAssets. No additional runtime package is required.
+
 ## Test packages
 
 All entries below belong exclusively to VanstersMapStudio.Tests. The versions and content hashes are locked in [packages.lock.json](tests/VanstersMapStudio.Tests/packages.lock.json). The licence identifiers come from the restored package manifests and the [xunit.abstractions licence](https://github.com/xunit/abstractions.xunit/blob/main/license.txt).
