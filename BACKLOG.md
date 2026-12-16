@@ -748,15 +748,17 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 ### REQ-050 --- Default theme
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-049
 
 **Requirement:** Provide provisional dark charcoal green #202625, water #304B55, contours #48524A, gray #858585, red #E64640, gold #F7D36B and text #F5F5F5.
 
 **Acceptance criteria:**
 
-- [ ] Default theme matches tokens; all colors editable and not represented as approved brand standards.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Default theme matches tokens; all colors editable and not represented as approved brand standards.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — The [provisional theme](README.md#project-themes) matches all seven colors. Tests independently override all eight roles, round-trip through JSON and restore the defaults. Native rendering fixtures use the default strokes and labels. The locked Release build passed with all 126 tests. Color editing is verified at the model level. The editor follows separately.
 
 ### REQ-051 --- Route stroke
 

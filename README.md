@@ -67,6 +67,20 @@ Invalid settings trigger a warning and safe defaults. Saving then preserves the 
 
 ## Project themes
 
+`ProjectTheme.CreateDefault()` creates an independent **Vansters (provisional)** theme. These editable starting colors are pending brand review.
+
+| Role | sRGB |
+| --- | --- |
+| Background | `#202625` |
+| Water | `#304B55` |
+| Contours | `#48524A` |
+| Full route | `#858585` |
+| Travelled route | `#E64640` |
+| Landmark stars and activity marker | `#F7D36B` |
+| Text | `#F5F5F5` |
+
+Stars and the activity marker have separate color overrides. Provisional sizes are 48 px for Segoe UI titles and the hiking marker, 32 px for Segoe UI labels and stars, and 8 px for both route strokes.
+
 The [theme model](src/VanstersMapStudio.Core/MapTheme.cs) stores a named version 1 theme with straight sRGB colors, title and label fonts, route and progress widths, an activity icon, and activity and landmark star sizes. Sizes use physical output pixels. A project stores its base theme and overrides separately. An omitted or null override inherits the base value. A transparent color is an explicit override.
 
 The [project theme](src/VanstersMapStudio.Core/ProjectTheme.cs) provides a shared immutable snapshot for the intro and minimaps. Tests cover JSON round trips and change notifications. The composition editors and project file workflow are still planned.

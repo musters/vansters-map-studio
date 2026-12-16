@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using VanstersMapStudio.Core;
 using VanstersMapStudio.Core.Geography;
 using VanstersMapStudio.Core.Rendering;
 
@@ -22,10 +23,11 @@ internal static class RenderingScene
             At(-360,-180), At(-240,-180), At(-160,-60), At(-65,-90),
             At(50,40), At(180,40), At(260,150), At(360,115)
         ];
-        var route = new RouteStroke(points, new Rgba(133, 133, 133), 8 * scale);
-        var progress = new RouteStroke(points[..4], new Rgba(230, 70, 64), 8 * scale);
-        var label = new MapText(At(-380, 300), "North Ridge  12.5 km", "Segoe UI",
-            32 * scale, new Rgba(245, 245, 245));
+        var theme = ProjectTheme.CreateDefault().Current;
+        var route = new RouteStroke(points, theme.Route, theme.RouteWidthPixels * scale);
+        var progress = new RouteStroke(points[..4], theme.Progress, theme.ProgressWidthPixels * scale);
+        var label = new MapText(At(-380, 300), "North Ridge  12.5 km", theme.LabelFont.Family,
+            theme.LabelFont.SizePixels * scale, theme.Text);
         return (new FrameScene(default, [raster, route]), new FrameCamera(Center, 1d / scale),
             new FrameState(225, [progress, label]));
     }

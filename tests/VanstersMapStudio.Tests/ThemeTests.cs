@@ -9,6 +9,49 @@ namespace VanstersMapStudio.Tests;
 
 public sealed class ThemeTests
 {
+    [Fact]
+    public void DefaultThemeMatchesProvisionalPalette()
+    {
+        var project = ProjectTheme.CreateDefault();
+        var theme = project.Current;
+        Assert.Equal(theme, project.Defaults);
+        Assert.Equal(new ThemeOverrides(), project.Overrides);
+        Assert.Contains("provisional", theme.Name, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(new Rgba(32, 38, 37), theme.Background);
+        Assert.Equal(new Rgba(48, 75, 85), theme.Water);
+        Assert.Equal(new Rgba(72, 82, 74), theme.Contours);
+        Assert.Equal(new Rgba(133, 133, 133), theme.Route);
+        Assert.Equal(new Rgba(230, 70, 64), theme.Progress);
+        Assert.Equal(new Rgba(247, 211, 107), theme.Landmark);
+        Assert.Equal(new Rgba(247, 211, 107), theme.Activity);
+        Assert.Equal(new Rgba(245, 245, 245), theme.Text);
+        Assert.Equal(ActivityIcon.Hiking, theme.Icon);
+    }
+
+    [Fact]
+    public void DefaultColorsRemainIndependentAcrossEditsRoundTripsAndNewProjects()
+    {
+        var project = ProjectTheme.CreateDefault();
+        var original = project.Current;
+        var edited = Sample;
+        project.SetOverrides(new ThemeOverrides
+        {
+            Background = edited.Background, Water = edited.Water, Contours = edited.Contours,
+            Route = edited.Route, Progress = edited.Progress, Landmark = edited.Landmark,
+            Activity = edited.Activity, Text = edited.Text
+        });
+        var restored = JsonSerializer.Deserialize<ProjectTheme>(JsonSerializer.Serialize(project))!;
+        Assert.Equal(original with
+        {
+            Background = edited.Background, Water = edited.Water, Contours = edited.Contours,
+            Route = edited.Route, Progress = edited.Progress, Landmark = edited.Landmark,
+            Activity = edited.Activity, Text = edited.Text
+        }, restored.Current);
+        Assert.Equal(original, ProjectTheme.CreateDefault().Current);
+        restored.SetOverrides(new());
+        Assert.Equal(original, restored.Current);
+    }
+
     // Deliberately distinct synthetic values to catch swapped fields.
     private static MapTheme Sample => new()
     {
