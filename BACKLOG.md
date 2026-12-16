@@ -743,6 +743,8 @@ Verification: EncoderTests covered frame order, blocked pipes, cancellation, fai
 - [ ] Theme changes propagate to both compositions; project can override defaults.
 - [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
+Verification so far (REQ-049) — The version 1 theme and project overrides round-trip through JSON. Five model tests cover inheritance, field overrides, independent projects, snapshot stability, validation and notifications to two test subscribers. The locked Release build and all 124 tests passed. Keep open until the intro and minimap compositions consume the shared project theme and changes are verified in both.
+
 ### REQ-050 --- Default theme
 
 **Priority:** P0\

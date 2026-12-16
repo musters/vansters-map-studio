@@ -65,6 +65,12 @@ The first save creates `%LOCALAPPDATA%\VanstersMapStudio\settings.json`. The app
 
 Invalid settings trigger a warning and safe defaults. Saving then preserves the malformed file in a separate `.bak` file. For an unsupported version or unreadable file, saving is disabled. Check the file and permissions, then restart. Settings and backups can contain private executable paths.
 
+## Project themes
+
+The [theme model](src/VanstersMapStudio.Core/MapTheme.cs) stores a named version 1 theme with straight sRGB colors, title and label fonts, route and progress widths, an activity icon, and activity and landmark star sizes. Sizes use physical output pixels. A project stores its base theme and overrides separately. An omitted or null override inherits the base value. A transparent color is an explicit override.
+
+The [project theme](src/VanstersMapStudio.Core/ProjectTheme.cs) provides a shared immutable snapshot for the intro and minimaps. Tests cover JSON round trips and change notifications. The composition editors and project file workflow are still planned.
+
 ## Transparent PNG verification
 
 The Export library converts rendered frames to [straight alpha](docs/accuracy.md#png-alpha-conversion). Tests encode and reopen RGBA PNGs using Windows imaging APIs and check route edges over black and white. Still and sequence export controls are planned.

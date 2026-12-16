@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Immutable;
+using System.Text.Json.Serialization;
 using System.Threading;
 using VanstersMapStudio.Core.Geography;
 
@@ -39,7 +40,12 @@ public readonly record struct FrameSize(int Width, int Height)
 
 public readonly record struct FrameCamera(MapPoint Center, double MetresPerPixel);
 // Straight sRGB components and linear coverage, each in the range 0–255.
-public readonly record struct Rgba(byte R, byte G, byte B, byte A = 255);
+[method: JsonConstructor]
+public readonly record struct Rgba(
+    [property: JsonRequired] byte R,
+    [property: JsonRequired] byte G,
+    [property: JsonRequired] byte B,
+    byte A = 255);
 
 public sealed record FrameScene(Rgba Background, ImmutableArray<DrawItem> Layers);
 public sealed record FrameState(int FrameIndex, ImmutableArray<DrawItem> Foreground);
