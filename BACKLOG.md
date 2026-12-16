@@ -340,15 +340,17 @@ The release demonstration includes save/reopen, gray-to-red animation, landmark 
 ### REQ-020 --- Application settings
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-002, REQ-004
 
 **Requirement:** Provide a Settings dialog backed by a versioned local JSON file under AppData, separate from projects. Store tool locations and resource limits locally. Validate proposed values, prepare folders and persist atomically before updating live settings.
 
 **Acceptance criteria:**
 
-- [ ] Preferences survive restart. Invalid files produce a warning and safe defaults. Failed save preserves prior preferences and project state.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Preferences survive restart. Invalid files produce a warning and safe defaults. Failed save preserves prior preferences and project state.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — Debug build passed without warnings and all 35 tests passed. Coverage includes reloading saved preferences, discarded edits, invalid and unsupported files, conflicting writes, locked destinations, cancellation and WPF bindings. Windows UI Automation opened Settings and verified the four fields without saving. Tool probing and comprehensive resource enforcement remain under REQ-088 and REQ-121.
 
 ## GPS import and route processing
 

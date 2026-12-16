@@ -13,10 +13,13 @@ public sealed class CompositionRoot
     private readonly IPreviewService _preview;
     private readonly IExportService _export;
 
+    private readonly ISettingsStore _settings;
     public IDiagnosticLog Diagnostics { get; }
 
-    public CompositionRoot(IProjectStorage storage, IPreviewService preview, IExportService export, IDiagnosticLog diagnostics)
+    public CompositionRoot(IProjectStorage storage, IPreviewService preview, IExportService export, IDiagnosticLog diagnostics,
+        ISettingsStore settings)
     {
+        _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         Diagnostics = diagnostics ?? throw new ArgumentNullException(nameof(diagnostics));
         _storage = storage ?? throw new ArgumentNullException(nameof(storage));
         _preview = preview ?? throw new ArgumentNullException(nameof(preview));
@@ -26,12 +29,16 @@ public sealed class CompositionRoot
     public static CompositionRoot CreateDefault()
     {
         var unavailable = new UnavailableCapabilities();
-        var logs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (string.IsNullOrWhiteSpace(local))
+            throw new InvalidOperationException("Local application data is unavailable.");
+        var logs = Path.Combine(local,
             "VanstersMapStudio", "Logs");
-        return new CompositionRoot(unavailable, unavailable, unavailable, new LocalDiagnosticLog(logs));
+        return new CompositionRoot(unavailable, unavailable, unavailable, new LocalDiagnosticLog(logs),
+            new LocalSettingsStore(Path.Combine(local, "VanstersMapStudio")));
     }
 
-    public MainWindowViewModel CreateMainWindowViewModel() => new(_storage, _preview, _export);
+    public MainWindowViewModel CreateMainWindowViewModel() => new(_storage, _preview, _export, _settings);
 
     // Replace each registration as its implementation becomes available.
     private sealed class UnavailableCapabilities : IProjectStorage, IPreviewService, IExportService

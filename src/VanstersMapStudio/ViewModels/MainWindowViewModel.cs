@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using VanstersMapStudio.Core;
 using VanstersMapStudio.Mvvm;
 
@@ -6,8 +7,13 @@ namespace VanstersMapStudio.ViewModels;
 public sealed class MainWindowViewModel(
     IProjectStorage storage,
     IPreviewService preview,
-    IExportService export) : ObservableObject
+    IExportService export,
+    ISettingsStore settings) : ObservableObject
 {
+    public Task LoadSettingsAsync() => settings.LoadAsync();
+    public string? SettingsWarning => settings.Warning;
+    public SettingsViewModel CreateSettingsEditor() => new(settings);
+
     public string Title => "Vansters Map Studio";
     public bool CanOpenProjects => storage.CanOpenProjects;
     public bool CanRenderPreview => preview.CanRenderPreview;

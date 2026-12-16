@@ -2,7 +2,7 @@
 
 Vansters Map Studio is a Windows desktop app for turning recorded GPS tracks into animated route introductions and landmark minimaps for DaVinci Resolve.
 
-**Current status:** The first development build opens a WPF window displaying the application name. GPX import, map editing, rendering and export are planned. You can build and run the shell without GPS data, map assets, FFmpeg or Resolve.
+**Current status:** The development build includes a WPF shell and local application settings. GPX import, map editing, rendering and export are planned. You can build and run the shell without GPS data, map assets, FFmpeg or Resolve.
 
 ## Build and run
 
@@ -34,6 +34,17 @@ dotnet test --configuration Release --no-build
 ```
 
 The tests use the Release binaries produced by the build. If restore reports a lock mismatch, compare project references and lock files with the [dependency inventory](DEPENDENCIES.md) before updating them.
+
+## Application settings
+
+Open **Settings** in the menu bar or press **Alt+S**. Select **Save** to apply changes, or **Cancel** to discard the draft. These preferences belong to the current Windows user and stay separate from map projects.
+
+- **FFmpeg and ffprobe** accept optional absolute local executable paths. Browse for each tool or leave the fields blank. The dialog checks path syntax only. Tool detection and execution are planned under REQ-088.
+- **Memory budgets** default to 512 MiB per decoded image and 256 MiB for the cache. The current dialog stores whole numbers from 1 to 65,536 MiB. These values do not reserve memory. Capacity checks, additional limits and enforcement during import are tracked under REQ-121.
+
+The first save creates `%LOCALAPPDATA%\VanstersMapStudio\settings.json`. The application stages changes in the same directory and updates live preferences only after the file is successfully replaced. If another instance has saved changes, restart before editing again.
+
+Invalid settings trigger a warning and safe defaults. Saving then preserves the malformed file in a separate `.bak` file. For an unsupported version or unreadable file, saving is disabled. Check the file and permissions, then restart. Settings and backups can contain private executable paths.
 
 ## Planned first release
 
