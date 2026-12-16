@@ -27,6 +27,14 @@ public partial class SettingsWindow : Window
     private void BrowseProbe(object sender, RoutedEventArgs e) =>
         _model.FFprobePath = ChooseExecutable("ffprobe") ?? _model.FFprobePath;
 
+    private async void CheckTools(object sender, RoutedEventArgs e) => await _model.CheckToolsAsync();
+
+    protected override void OnClosed(System.EventArgs e)
+    {
+        _model.CancelCheck();
+        base.OnClosed(e);
+    }
+
     private async void Save(object sender, RoutedEventArgs e)
     {
         Editor.IsEnabled = false;

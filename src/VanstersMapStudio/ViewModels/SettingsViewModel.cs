@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using VanstersMapStudio.Core;
 using VanstersMapStudio.Mvvm;
@@ -14,8 +15,14 @@ public sealed class SettingsViewModel : ObservableObject
     private string _ffprobe;
     private string? _message;
 
-    public SettingsViewModel(ISettingsStore store)
+    private readonly IVideoToolProbe _tools;
+    private CancellationTokenSource? _check;
+    private string? _toolMessage;
+    private bool _canCheck = true;
+
+    public SettingsViewModel(ISettingsStore store, IVideoToolProbe tools)
     {
+        _tools = tools;
         _store = store;
         _message = store.Warning;
         var current = store.Current;
@@ -32,8 +39,53 @@ public sealed class SettingsViewModel : ObservableObject
         CacheMiB = current.CacheMiB.ToString(CultureInfo.InvariantCulture);
     }
 
-    public string FFmpegPath { get => _ffmpeg; set => SetProperty(ref _ffmpeg, value); }
-    public string FFprobePath { get => _ffprobe; set => SetProperty(ref _ffprobe, value); }
+    public string FFmpegPath
+    {
+        get => _ffmpeg;
+        set { if (SetProperty(ref _ffmpeg, value)) CancelCheck(); }
+    }
+
+    public string FFprobePath
+    {
+        get => _ffprobe;
+        set { if (SetProperty(ref _ffprobe, value)) CancelCheck(); }
+    }
+
+    public bool CanCheck { get => _canCheck; private set => SetProperty(ref _canCheck, value); }
+    public string? ToolMessage { get => _toolMessage; private set => SetProperty(ref _toolMessage, value); }
+
+    public void CancelCheck()
+    {
+        _ = _check?.CancelAsync();
+        ToolMessage = null;
+    }
+
+    public async Task CheckToolsAsync()
+    {
+        if (!CanCheck)
+            return;
+        using var check = new CancellationTokenSource();
+        _check = check;
+        CanCheck = false;
+        ToolMessage = "Checking video tools…";
+        try
+        {
+            var result = await _tools.CheckAsync(FFmpegPath.Trim(), FFprobePath.Trim(), check.Token);
+            check.Token.ThrowIfCancellationRequested();
+            ToolMessage = Describe("FFmpeg", result.FFmpeg, "CPU H.264 encoding available.") +
+                Environment.NewLine + Describe("ffprobe", result.FFprobe, "Video inspection available.");
+        }
+        catch (OperationCanceledException) when (check.IsCancellationRequested) { }
+        finally
+        {
+            _check = null;
+            CanCheck = true;
+        }
+    }
+
+    private static string Describe(string name, VideoToolStatus status, string success) =>
+        $"{name} {status.Version}".TrimEnd() + " — " + (status.Problem ?? success);
+
     public string ProjectMiB { get; set; }
     public string GpxMiB { get; set; }
     public string SampleCount { get; set; }

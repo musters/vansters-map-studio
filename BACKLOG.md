@@ -1256,6 +1256,8 @@ Verification: EncoderTests covered frame order, blocked pipes, cancellation, fai
 - [ ] Missing, incompatible or failing tools identify the affected executable and corrective action. Disable only affected video operations. Project editing, preview, still PNG and PNG sequence exports work with neither executable installed.
 - [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
+Verification so far (REQ-088) — Settings checks both versions and libx264 availability on request. Release tests covered the compiled dialog, independent capability results, missing and incompatible tools, failure, cancellation and timeouts. Local FFmpeg passed discovery and encoding. A stand-in process exercised ffprobe responses. Keep open for real ffprobe verification and confirmation that editing, preview and both PNG workflows operate without video tools when those features are available.
+
 ### REQ-089 --- Opaque video export
 
 **Priority:** P0\

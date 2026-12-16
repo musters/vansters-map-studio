@@ -132,6 +132,9 @@ public sealed class EncoderTests : IDisposable
     public async Task RealEncoderPreservesBlueGreenRedFrameOrder()
     {
         string path = Environment.GetEnvironmentVariable(ToolVariable)!;
+        var tools = await new VideoToolProbe().CheckAsync(path, "", default);
+        Assert.True(tools.CanEncodeH264, tools.FFmpeg.Problem);
+        Assert.False(tools.CanInspectVideo);
         await new FFmpegEncoder(path).EncodeAsync(Video, Frame, Output);
         var start = new ProcessStartInfo(path)
         {

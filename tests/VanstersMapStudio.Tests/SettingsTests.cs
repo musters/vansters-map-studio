@@ -22,7 +22,7 @@ public sealed class SettingsTests : IDisposable
         await store.LoadAsync();
         Assert.Null(store.Warning);
         Assert.False(Directory.Exists(Folder));
-        var draft = new SettingsViewModel(store)
+        var draft = new SettingsViewModel(store, new Export.VideoToolProbe())
         {
             FFmpegPath = @"C:\Tools\ffmpeg.exe",
             FFprobePath = @"C:\Tools\ffprobe.exe",
@@ -33,8 +33,8 @@ public sealed class SettingsTests : IDisposable
         Assert.True(await draft.SaveAsync(_ => true));
         var expected = new AppSettings(draft.FFmpegPath, draft.FFprobePath, 1024, 128);
         Assert.Equal(expected, store.Current);
-        var discarded = new SettingsViewModel(store) { CacheMiB = "32" };
-        Assert.NotEqual(discarded.CacheMiB, new SettingsViewModel(store).CacheMiB);
+        var discarded = new SettingsViewModel(store, new Export.VideoToolProbe()) { CacheMiB = "32" };
+        Assert.NotEqual(discarded.CacheMiB, new SettingsViewModel(store, new Export.VideoToolProbe()).CacheMiB);
 
         var restarted = new LocalSettingsStore(Folder);
         await restarted.LoadAsync();
@@ -88,7 +88,7 @@ public sealed class SettingsTests : IDisposable
     {
         var store = new LocalSettingsStore(Folder);
         await store.LoadAsync();
-        var draft = new SettingsViewModel(store) { FFmpegPath = path, CacheMiB = budget };
+        var draft = new SettingsViewModel(store, new Export.VideoToolProbe()) { FFmpegPath = path, CacheMiB = budget };
         Assert.False(await draft.SaveAsync(_ => true));
         Assert.NotNull(draft.Message);
         Assert.Equal(new AppSettings(), store.Current);
@@ -102,7 +102,7 @@ public sealed class SettingsTests : IDisposable
         await store.LoadAsync();
         await store.SaveAsync(new AppSettings(CacheMiB: 48));
         var before = File.ReadAllBytes(FilePath);
-        var draft = new SettingsViewModel(store) { CacheMiB = "96" };
+        var draft = new SettingsViewModel(store, new Export.VideoToolProbe()) { CacheMiB = "96" };
         using (File.OpenRead(FilePath))
             Assert.False(await draft.SaveAsync(_ => true));
         Assert.NotNull(draft.Message);
@@ -132,7 +132,7 @@ public sealed class SettingsTests : IDisposable
         await first.LoadAsync();
         await second.LoadAsync();
         await first.SaveAsync(new AppSettings(CacheMiB: 321));
-        var draft = new SettingsViewModel(second) { CacheMiB = "432" };
+        var draft = new SettingsViewModel(second, new Export.VideoToolProbe()) { CacheMiB = "432" };
         Assert.False(await draft.SaveAsync(_ => true));
         Assert.Contains("restart", draft.Message);
         Assert.Equal(new AppSettings(), second.Current);
@@ -151,7 +151,7 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(new AppSettings(DecodedImageMiB: 128, CacheMiB: 64), store.Current);
         Assert.Equal(original, File.ReadAllText(FilePath));
 
-        var draft = new SettingsViewModel(store)
+        var draft = new SettingsViewModel(store, new Export.VideoToolProbe())
         {
             ProjectMiB = "8", GpxMiB = "32", SampleCount = "100000", RasterMiB = "128",
             RasterWidth = "4096", RasterHeight = "8192", RasterPixels = "30000000"
@@ -167,7 +167,7 @@ public sealed class SettingsTests : IDisposable
     {
         var store = new LocalSettingsStore(Folder);
         await store.LoadAsync();
-        var draft = new SettingsViewModel(store) { RasterWidth = "20000" };
+        var draft = new SettingsViewModel(store, new Export.VideoToolProbe()) { RasterWidth = "20000" };
         bool warned = false;
         Assert.False(await draft.SaveAsync(_ => { warned = true; return false; }));
         Assert.True(warned);

@@ -34,6 +34,12 @@ public class StartupTests
                     {
                         dialog.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
                         Assert.Same(editor, dialog.DataContext);
+                        editor.FFmpegPath = editor.FFprobePath = "";
+                        var check = Assert.IsType<Button>(dialog.FindName("CheckVideoTools"));
+                        check.RaiseEvent(new System.Windows.RoutedEventArgs(Button.ClickEvent));
+                        var status = Assert.IsType<TextBlock>(dialog.FindName("ToolStatus"));
+                        Assert.Contains("FFmpeg", status.Text);
+                        Assert.Contains("ffprobe", status.Text);
                         var budget = Assert.IsType<TextBox>(dialog.FindName("CacheBudget"));
                         Assert.Equal(editor.CacheMiB, budget.Text);
                         budget.SetCurrentValue(TextBox.TextProperty, "128");

@@ -16,6 +16,7 @@ public sealed class CompositionRoot
     private readonly IExportService _export;
 
     private readonly ISettingsStore _settings;
+    private readonly IVideoToolProbe _videoTools = new Export.VideoToolProbe();
     public IFrameRenderer FrameRenderer { get; }
     public IDiagnosticLog Diagnostics { get; }
 
@@ -42,7 +43,7 @@ public sealed class CompositionRoot
             new LocalSettingsStore(Path.Combine(local, "VanstersMapStudio")), new Direct2DFrameRenderer());
     }
 
-    public MainWindowViewModel CreateMainWindowViewModel() => new(_storage, _preview, _export, _settings);
+    public MainWindowViewModel CreateMainWindowViewModel() => new(_storage, _preview, _export, _settings, _videoTools);
 
     // Replace each registration as its implementation becomes available.
     private sealed class UnavailableCapabilities : IProjectStorage, IPreviewService, IExportService

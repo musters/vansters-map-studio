@@ -39,7 +39,7 @@ The tests use the Release binaries produced by the build. If restore reports a l
 
 Open **Settings** in the menu bar or press **Alt+S**. Select **Save** to apply changes, or **Cancel** to discard the draft. These preferences belong to the current Windows user and stay separate from map projects.
 
-- **FFmpeg and ffprobe** accept optional absolute local executable paths. Browse for each tool or leave the fields blank. The dialog checks path syntax only. Tool detection and execution are planned under REQ-088.
+- **FFmpeg and ffprobe** accept optional absolute local executable paths. Browse to trusted local executables and select **Check video tools** to run them before saving. The dialog reports both versions and checks whether FFmpeg lists the libx264 CPU encoder. Each tool has a ten-second timeout. If a check fails, review the message for that tool and select a compatible build. Editing either path clears the results. Save checks path syntax and never launches either program. Both fields can stay blank.
 
 ### Resource limits
 
