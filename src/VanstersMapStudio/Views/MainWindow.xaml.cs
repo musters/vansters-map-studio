@@ -58,7 +58,10 @@ public partial class MainWindow : Window
             var open = _model.OpenProjectAsync(dialog.FileName, () =>
                 MessageBox.Show(this, "Discard the current unsaved project and open this one?", "Open project",
                     MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes,
-                cancellation.Token);
+                cancellation.Token, () =>
+                    MessageBox.Show(this, "Another window is editing this project. Open a read-only snapshot?",
+                        "Project in use", MessageBoxButton.YesNo, MessageBoxImage.Question,
+                        MessageBoxResult.No) == MessageBoxResult.Yes);
             CommandManager.InvalidateRequerySuggested();
             if (!await open && _model.OpenError is string message)
                 MessageBox.Show(this, message, "Open project", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -92,7 +95,7 @@ public partial class MainWindow : Window
     }
 
     private void CanSaveProject(object sender, CanExecuteRoutedEventArgs e) =>
-        e.CanExecute = _settingsLoaded && _model.Project != null && !_model.IsBusy;
+        e.CanExecute = _settingsLoaded && _model.Project != null && !_model.IsReadOnly && !_model.IsBusy;
 
     private async void SaveProject(object sender, ExecutedRoutedEventArgs e)
     {
@@ -114,6 +117,12 @@ public partial class MainWindow : Window
         CommandManager.InvalidateRequerySuggested();
         await save;
         CommandManager.InvalidateRequerySuggested();
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _model.Dispose();
+        base.OnClosed(e);
     }
 
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)

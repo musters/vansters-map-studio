@@ -1726,15 +1726,17 @@ Verification so far (REQ-088) — Settings checks both versions and libx264 avai
 ### REQ-122 --- Concurrent editing and save conflicts
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-118, REQ-012
 
 **Requirement:** Detect another writer and external changes since open. Offer safe read-only access or cancellation and preserve unsaved edits on conflicts.
 
 **Acceptance criteria:**
 
-- [ ] Two instances and an external modification cannot silently overwrite newer data. Closing or recovering from a crash permits a subsequent valid save.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Two instances and an external modification cannot silently overwrite newer data. Closing or recovering from a crash permits a subsequent valid save.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Concurrent editing](README.md#concurrent-editing) uses a Windows reservation for the project path and checks the saved hash before replacement. All 220 Release tests passed, including two independent sessions, read-only access, declined replacement, retry after close and an external edit with unchanged length and timestamp. A separate Windows process held a test reservation and exited without disposing it. The second process detected contention and could immediately reacquire the reservation after exit.
 
 ### REQ-123 --- Route replacement and landmark associations
 

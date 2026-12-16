@@ -12,8 +12,12 @@ public sealed record SavedProjectFile(string Path, string Sha256);
 public sealed record OpenedProject(AdventureProject Project, SavedProjectFile File, bool WasMigrated,
     ImmutableArray<AssetIssue> AssetIssues);
 
+public sealed class ProjectConflictException() : System.IO.IOException(
+    "Project changed on disk. Your edits remain open. Restore the original file before retrying or reopen to load the newer version.");
+
 public interface IProjectStorage
 {
+    System.IDisposable? TryAcquireWriter(string path);
     bool CanOpenProjects { get; }
     Task<OpenedProject> OpenAsync(string path, ResourceLimits limits, CancellationToken token = default);
     Task<SavedProjectFile> RecoverAsync(string pendingPath, ResourceLimits limits, CancellationToken token = default);

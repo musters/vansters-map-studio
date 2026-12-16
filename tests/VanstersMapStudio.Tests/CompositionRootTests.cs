@@ -81,6 +81,7 @@ public class CompositionRootTests
     private sealed class Storage(bool available) : IProjectStorage
     {
         public bool CanOpenProjects { get; set; } = available;
+        public System.IDisposable? TryAcquireWriter(string path) => throw new System.NotSupportedException();
         public Task<OpenedProject> OpenAsync(string path, ResourceLimits limits, CancellationToken token = default) =>
             throw new System.InvalidOperationException("Creating a view model must not open projects.");
         public Task<SavedProjectFile> RecoverAsync(string pendingPath, ResourceLimits limits, CancellationToken token = default) =>

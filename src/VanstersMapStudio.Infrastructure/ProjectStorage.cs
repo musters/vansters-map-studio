@@ -21,6 +21,23 @@ public sealed class ProjectStorage : IProjectStorage
 
     public bool CanOpenProjects => true;
 
+    public IDisposable? TryAcquireWriter(string path) => TryReserve(ProjectPath(path), "Writer");
+
+    // Only the creator owns the reservation. Windows releases the named object
+    // when the last handle closes, including on process termination.
+    private static IDisposable? TryReserve(string path, string scope)
+    {
+        var bytes = System.Text.Encoding.UTF8.GetBytes(path.ToUpperInvariant());
+        string key = Convert.ToHexString(SHA256.HashData(bytes));
+        var handle = new EventWaitHandle(false, EventResetMode.ManualReset,
+            $@"Global\VanstersMapStudio.{scope}.{key}", out bool created);
+        if (created)
+            return handle;
+
+        handle.Dispose();
+        return null;
+    }
+
     public Task<OpenedProject> OpenAsync(string path, ResourceLimits limits, CancellationToken token = default)
     {
         token.ThrowIfCancellationRequested();
@@ -123,12 +140,15 @@ public sealed class ProjectStorage : IProjectStorage
             foreach (var asset in document.Assets)
                 pinned.Add(await store.OpenVerifiedAsync(asset.Id, token).ConfigureAwait(false));
 
+            // Serialize final validation and publication even for non-UI callers.
+            using var publication = TryReserve(path, "Publish") ?? throw new IOException("Another save is in progress.");
             if (previous != null)
             {
+                // Windows requires the destination handle closed before replacement.
                 await using var current = File.OpenRead(path);
                 using var bounded = new LimitedInputStream(current, InputKind.Project, limits);
                 if (await HashAsync(bounded, token).ConfigureAwait(false) != previous.Sha256)
-                    throw new IOException("Project changed on disk.");
+                    throw new ProjectConflictException();
                 current.Position = 0;
                 // Even a matching receipt must never authorize a downgrade.
                 _ = await ProjectSchema.ReadAsync(current, limits, token).ConfigureAwait(false);

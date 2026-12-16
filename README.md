@@ -47,13 +47,19 @@ Choose **File → Save** or press **Ctrl+S**. For the first save, select a dedic
 
 Keep the entire project folder together when moving it, including the `Assets` directory when present.
 
-The version 2 JSON document stores a persistent project ID, adventure details, the optional UTM grid, route segments, theme defaults and overrides, sources, asset records and commercial-use approvals. Asset paths are relative to the document folder. The writer checks managed files against their recorded sizes and SHA-256 hashes. It checks the project size limit and rejects a repeat save if the destination contents differ from the last successful save. Concurrent writer coordination is planned separately.
+The version 2 JSON document stores a persistent project ID, adventure details, the optional UTM grid, route segments, theme defaults and overrides, sources, asset records and commercial-use approvals. Asset paths are relative to the document folder. The writer checks managed files against their recorded sizes and SHA-256 hashes. It checks the project size limit and rejects a repeat save if the destination contents differ from the last successful open or save.
+
+## Concurrent editing
+
+When another Vansters Map Studio window on this Windows computer has the same project path open for editing, choose **Yes** to inspect a read-only snapshot or **No** to keep your current project. Save is disabled for the snapshot. Reopen the file after the writer closes or switches projects to edit the latest version. Windows releases the reservation if the writer exits unexpectedly.
+
+If another program changes the file, a conflicting save leaves the disk copy and your in-memory edits intact. Keep the window open while you preserve the external version separately. To retry your edits, restore the exact original file. To use the external version instead, reopen it and confirm discarding your edits. Avoid simultaneous editing through different paths or from different computers. The reservation is local to this computer and cannot coordinate other programs.
 
 ## Open a project
 
 Choose **Open project** on the welcome screen, select **File → Open project**, or press **Ctrl+O**. Select a `.vmsproj` file. Choose **Cancel** during loading to keep your current project. If the current project has unsaved work, the app asks before replacing it once the selected file passes validation.
 
-Opening checks the format, project size, route sample count, coordinates, saved grid and managed asset references. If a check fails, the app displays guidance and keeps your existing project and save destination. After a successful open, **Ctrl+S** saves to the file you opened, including after moving the project folder.
+Opening checks the format, project size, route sample count, coordinates, saved grid and managed asset references. If a check fails, the app displays guidance and keeps your existing project and save destination. After a successful writable open, **Ctrl+S** saves to the file you opened, including after moving the project folder.
 
 When you open a project, the app checks managed files against their saved hashes. **Assets need attention** lists missing, changed, unreadable or oversized files by type, provider and project-relative path. You can inspect unaffected content. The app never substitutes a different file.
 

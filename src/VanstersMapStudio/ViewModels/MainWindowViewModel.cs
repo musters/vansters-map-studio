@@ -14,8 +14,16 @@ public sealed class MainWindowViewModel(
     IPreviewService preview,
     IExportService export,
     ISettingsStore settings,
-    IVideoToolProbe videoTools) : ObservableObject
+    IVideoToolProbe videoTools) : ObservableObject, IDisposable
 {
+    private IDisposable? _writer;
+    public bool IsReadOnly => _saved != null && _writer == null;
+
+    public void Dispose()
+    {
+        _writer?.Dispose();
+        _writer = null;
+    }
     public Task LoadSettingsAsync() => settings.LoadAsync();
     public string? SettingsWarning => settings.Warning;
     public SettingsViewModel CreateSettingsEditor() => new(settings, videoTools);
@@ -49,26 +57,42 @@ public sealed class MainWindowViewModel(
     public bool IsBusy => IsOpening || IsSaving;
     public string? OpenError { get; private set; }
 
-    public async Task<bool> OpenProjectAsync(string path, Func<bool> confirmDiscard, CancellationToken token = default)
+    public async Task<bool> OpenProjectAsync(string path, Func<bool> confirmDiscard, CancellationToken token = default,
+        Func<bool>? confirmReadOnly = null)
     {
         if (IsBusy || !CanOpenProjects)
             return false;
         OpenError = null;
         IsOpening = true;
+        IDisposable? reservation = null;
         try
         {
+            token.ThrowIfCancellationRequested();
+            bool reuse = _writer != null && string.Equals(ProjectPath, Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase);
+            if (!reuse)
+                reservation = storage.TryAcquireWriter(path);
             var candidate = await storage.OpenAsync(path, new ResourceLimits(settings.Current), token);
             token.ThrowIfCancellationRequested();
+            if (!reuse && reservation == null && confirmReadOnly?.Invoke() != true)
+                return false;
             if (HasUnsavedProject && !confirmDiscard())
                 return false;
             token.ThrowIfCancellationRequested();
 
+            if (!reuse)
+            {
+                _writer?.Dispose();
+                _writer = reservation;
+                reservation = null;
+            }
             _saved = candidate.File;
             _saveFailed = false;
             Project = candidate.Project;
             AssetIssues = candidate.AssetIssues;
             ActivityName = NewProjectViewModel.ActivityNames[candidate.Project.Activity];
-            SaveStatus = candidate.WasMigrated
+            SaveStatus = IsReadOnly
+                ? $"Read-only snapshot of {candidate.File.Path}. Reopen after the other writer closes to edit."
+                : candidate.WasMigrated
                 ? $"Opened {candidate.File.Path} in memory. Save to upgrade this version 1 file to version 2."
                 : $"Opened {candidate.File.Path}";
             return true;
@@ -92,19 +116,33 @@ public sealed class MainWindowViewModel(
             };
             return false;
         }
-        finally { IsOpening = false; }
+        finally { reservation?.Dispose(); IsOpening = false; }
     }
 
     public async Task<bool> SaveProjectAsync(string destination, CancellationToken token = default)
     {
-        if (Project == null || IsBusy)
+        if (Project == null || IsBusy || IsReadOnly)
             return false;
 
         IsSaving = true;
         SaveStatus = "Saving project…";
+        IDisposable? reservation = null;
         try
         {
+            token.ThrowIfCancellationRequested();
+            if (_saved == null)
+            {
+                reservation = storage.TryAcquireWriter(destination);
+                if (reservation == null)
+                {
+                    _saveFailed = true;
+                    SaveStatus = "Another window is editing this project. Choose an unused filename.";
+                    return false;
+                }
+            }
             _saved = await storage.SaveAsync(Project, destination, new ResourceLimits(settings.Current), _saved, token);
+            _writer ??= reservation;
+            reservation = null;
             _saveFailed = false;
             AssetIssues = [];
             SaveStatus = $"Saved to {_saved.Path}";
@@ -122,6 +160,7 @@ public sealed class MainWindowViewModel(
             _saveFailed = true;
             SaveStatus = error switch
             {
+                ProjectConflictException conflict => conflict.Message,
                 FutureProjectVersionException future => future.Message,
                 IOException { HResult: DiskFull or HandleDiskFull } =>
                     "Save failed. Free up disk space in the project folder and try again.",
@@ -133,7 +172,7 @@ public sealed class MainWindowViewModel(
             };
             return false;
         }
-        finally { IsSaving = false; }
+        finally { reservation?.Dispose(); IsSaving = false; }
     }
 
     public async Task<string> RecoverProjectAsync(string pendingPath, CancellationToken token = default)
@@ -167,6 +206,8 @@ public sealed class MainWindowViewModel(
         var next = draft.Build();
         if (next == null || (HasUnsavedProject && !confirmDiscard()))
             return false;
+        _writer?.Dispose();
+        _writer = null;
         _saved = null;
         _saveFailed = false;
         SaveStatus = "Unsaved project";

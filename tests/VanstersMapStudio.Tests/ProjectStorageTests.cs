@@ -82,7 +82,7 @@ public sealed class ProjectStorageTests : IDisposable
         var saved = await _storage.SaveAsync(_project, Destination, _limits);
         await Assert.ThrowsAsync<IOException>(() => _storage.SaveAsync(_project, Destination, _limits));
         await File.WriteAllTextAsync(Destination, "external");
-        await Assert.ThrowsAsync<IOException>(() => _storage.SaveAsync(_project, Destination, _limits, saved));
+        await Assert.ThrowsAsync<ProjectConflictException>(() => _storage.SaveAsync(_project, Destination, _limits, saved));
         Assert.Equal("external", await File.ReadAllTextAsync(Destination));
         Assert.Single(Directory.GetFiles(Folder));
     }
@@ -103,6 +103,60 @@ public sealed class ProjectStorageTests : IDisposable
         await Assert.ThrowsAsync<IOException>(() => _storage.SaveAsync(_project, Destination, _limits, saved));
         Assert.Equal(original, await File.ReadAllBytesAsync(Destination));
         Assert.Single(Directory.GetFiles(Folder));
+    }
+
+    [Fact]
+    public async Task SecondWindowCanDeclineOrInspectThenReopenAfterWriterCloses()
+    {
+        using var owner = CompositionRoot.CreateDefault().CreateMainWindowViewModel();
+        using var other = CompositionRoot.CreateDefault().CreateMainWindowViewModel();
+        var draft = new NewProjectViewModel { Name = "Trip", Title = "Loop", Region = "West" };
+        Assert.True(owner.CreateProject(draft, () => false));
+        Assert.True(await owner.SaveProjectAsync(Destination));
+        Assert.True(await owner.OpenProjectAsync(Destination, () => false));
+        Assert.False(owner.IsReadOnly);
+
+        Assert.True(other.CreateProject(draft, () => false));
+        var original = other.Project;
+        Assert.False(await other.OpenProjectAsync(Destination, () => throw new Exception("Discard"), confirmReadOnly: () => false));
+        Assert.Same(original, other.Project);
+        Assert.True(await other.OpenProjectAsync(Destination.ToUpperInvariant(), () => true, confirmReadOnly: () => true));
+        Assert.True(other.IsReadOnly);
+        Assert.Contains("Read-only", other.SaveStatus);
+        Assert.False(await other.SaveProjectAsync(Destination));
+        Assert.True(await owner.SaveProjectAsync(Destination));
+        owner.Dispose();
+        Assert.False(await other.SaveProjectAsync(Destination));
+        Assert.True(await other.OpenProjectAsync(Destination, () => false));
+        Assert.False(other.IsReadOnly);
+        Assert.True(await other.SaveProjectAsync(Destination), other.SaveStatus);
+        Assert.True(other.CreateProject(draft, () => false));
+        using var released = _storage.TryAcquireWriter(Destination);
+        Assert.NotNull(released);
+    }
+
+    [Fact]
+    public async Task DeclinedReplacementReleasesCandidateAndRetainsCurrentWriter()
+    {
+        await _storage.SaveAsync(_project, Destination, _limits);
+        using var shell = CompositionRoot.CreateDefault().CreateMainWindowViewModel();
+        Assert.True(await shell.OpenProjectAsync(Destination, () => false));
+        var timestamp = File.GetLastWriteTimeUtc(Destination);
+        var json = await File.ReadAllTextAsync(Destination);
+        var changed = json.Replace("River", "Creek");
+        Assert.NotEqual(json, changed);
+        await File.WriteAllTextAsync(Destination, changed);
+        File.SetLastWriteTimeUtc(Destination, timestamp);
+        Assert.False(await shell.SaveProjectAsync(Destination));
+        Assert.Contains("changed on disk", shell.SaveStatus);
+        Assert.Equal(changed, await File.ReadAllTextAsync(Destination));
+        var second = Path.Combine(Folder, "second.vmsproj");
+        await _storage.SaveAsync(_project, second, _limits);
+        Assert.False(await shell.OpenProjectAsync(second, () => false));
+        Assert.True(shell.HasUnsavedProject);
+        Assert.Null(_storage.TryAcquireWriter(Destination));
+        using var released = _storage.TryAcquireWriter(second);
+        Assert.NotNull(released);
     }
 
     [Fact]
