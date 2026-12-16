@@ -23,7 +23,7 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,8,0">
                 <TextBlock Text="Adventure details" FontSize="22" FontWeight="SemiBold"/>
-                <TextBlock Text="This build keeps projects in memory only. Saving to disk is unavailable."
+                <TextBlock Text="Use File → Save to create a .vmsproj file. Reopening projects is planned for a later build."
                            TextWrapping="Wrap" Margin="0,6,0,4"/>
                 <Label Content="Project _name" Target="{Binding ElementName=ProjectName}"/>
                 <TextBox x:Name="ProjectName" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>

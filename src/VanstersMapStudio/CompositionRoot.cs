@@ -39,16 +39,15 @@ public sealed class CompositionRoot
             throw new InvalidOperationException("Local application data is unavailable.");
         var logs = Path.Combine(local,
             "VanstersMapStudio", "Logs");
-        return new CompositionRoot(unavailable, unavailable, unavailable, new LocalDiagnosticLog(logs),
+        return new CompositionRoot(new ProjectStorage(), unavailable, unavailable, new LocalDiagnosticLog(logs),
             new LocalSettingsStore(Path.Combine(local, "VanstersMapStudio")), new Direct2DFrameRenderer());
     }
 
     public MainWindowViewModel CreateMainWindowViewModel() => new(_storage, _preview, _export, _settings, _videoTools);
 
     // Replace each registration as its implementation becomes available.
-    private sealed class UnavailableCapabilities : IProjectStorage, IPreviewService, IExportService
+    private sealed class UnavailableCapabilities : IPreviewService, IExportService
     {
-        public bool CanOpenProjects => false;
         public bool CanRenderPreview => false;
         public bool CanExport => false;
     }

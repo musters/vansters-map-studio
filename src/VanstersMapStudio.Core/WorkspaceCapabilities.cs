@@ -1,9 +1,15 @@
+using System.Threading;
+using System.Threading.Tasks;
+
 namespace VanstersMapStudio.Core;
 
-// Queries are synchronous and side-effect free. Implementations own any background probes.
+public sealed record SavedProjectFile(string Path, string Sha256);
+
 public interface IProjectStorage
 {
     bool CanOpenProjects { get; }
+    Task<SavedProjectFile> SaveAsync(AdventureProject project, string destination, ResourceLimits limits,
+        SavedProjectFile? previous = null, CancellationToken token = default);
 }
 
 public interface IPreviewService

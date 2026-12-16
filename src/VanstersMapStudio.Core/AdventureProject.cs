@@ -13,6 +13,7 @@ public sealed class AdventureProject
     public string Title { get; }
     public string Region { get; }
     public DateOnly? Date { get; }
+    public ProjectGrid? Grid { get; }
     public ImmutableArray<ImmutableArray<Wgs84Point>> RouteSegments { get; } = [];
     public MapSourceRegistry Sources { get; } = new();
     private ImmutableDictionary<Guid, ProjectAsset> _assets = ImmutableDictionary<Guid, ProjectAsset>.Empty;
@@ -34,7 +35,8 @@ public sealed class AdventureProject
     public CommercialUseReviews CommercialUse { get; } = new();
     public ProjectTheme Theme { get; } = ProjectTheme.CreateDefault();
 
-    public AdventureProject(string name, AdventureActivity activity, string title, string region, DateOnly? date = null)
+    public AdventureProject(string name, AdventureActivity activity, string title, string region, DateOnly? date = null,
+        ProjectGrid? grid = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
@@ -47,6 +49,7 @@ public sealed class AdventureProject
         Title = title.Trim();
         Region = region.Trim();
         Date = date;
+        Grid = grid == null ? null : new ProjectProjection(grid).Grid;
         if (activity != AdventureActivity.Hiking)
             Theme.SetOverrides(new ThemeOverrides
             {

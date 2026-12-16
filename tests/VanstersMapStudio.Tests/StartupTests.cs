@@ -91,6 +91,9 @@ public class StartupTests
                     Assert.Contains("Road trip", Text("ProjectActivity"));
                     Assert.Contains("provisional", Text("ProjectThemeName"));
                     Assert.EndsWith("0", Text("ProjectRoute"));
+                    Assert.Equal("Unsaved project", Text("SaveStatus"));
+                    var save = Assert.IsType<MenuItem>(window.FindName("SaveMenu"));
+                    Assert.Same(System.Windows.Input.ApplicationCommands.Save, save.Command);
                 }
                 finally
                 {

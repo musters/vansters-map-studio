@@ -2,7 +2,7 @@
 
 Vansters Map Studio is a Windows desktop app for turning recorded GPS tracks into animated route introductions and landmark minimaps for DaVinci Resolve.
 
-**Current status:** The development build supports creating an adventure project in memory and saving local application settings. Project files, GPX import, map editing, preview and export controls are planned. You can build and run the shell without GPS data, map assets, FFmpeg or Resolve.
+**Current status:** The development build supports creating and saving adventure projects and local application settings. Reopening projects, GPX import, map editing, preview and export controls are planned. You can build and run the shell without GPS data, map assets, FFmpeg or Resolve.
 
 ## Build and run
 
@@ -41,7 +41,13 @@ Select **New adventure project** on the welcome screen or choose **File → New 
 
 Select **Create project** to open the summary with zero route segments and a fresh provisional theme. Canoeing and Road trip use canoe and vehicle markers respectively. **Cancel** leaves the current project unchanged.
 
-**Projects are kept in memory only in this build.** The app asks before replacing a project or closing it on exit. Choose **No** to keep the current project. Saving application settings does not save the project.
+## Save a project
+
+Choose **File → Save** or press **Ctrl+S**. For the first save, select a dedicated project folder and enter an unused filename ending in `.vmsproj`. Subsequent saves use that file. The summary displays the result. If a save fails, the project stays open and the app asks before discarding it. Saving application settings is separate.
+
+**This build can write project files but cannot reopen them yet.** Keep the entire project folder together when moving it, including the `Assets` directory when present.
+
+The version 1 JSON document stores adventure details, the optional UTM grid, route segments, theme defaults and overrides, sources, asset records and commercial-use approvals. Asset paths are relative to the document folder. The writer checks managed files against their recorded sizes and SHA-256 hashes. It checks the project size limit and rejects a repeat save if the destination contents differ from the last successful save. Concurrent writer coordination and interruption recovery are planned separately.
 
 ## Application settings
 
@@ -95,7 +101,7 @@ The [review component](src/VanstersMapStudio.Core/CommercialUseReviews.cs) check
 
 The review dialog offers explicit confirmation, **Hide for this export** and **Cancel**. Missing sources, invalid hashes and the explicit value `Unknown` in the licence or permitted use field block confirmation. The user interprets the terms. Hiding excludes that layer only from the returned export selection. Cancelling discards pending approvals.
 
-The dialog is ready for the planned export workflow. Project file persistence and end-to-end export enforcement are still pending.
+The dialog is ready for the planned export workflow. Approval records are included in saved projects. Reopening and end-to-end export enforcement are still pending.
 
 ## Project themes
 
@@ -115,7 +121,7 @@ Stars and the activity marker have separate color overrides. Provisional sizes a
 
 The [theme model](src/VanstersMapStudio.Core/MapTheme.cs) stores a named version 1 theme with straight sRGB colors, title and label fonts, route and progress widths, an activity icon, and activity and landmark star sizes. Sizes use physical output pixels. A project stores its base theme and overrides separately. An omitted or null override inherits the base value. A transparent color is an explicit override.
 
-The [project theme](src/VanstersMapStudio.Core/ProjectTheme.cs) provides a shared immutable snapshot for the intro and minimaps. Tests cover JSON round trips and change notifications. The composition editors and project file workflow are still planned.
+The [project theme](src/VanstersMapStudio.Core/ProjectTheme.cs) provides a shared immutable snapshot for the intro and minimaps. Tests cover JSON round trips and change notifications. The composition editors and project reopening are still planned.
 
 ## Transparent PNG verification
 

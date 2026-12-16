@@ -81,6 +81,9 @@ public class CompositionRootTests
     private sealed class Storage(bool available) : IProjectStorage
     {
         public bool CanOpenProjects { get; set; } = available;
+        public Task<SavedProjectFile> SaveAsync(AdventureProject project, string destination, ResourceLimits limits,
+            SavedProjectFile? previous = null, CancellationToken token = default) =>
+            throw new System.InvalidOperationException("Creating a view model must not save projects.");
     }
 
     private sealed record Preview(bool CanRenderPreview) : IPreviewService;

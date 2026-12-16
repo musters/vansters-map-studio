@@ -267,6 +267,8 @@ Verification: EncoderTests covered frame order, blocked pipes, cancellation, fai
 - [ ] Save/reopen preserves source identities, asset hashes, approvals, route occurrences, projection, layer settings, camera, timeline, theme, landmarks, minimap settings and export presets. References remain portable when the folder moves.
 - [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
+Verification so far (REQ-013) — [File → Save](README.md#save-a-project) writes version 1 JSON for current models. Tests inspected serialized fields under fr-CA, verified a moved asset against its saved digest, checked the compiled WPF Save binding and exercised cancellation, size limits, missing assets, external changes and repeat saves. The locked Release build passed with all 181 tests. Keep open through REQ-012 and the full round trip with later models.
+
 ### REQ-014 --- Save As
 
 **Priority:** P1\

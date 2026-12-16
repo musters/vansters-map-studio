@@ -3,10 +3,14 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="{Binding Title}" Width="1024" Height="720"
         WindowStartupLocation="CenterScreen" Loaded="OnLoaded">
+    <Window.CommandBindings>
+        <CommandBinding Command="ApplicationCommands.Save" CanExecute="CanSaveProject" Executed="SaveProject"/>
+    </Window.CommandBindings>
     <DockPanel>
         <Menu DockPanel.Dock="Top">
             <MenuItem Header="_File">
                 <MenuItem Header="_New adventure project…" Click="NewProject"/>
+                <MenuItem x:Name="SaveMenu" Header="_Save" Command="ApplicationCommands.Save"/>
             </MenuItem>
             <MenuItem x:Name="SettingsMenu" Header="_Settings…" Click="OpenSettings" IsEnabled="False"/>
         </Menu>
@@ -45,7 +49,7 @@
                     <TextBlock x:Name="ProjectActivity" Text="{Binding ActivityName, StringFormat='Activity  •  {0}'}"/>
                     <TextBlock x:Name="ProjectThemeName" Text="{Binding Project.Theme.Current.Name, StringFormat='Theme  •  {0}'}" Margin="0,5"/>
                     <TextBlock x:Name="ProjectRoute" Text="{Binding Project.RouteSegments.Length, StringFormat='Route segments  •  {0}'}"/>
-                    <TextBlock Text="Unsaved project. Saving is unavailable in this build."
+                    <TextBlock x:Name="SaveStatus" Text="{Binding SaveStatus}" AutomationProperties.LiveSetting="Polite"
                                Margin="0,20,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
             </Grid>
