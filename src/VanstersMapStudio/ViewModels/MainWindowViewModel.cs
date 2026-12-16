@@ -62,6 +62,7 @@ public sealed class MainWindowViewModel(
             _saveFailed = true;
             SaveStatus = error switch
             {
+                FutureProjectVersionException future => future.Message,
                 IOException { HResult: DiskFull or HandleDiskFull } =>
                     "Save failed. Free up disk space in the project folder and try again.",
                 UnauthorizedAccessException => "Save failed. Check write permissions for the project folder and file.",
@@ -92,6 +93,8 @@ public sealed class MainWindowViewModel(
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or
             InvalidDataException or ArgumentException or JsonException or NotSupportedException)
         {
+            if (error is FutureProjectVersionException future)
+                return $"Recovery failed. {future.Message}";
             return "Recovery failed. Check the pending file, its Assets folder, size limits and folder permissions.";
         }
         finally { IsSaving = false; }

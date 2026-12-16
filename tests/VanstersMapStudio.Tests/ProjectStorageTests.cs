@@ -56,7 +56,8 @@ public sealed class ProjectStorageTests : IDisposable
         Assert.DoesNotContain("FFmpegPath", text);
         using var json = JsonDocument.Parse(text);
         var root = json.RootElement;
-        Assert.Equal(1, root.GetProperty("Version").GetInt32());
+        Assert.Equal(2, root.GetProperty("Version").GetInt32());
+        Assert.Equal(_project.ProjectId, root.GetProperty("ProjectId").GetGuid());
         Assert.Equal("Québec", root.GetProperty("Name").GetString());
         Assert.Equal("Canoeing", root.GetProperty("Activity").GetString());
         Assert.Equal("River", root.GetProperty("Title").GetString());

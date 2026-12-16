@@ -3,6 +3,9 @@ using System.Threading.Tasks;
 
 namespace VanstersMapStudio.Core;
 
+public sealed class FutureProjectVersionException(int version) : System.IO.IOException(
+    $"Project format {version} requires a newer version of Vansters Map Studio. The file was left unchanged.");
+
 public sealed record SavedProjectFile(string Path, string Sha256);
 
 public interface IProjectStorage

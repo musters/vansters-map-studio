@@ -8,6 +8,7 @@ public enum AdventureActivity { Hiking, Canoeing, RoadTrip }
 
 public sealed class AdventureProject
 {
+    public Guid ProjectId { get; }
     public string Name { get; }
     public AdventureActivity Activity { get; }
     public string Title { get; }
@@ -36,7 +37,7 @@ public sealed class AdventureProject
     public ProjectTheme Theme { get; } = ProjectTheme.CreateDefault();
 
     public AdventureProject(string name, AdventureActivity activity, string title, string region, DateOnly? date = null,
-        ProjectGrid? grid = null)
+        ProjectGrid? grid = null, Guid? projectId = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
@@ -44,6 +45,9 @@ public sealed class AdventureProject
         if (!Enum.IsDefined(activity))
             throw new ArgumentOutOfRangeException(nameof(activity));
 
+        if (projectId == Guid.Empty)
+            throw new ArgumentException("A project ID cannot be empty.", nameof(projectId));
+        ProjectId = projectId ?? Guid.NewGuid();
         Name = name.Trim();
         Activity = activity;
         Title = title.Trim();

@@ -47,7 +47,13 @@ Choose **File → Save** or press **Ctrl+S**. For the first save, select a dedic
 
 **This build can write project files but cannot reopen them yet.** Keep the entire project folder together when moving it, including the `Assets` directory when present.
 
-The version 1 JSON document stores adventure details, the optional UTM grid, route segments, theme defaults and overrides, sources, asset records and commercial-use approvals. Asset paths are relative to the document folder. The writer checks managed files against their recorded sizes and SHA-256 hashes. It checks the project size limit and rejects a repeat save if the destination contents differ from the last successful save. Concurrent writer coordination is planned separately.
+The version 2 JSON document stores a persistent project ID, adventure details, the optional UTM grid, route segments, theme defaults and overrides, sources, asset records and commercial-use approvals. Asset paths are relative to the document folder. The writer checks managed files against their recorded sizes and SHA-256 hashes. It checks the project size limit and rejects a repeat save if the destination contents differ from the last successful save. Concurrent writer coordination is planned separately.
+
+### Project format compatibility
+
+Version 1 projects predate project IDs. The [schema reader](src/VanstersMapStudio.Infrastructure/ProjectSchema.cs) assigns an ID in memory when migrating a version 1 document. The ID becomes persistent when a version 2 copy is written. Opening a project from disk in the editor is still planned.
+
+Recovery upgrades a version 1 pending save into a separate version 2 file. A version 2 pending save keeps its ID and exact bytes in the recovered copy. Neither operation changes the pending file. If a file requires a newer version of Vansters Map Studio, use a compatible build to work with it. Changing the version number by hand can lose data.
 
 ### Recover an interrupted save
 

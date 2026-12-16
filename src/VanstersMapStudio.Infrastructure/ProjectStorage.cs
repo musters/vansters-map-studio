@@ -1,49 +1,17 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.Immutable;
 using System.IO;
-using System.Linq;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 using VanstersMapStudio.Core;
-using VanstersMapStudio.Core.Geography;
 
 namespace VanstersMapStudio.Infrastructure;
-
-// Keep the file schema explicit. Neither application settings nor the selected
-// folder or last-save receipt belongs to a portable project.
-internal sealed record ProjectDocument(
-    int Version, string Name, AdventureActivity Activity, string Title, string Region, DateOnly? Date,
-    ProjectGrid? Grid, ImmutableArray<ImmutableArray<Wgs84Point>> RouteSegments,
-    ProjectTheme Theme, ImmutableArray<MapSource> Sources, ImmutableArray<ProjectAsset> Assets,
-    ImmutableArray<CommercialUseApproval> Approvals)
-{
-    internal const int CurrentVersion = 1;
-
-    internal static ProjectDocument Capture(AdventureProject project) => new(
-        CurrentVersion, project.Name, project.Activity, project.Title, project.Region, project.Date,
-        project.Grid, project.RouteSegments, new ProjectTheme(project.Theme.Defaults, project.Theme.Overrides),
-        project.Sources.Records, [.. project.Assets.Values.OrderBy(asset => asset.Id)],
-        project.CommercialUse.Approvals);
-}
 
 [SupportedOSPlatform("windows")]
 public sealed class ProjectStorage : IProjectStorage
 {
-    private static readonly JsonSerializerOptions Options = new()
-    {
-        WriteIndented = true,
-        AllowDuplicateProperties = false,
-        RespectNullableAnnotations = true,
-        RespectRequiredConstructorParameters = true,
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-        Converters = { new JsonStringEnumConverter<AdventureActivity>() }
-    };
-
     private readonly Action<FileStream>? _afterWrite;
 
     public ProjectStorage() { }
@@ -65,7 +33,7 @@ public sealed class ProjectStorage : IProjectStorage
 
         var document = ProjectDocument.Capture(project);
         return Task.Run(() => PublishAsync(path, previous, limits,
-            output => JsonSerializer.SerializeAsync(output, document, Options, token), token), token);
+            output => ProjectSchema.WriteAsync(output, document, token), token), token);
     }
 
     public Task<SavedProjectFile> RecoverAsync(string pendingPath, ResourceLimits limits,
@@ -85,11 +53,14 @@ public sealed class ProjectStorage : IProjectStorage
             if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
                 throw new InvalidDataException("Select an ordinary pending file.");
             await using var input = File.OpenRead(path);
-            using var bounded = new LimitedInputStream(input, InputKind.Project, limits);
+            var document = await ProjectSchema.ReadAsync(input, limits, token).ConfigureAwait(false);
             string destination = Path.Combine(Path.GetDirectoryName(path)!, $"Recovered-{Guid.NewGuid():N}.vmsproj");
-            // Preserve both the interrupted file and the last user save.
-            return await PublishAsync(destination, null, limits,
-                output => bounded.CopyToAsync(output, token), token).ConfigureAwait(false);
+            // Preserve the exact staged bytes when no migration is needed.
+            input.Position = 0;
+            using var bounded = new LimitedInputStream(input, InputKind.Project, limits);
+            return await PublishAsync(destination, null, limits, output => document.WasMigrated
+                ? ProjectSchema.WriteAsync(output, document, token)
+                : bounded.CopyToAsync(output, token), token).ConfigureAwait(false);
         }, token);
     }
 
@@ -111,8 +82,7 @@ public sealed class ProjectStorage : IProjectStorage
             output.Flush(flushToDisk: true);
             limits.CheckFile(InputKind.Project, output.Length);
             output.Position = 0;
-            var document = await JsonSerializer.DeserializeAsync<ProjectDocument>(output, Options, token)
-                .ConfigureAwait(false) ?? throw new InvalidDataException("Empty project document.");
+            var document = await ProjectSchema.ReadAsync(output, limits, token).ConfigureAwait(false);
             var project = Validate(document, limits);
             output.Position = 0;
             string digest = await HashAsync(output, token).ConfigureAwait(false);
@@ -129,6 +99,9 @@ public sealed class ProjectStorage : IProjectStorage
                 using var bounded = new LimitedInputStream(current, InputKind.Project, limits);
                 if (await HashAsync(bounded, token).ConfigureAwait(false) != previous.Sha256)
                     throw new IOException("Project changed on disk.");
+                current.Position = 0;
+                // Even a matching receipt must never authorize a downgrade.
+                _ = await ProjectSchema.ReadAsync(current, limits, token).ConfigureAwait(false);
             }
 
             // The staged file permits rename but no other reader or writer.
@@ -150,7 +123,7 @@ public sealed class ProjectStorage : IProjectStorage
         if (document.Version != ProjectDocument.CurrentVersion)
             throw new InvalidDataException("Unsupported staged project version.");
         var project = new AdventureProject(document.Name, document.Activity, document.Title, document.Region,
-            document.Date, document.Grid);
+            document.Date, document.Grid, document.ProjectId);
         long samples = 0;
         foreach (var segment in document.RouteSegments)
         {

@@ -267,7 +267,7 @@ Verification: EncoderTests covered frame order, blocked pipes, cancellation, fai
 - [ ] Save/reopen preserves source identities, asset hashes, approvals, route occurrences, projection, layer settings, camera, timeline, theme, landmarks, minimap settings and export presets. References remain portable when the folder moves.
 - [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
-Verification so far (REQ-013) — [File → Save](README.md#save-a-project) writes version 1 JSON for current models. Tests inspected serialized fields under fr-CA, verified a moved asset against its saved digest, checked the compiled WPF Save binding and exercised cancellation, size limits, missing assets, external changes and repeat saves. The locked Release build passed with all 181 tests. Keep open through REQ-012 and the full round trip with later models.
+Verification so far (REQ-013) — [File → Save](README.md#save-a-project) initially wrote version 1 JSON (now version 2 under REQ-016). Tests inspected serialized fields under fr-CA, verified a moved asset against its saved digest, checked the compiled WPF Save binding and exercised cancellation, size limits, missing assets, external changes and repeat saves. The locked Release build passed with all 181 tests. Keep open through REQ-012 and the full round trip with later models.
 
 ### REQ-014 --- Save As
 
@@ -300,15 +300,17 @@ Verification so far (REQ-013) — [File → Save](README.md#save-a-project) writ
 ### REQ-016 --- Schema migration
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-013
 
 **Requirement:** Version project format and implement explicit migrations; reject unsupported future versions safely.
 
 **Acceptance criteria:**
 
-- [ ] Migration fixtures load; future schema is not silently overwritten.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Migration fixtures load; future schema is not silently overwritten.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Schema fixtures](tests/VanstersMapStudio.Tests/ProjectSchemaTests.cs) migrated a version 1 pending save to a separate version 2 copy with a persistent project ID. Tests covered unchanged version 2 bytes, invalid or duplicate versions, identity validation and future-version rejection during recovery and replacement. Locked Release build passed with all 201 tests. Editor opening follows under REQ-012.
 
 ### REQ-017 --- Dirty state
 

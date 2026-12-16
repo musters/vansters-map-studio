@@ -1,0 +1,73 @@
+using System;
+using System.Collections.Immutable;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading;
+using System.Threading.Tasks;
+using VanstersMapStudio.Core;
+using VanstersMapStudio.Core.Geography;
+
+namespace VanstersMapStudio.Infrastructure;
+
+// Keep the file schema explicit. Neither application settings nor the selected
+// folder or last-save receipt belongs to a portable project.
+internal sealed record ProjectDocument(
+    int Version, string Name, AdventureActivity Activity, string Title, string Region, DateOnly? Date,
+    ProjectGrid? Grid, ImmutableArray<ImmutableArray<Wgs84Point>> RouteSegments,
+    ProjectTheme Theme, ImmutableArray<MapSource> Sources, ImmutableArray<ProjectAsset> Assets,
+    ImmutableArray<CommercialUseApproval> Approvals, Guid ProjectId = default)
+{
+    internal const int CurrentVersion = 2;
+    internal bool WasMigrated { get; init; }
+
+    internal static ProjectDocument Capture(AdventureProject project) => new(
+        CurrentVersion, project.Name, project.Activity, project.Title, project.Region, project.Date,
+        project.Grid, project.RouteSegments, new ProjectTheme(project.Theme.Defaults, project.Theme.Overrides),
+        project.Sources.Records, [.. project.Assets.Values.OrderBy(asset => asset.Id)],
+        project.CommercialUse.Approvals, project.ProjectId);
+}
+
+internal static class ProjectSchema
+{
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        WriteIndented = true,
+        AllowDuplicateProperties = false,
+        RespectNullableAnnotations = true,
+        RespectRequiredConstructorParameters = true,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        Converters = { new JsonStringEnumConverter<AdventureActivity>() }
+    };
+
+    internal static Task WriteAsync(Stream output, ProjectDocument document, CancellationToken token) =>
+        JsonSerializer.SerializeAsync(output, document, Options, token);
+
+    // Read the version independently of the current model. A future document
+    // may have completely different properties, including before Version.
+    internal static async Task<ProjectDocument> ReadAsync(Stream input, ResourceLimits limits, CancellationToken token)
+    {
+        using var bounded = new LimitedInputStream(input, InputKind.Project, limits);
+        using var json = await JsonDocument.ParseAsync(bounded,
+            new JsonDocumentOptions { AllowDuplicateProperties = false }, token).ConfigureAwait(false);
+        token.ThrowIfCancellationRequested();
+        var root = json.RootElement;
+        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("Version", out var field) ||
+            field.ValueKind != JsonValueKind.Number || !field.TryGetInt32(out int version) || version < 1)
+            throw new InvalidDataException("Missing or invalid project format version.");
+        if (version > ProjectDocument.CurrentVersion)
+            throw new FutureProjectVersionException(version);
+
+        var document = root.Deserialize<ProjectDocument>(Options)!;
+        return version switch
+        {
+            1 when !root.TryGetProperty("ProjectId", out _) => MigrateV1(document),
+            2 when document.ProjectId != Guid.Empty => document,
+            _ => throw new InvalidDataException("The project identity does not match its format version.")
+        };
+    }
+
+    private static ProjectDocument MigrateV1(ProjectDocument legacy) =>
+        legacy with { Version = 2, ProjectId = Guid.NewGuid(), WasMigrated = true };
+}
