@@ -4,17 +4,33 @@
         Title="{Binding Title}" Width="1024" Height="720"
         WindowStartupLocation="CenterScreen" Loaded="OnLoaded">
     <Window.CommandBindings>
+        <CommandBinding Command="ApplicationCommands.Open" CanExecute="CanOpenProject" Executed="OpenProject"/>
         <CommandBinding Command="ApplicationCommands.Save" CanExecute="CanSaveProject" Executed="SaveProject"/>
     </Window.CommandBindings>
     <DockPanel>
         <Menu DockPanel.Dock="Top">
             <MenuItem Header="_File">
                 <MenuItem Header="_New adventure project…" Click="NewProject"/>
+                <MenuItem x:Name="OpenMenu" Header="_Open project…" Command="ApplicationCommands.Open"/>
                 <MenuItem x:Name="SaveMenu" Header="_Save" Command="ApplicationCommands.Save"/>
                 <MenuItem x:Name="RecoverMenu" Header="_Recover interrupted save…" Click="RecoverProject" IsEnabled="False"/>
             </MenuItem>
             <MenuItem x:Name="SettingsMenu" Header="_Settings…" Click="OpenSettings" IsEnabled="False"/>
         </Menu>
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Center">
+            <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsOpening}" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </StackPanel.Style>
+            <TextBlock Text="Opening project…" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+            <Button Content="_Cancel" Click="CancelOpen" Margin="12" Padding="12,5"/>
+        </StackPanel>
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <Grid Margin="32">
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -31,6 +47,8 @@
                     <TextBlock x:Name="Heading" Text="{Binding Title}" FontSize="28" TextAlignment="Center"/>
                     <Button Content="_New adventure project…" Click="NewProject" Padding="20,9"
                             Margin="0,18,0,0" HorizontalAlignment="Center"/>
+                    <Button Content="_Open project…" Command="ApplicationCommands.Open" Padding="20,9"
+                            Margin="0,10,0,0" HorizontalAlignment="Center"/>
                 </StackPanel>
                 <StackPanel x:Name="ProjectSummary" MaxWidth="650" VerticalAlignment="Center">
                     <StackPanel.Style>

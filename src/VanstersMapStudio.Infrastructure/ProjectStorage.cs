@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using VanstersMapStudio.Core;
+using VanstersMapStudio.Core.Geography;
 
 namespace VanstersMapStudio.Infrastructure;
 
@@ -17,17 +18,39 @@ public sealed class ProjectStorage : IProjectStorage
     public ProjectStorage() { }
     internal ProjectStorage(Action<FileStream> afterWrite) => _afterWrite = afterWrite;
 
-    public bool CanOpenProjects => false;
+    public bool CanOpenProjects => true;
+
+    public Task<OpenedProject> OpenAsync(string path, ResourceLimits limits, CancellationToken token = default)
+    {
+        token.ThrowIfCancellationRequested();
+        string fullPath = ProjectPath(path);
+        return Task.Run(async () =>
+        {
+            // Retain the same read handle for validation and the next save's conflict check.
+            await using var input = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read,
+                bufferSize: 4096, FileOptions.Asynchronous | FileOptions.SequentialScan);
+            var document = await ProjectSchema.ReadAsync(input, limits, token).ConfigureAwait(false);
+            var project = Restore(document, token);
+            input.Position = 0;
+            string digest = await HashAsync(input, token).ConfigureAwait(false);
+            return new OpenedProject(project, new SavedProjectFile(fullPath, digest), document.WasMigrated);
+        }, token);
+    }
+
+    private static string ProjectPath(string destination)
+    {
+        if (!Path.IsPathFullyQualified(destination) ||
+            !string.Equals(Path.GetExtension(destination), ".vmsproj", StringComparison.OrdinalIgnoreCase) ||
+            Path.GetFileName(destination).Length <= ".vmsproj".Length || destination.AsSpan(2).Contains(':'))
+            throw new ArgumentException("Choose a full path ending in .vmsproj.", nameof(destination));
+        return Path.GetFullPath(destination);
+    }
 
     public Task<SavedProjectFile> SaveAsync(AdventureProject project, string destination, ResourceLimits limits,
         SavedProjectFile? previous = null, CancellationToken token = default)
     {
         token.ThrowIfCancellationRequested();
-        if (!Path.IsPathFullyQualified(destination) ||
-            !string.Equals(Path.GetExtension(destination), ".vmsproj", StringComparison.OrdinalIgnoreCase) ||
-            Path.GetFileName(destination).Length <= ".vmsproj".Length || destination.AsSpan(2).Contains(':'))
-            throw new ArgumentException("Choose a full path ending in .vmsproj.", nameof(destination));
-        string path = Path.GetFullPath(destination);
+        string path = ProjectPath(destination);
         if (previous != null && previous.Path != path)
             throw new ArgumentException("Save must use the current project file.", nameof(destination));
 
@@ -83,7 +106,7 @@ public sealed class ProjectStorage : IProjectStorage
             limits.CheckFile(InputKind.Project, output.Length);
             output.Position = 0;
             var document = await ProjectSchema.ReadAsync(output, limits, token).ConfigureAwait(false);
-            var project = Validate(document, limits);
+            var project = Restore(document, token);
             output.Position = 0;
             string digest = await HashAsync(output, token).ConfigureAwait(false);
             if (digest != expected)
@@ -118,25 +141,40 @@ public sealed class ProjectStorage : IProjectStorage
         }
     }
 
-    private static AdventureProject Validate(ProjectDocument document, ResourceLimits limits)
+    private static AdventureProject Restore(ProjectDocument document, CancellationToken token)
     {
         if (document.Version != ProjectDocument.CurrentVersion)
-            throw new InvalidDataException("Unsupported staged project version.");
+            throw new InvalidDataException("Unsupported project version.");
         var project = new AdventureProject(document.Name, document.Activity, document.Title, document.Region,
-            document.Date, document.Grid, document.ProjectId);
-        long samples = 0;
+            document.Date, document.Grid, document.ProjectId)
+        {
+            Theme = document.Theme,
+            RouteSegments = document.RouteSegments,
+            CommercialUse = new CommercialUseReviews(document.Approvals)
+        };
+        var projection = project.Grid == null ? null : new ProjectProjection(project.Grid);
         foreach (var segment in document.RouteSegments)
         {
-            samples = limits.AddSamples(samples, segment.Length);
             foreach (var point in segment)
-                if (point.Longitude is < -180 or > 180 || point.Latitude is < -90 or > 90)
-                    throw new InvalidDataException("Invalid staged route coordinates.");
+            {
+                token.ThrowIfCancellationRequested();
+                if (!double.IsFinite(point.Longitude) || !double.IsFinite(point.Latitude) ||
+                    point.Longitude is < -180 or > 180 || point.Latitude is < -90 or > 90)
+                    throw new InvalidDataException("Invalid route coordinates.");
+                if (projection != null)
+                {
+                    try { projection.Project(point); }
+                    catch (ArgumentException error)
+                    {
+                        throw new InvalidDataException("Route coordinates fall outside the saved UTM grid.", error);
+                    }
+                }
+            }
         }
         foreach (var source in document.Sources)
             project.Sources.Register(source);
         foreach (var asset in document.Assets)
             project.RegisterAsset(asset);
-        _ = new CommercialUseReviews(document.Approvals);
         return project;
     }
 

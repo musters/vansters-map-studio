@@ -3,6 +3,7 @@ using System;
 namespace VanstersMapStudio.Core.Geography;
 
 // Geographic axes are longitude, latitude in degrees. Projected axes are in metres.
+[method: System.Text.Json.Serialization.JsonConstructor]
 public readonly record struct Wgs84Point(double Longitude, double Latitude);
 public readonly record struct MapPoint(double Easting, double Northing);
 

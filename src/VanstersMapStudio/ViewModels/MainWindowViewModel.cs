@@ -36,9 +36,59 @@ public sealed class MainWindowViewModel(
     public string? ProjectPath => _saved?.Path;
     public string SaveStatus { get => _saveStatus; private set => SetProperty(ref _saveStatus, value); }
 
+    private bool _isOpening;
+    public bool IsOpening { get => _isOpening; private set => SetProperty(ref _isOpening, value); }
+    public bool IsBusy => IsOpening || IsSaving;
+    public string? OpenError { get; private set; }
+
+    public async Task<bool> OpenProjectAsync(string path, Func<bool> confirmDiscard, CancellationToken token = default)
+    {
+        if (IsBusy || !CanOpenProjects)
+            return false;
+        OpenError = null;
+        IsOpening = true;
+        try
+        {
+            var candidate = await storage.OpenAsync(path, new ResourceLimits(settings.Current), token);
+            token.ThrowIfCancellationRequested();
+            if (HasUnsavedProject && !confirmDiscard())
+                return false;
+            token.ThrowIfCancellationRequested();
+
+            _saved = candidate.File;
+            _saveFailed = false;
+            Project = candidate.Project;
+            ActivityName = NewProjectViewModel.ActivityNames[candidate.Project.Activity];
+            SaveStatus = candidate.WasMigrated
+                ? $"Opened {candidate.File.Path} in memory. Save to upgrade this version 1 file to version 2."
+                : $"Opened {candidate.File.Path}";
+            return true;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            return false;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or
+            InvalidDataException or ArgumentException or JsonException or NotSupportedException)
+        {
+            OpenError = error switch
+            {
+                FutureProjectVersionException future => future.Message,
+                FileNotFoundException or DirectoryNotFoundException => "Project not found. Check its location and try again.",
+                UnauthorizedAccessException => "Access denied. Check read permissions for the project file.",
+                InvalidDataException invalid => invalid.Message + " Check the project file and resource limits in Settings.",
+                JsonException or ArgumentException or NotSupportedException =>
+                    "Invalid project data. Choose a complete .vmsproj file or recover an interrupted save from the File menu.",
+                _ => "Cannot read this project. Check file locks, folder access and managed asset paths."
+            };
+            return false;
+        }
+        finally { IsOpening = false; }
+    }
+
     public async Task<bool> SaveProjectAsync(string destination, CancellationToken token = default)
     {
-        if (Project == null || IsSaving)
+        if (Project == null || IsBusy)
             return false;
 
         IsSaving = true;
@@ -78,8 +128,8 @@ public sealed class MainWindowViewModel(
 
     public async Task<string> RecoverProjectAsync(string pendingPath, CancellationToken token = default)
     {
-        if (IsSaving)
-            return "Wait for the current save to finish.";
+        if (IsBusy)
+            return "Wait for the current project operation to finish.";
         IsSaving = true;
         try
         {
@@ -102,7 +152,7 @@ public sealed class MainWindowViewModel(
 
     public bool CreateProject(NewProjectViewModel draft, Func<bool> confirmDiscard)
     {
-        if (IsSaving)
+        if (IsBusy)
             return false;
         var next = draft.Build();
         if (next == null || (HasUnsavedProject && !confirmDiscard()))

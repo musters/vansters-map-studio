@@ -59,6 +59,18 @@ internal static class ProjectSchema
         if (version > ProjectDocument.CurrentVersion)
             throw new FutureProjectVersionException(version);
 
+        // Count samples before allocating the typed arrays for route geometry.
+        if (!root.TryGetProperty("RouteSegments", out var segments) || segments.ValueKind != JsonValueKind.Array)
+            throw new InvalidDataException("Missing or invalid route segment list.");
+        long samples = 0;
+        foreach (var segment in segments.EnumerateArray())
+        {
+            token.ThrowIfCancellationRequested();
+            if (segment.ValueKind != JsonValueKind.Array)
+                throw new InvalidDataException("Each route segment must be an array of coordinates.");
+            samples = limits.AddSamples(samples, segment.GetArrayLength());
+        }
+
         var document = root.Deserialize<ProjectDocument>(Options)!;
         return version switch
         {

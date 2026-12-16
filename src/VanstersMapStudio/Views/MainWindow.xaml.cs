@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Windows;
 using System.Windows.Input;
 using Microsoft.Win32;
@@ -33,9 +34,45 @@ public partial class MainWindow : Window
             MessageBox.Show(this, warning, "Settings", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
+    private CancellationTokenSource? _opening;
+
+    private void CanOpenProject(object sender, CanExecuteRoutedEventArgs e) =>
+        e.CanExecute = _settingsLoaded && _model.CanOpenProjects && !_model.IsBusy;
+
+    private void CancelOpen(object sender, RoutedEventArgs e) => _opening?.Cancel();
+
+    private async void OpenProject(object sender, ExecutedRoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Open adventure project",
+            Filter = "Vansters Map Studio project (*.vmsproj)|*.vmsproj"
+        };
+        if (dialog.ShowDialog(this) != true)
+            return;
+
+        using var cancellation = new CancellationTokenSource();
+        _opening = cancellation;
+        try
+        {
+            var open = _model.OpenProjectAsync(dialog.FileName, () =>
+                MessageBox.Show(this, "Discard the current unsaved project and open this one?", "Open project",
+                    MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes,
+                cancellation.Token);
+            CommandManager.InvalidateRequerySuggested();
+            if (!await open && _model.OpenError is string message)
+                MessageBox.Show(this, message, "Open project", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            _opening = null;
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
+
     private async void RecoverProject(object sender, RoutedEventArgs e)
     {
-        if (_model.IsSaving)
+        if (_model.IsBusy)
             return;
         var dialog = new OpenFileDialog
         {
@@ -50,12 +87,12 @@ public partial class MainWindow : Window
 
     private void NewProject(object sender, RoutedEventArgs e)
     {
-        if (!_model.IsSaving)
+        if (!_model.IsBusy)
             new NewProjectWindow(_model) { Owner = this }.ShowDialog();
     }
 
     private void CanSaveProject(object sender, CanExecuteRoutedEventArgs e) =>
-        e.CanExecute = _settingsLoaded && _model.Project != null && !_model.IsSaving;
+        e.CanExecute = _settingsLoaded && _model.Project != null && !_model.IsBusy;
 
     private async void SaveProject(object sender, ExecutedRoutedEventArgs e)
     {
@@ -82,7 +119,7 @@ public partial class MainWindow : Window
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
         base.OnClosing(e);
-        if (_model.IsSaving)
+        if (_model.IsBusy)
             e.Cancel = true;
         if (!e.Cancel && IsLoaded && _model.HasUnsavedProject)
             e.Cancel = MessageBox.Show(this, "Discard the unsaved project and exit?", "Close project",

@@ -15,7 +15,7 @@ public sealed class AdventureProject
     public string Region { get; }
     public DateOnly? Date { get; }
     public ProjectGrid? Grid { get; }
-    public ImmutableArray<ImmutableArray<Wgs84Point>> RouteSegments { get; } = [];
+    public ImmutableArray<ImmutableArray<Wgs84Point>> RouteSegments { get; init; } = [];
     public MapSourceRegistry Sources { get; } = new();
     private ImmutableDictionary<Guid, ProjectAsset> _assets = ImmutableDictionary<Guid, ProjectAsset>.Empty;
     public ImmutableDictionary<Guid, ProjectAsset> Assets => _assets;
@@ -33,8 +33,8 @@ public sealed class AdventureProject
             throw new ArgumentException("This asset is already registered.", nameof(asset));
     }
 
-    public CommercialUseReviews CommercialUse { get; } = new();
-    public ProjectTheme Theme { get; } = ProjectTheme.CreateDefault();
+    public CommercialUseReviews CommercialUse { get; init; } = new();
+    public ProjectTheme Theme { get; init; } = ProjectTheme.CreateDefault();
 
     public AdventureProject(string name, AdventureActivity activity, string title, string region, DateOnly? date = null,
         ProjectGrid? grid = null, Guid? projectId = null)

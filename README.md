@@ -2,7 +2,7 @@
 
 Vansters Map Studio is a Windows desktop app for turning recorded GPS tracks into animated route introductions and landmark minimaps for DaVinci Resolve.
 
-**Current status:** The development build supports creating and saving adventure projects and local application settings. Reopening projects, GPX import, map editing, preview and export controls are planned. You can build and run the shell without GPS data, map assets, FFmpeg or Resolve.
+**Current status:** The development build supports creating, saving and reopening adventure projects, along with local application settings. GPX import, map editing, preview and export controls are planned. You can build and run the shell without GPS data, map assets, FFmpeg or Resolve.
 
 ## Build and run
 
@@ -45,13 +45,21 @@ Select **Create project** to open the summary with zero route segments and a fre
 
 Choose **File → Save** or press **Ctrl+S**. For the first save, select a dedicated project folder and enter an unused filename ending in `.vmsproj`. Subsequent saves use that file. The summary displays the result. If a save fails, the project stays open and the app asks before discarding it. Saving application settings is separate.
 
-**This build can write project files but cannot reopen them yet.** Keep the entire project folder together when moving it, including the `Assets` directory when present.
+Keep the entire project folder together when moving it, including the `Assets` directory when present.
 
 The version 2 JSON document stores a persistent project ID, adventure details, the optional UTM grid, route segments, theme defaults and overrides, sources, asset records and commercial-use approvals. Asset paths are relative to the document folder. The writer checks managed files against their recorded sizes and SHA-256 hashes. It checks the project size limit and rejects a repeat save if the destination contents differ from the last successful save. Concurrent writer coordination is planned separately.
 
+## Open a project
+
+Choose **Open project** on the welcome screen, select **File → Open project**, or press **Ctrl+O**. Select a `.vmsproj` file. Choose **Cancel** during loading to keep your current project. If the current project has unsaved work, the app asks before replacing it once the selected file passes validation.
+
+Opening checks the format, project size, route sample count, coordinates, saved grid and managed asset references. If a check fails, the app displays guidance and keeps your existing project and save destination. After a successful open, **Ctrl+S** saves to the file you opened, including after moving the project folder.
+
+Opening restores asset records. The app checks file contents when saving or reading a managed asset. Checking all asset files on open is planned under REQ-119.
+
 ### Project format compatibility
 
-Version 1 projects predate project IDs. The [schema reader](src/VanstersMapStudio.Infrastructure/ProjectSchema.cs) assigns an ID in memory when migrating a version 1 document. The ID becomes persistent when a version 2 copy is written. Opening a project from disk in the editor is still planned.
+Version 1 projects predate project IDs. The [schema reader](src/VanstersMapStudio.Infrastructure/ProjectSchema.cs) assigns an ID in memory when migrating a version 1 document. Opening leaves the original file unchanged. The next explicit save writes version 2 with the assigned ID.
 
 Recovery upgrades a version 1 pending save into a separate version 2 file. A version 2 pending save keeps its ID and exact bytes in the recovered copy. Neither operation changes the pending file. If a file requires a newer version of Vansters Map Studio, use a compatible build to work with it. Changing the version number by hand can lose data.
 
@@ -59,7 +67,7 @@ Recovery upgrades a version 1 pending save into a separate version 2 file. A ver
 
 Save writes a uniquely named `.pending` file beside the destination. It flushes the file to disk, validates the JSON and compares the staged bytes with the submitted data. Verified asset files stay open until the final rename. If a save fails, the app keeps the edits in memory and prompts before discarding them.
 
-If the app stops during a manual save, choose **File → Recover interrupted save** and select the matching `<project>.vmsproj.<id>.pending` file in the project folder. The app checks the selected document and its managed assets. If they pass, it creates a separate `Recovered-<id>.vmsproj` in that folder. It leaves the pending file, original project and active session unchanged. A partial document or missing or changed asset prevents recovery. The app cannot yet open the recovered copy.
+If the app stops during a manual save, choose **File → Recover interrupted save** and select the matching `<project>.vmsproj.<id>.pending` file in the project folder. The app checks the selected document and its managed assets. If they pass, it creates a separate `Recovered-<id>.vmsproj` in that folder. It leaves the pending file, original project and active session unchanged. A partial document or missing or changed asset prevents recovery. Use **File → Open project** to inspect the recovered copy.
 
 Recovery only covers files left by an explicit save. There is no background autosave in this build.
 
@@ -115,7 +123,7 @@ The [review component](src/VanstersMapStudio.Core/CommercialUseReviews.cs) check
 
 The review dialog offers explicit confirmation, **Hide for this export** and **Cancel**. Missing sources, invalid hashes and the explicit value `Unknown` in the licence or permitted use field block confirmation. The user interprets the terms. Hiding excludes that layer only from the returned export selection. Cancelling discards pending approvals.
 
-The dialog is ready for the planned export workflow. Approval records are included in saved projects. Reopening and end-to-end export enforcement are still pending.
+The dialog is ready for the planned export workflow. Approval records survive saving and reopening. End-to-end export enforcement is still pending.
 
 ## Project themes
 
@@ -135,7 +143,7 @@ Stars and the activity marker have separate color overrides. Provisional sizes a
 
 The [theme model](src/VanstersMapStudio.Core/MapTheme.cs) stores a named version 1 theme with straight sRGB colors, title and label fonts, route and progress widths, an activity icon, and activity and landmark star sizes. Sizes use physical output pixels. A project stores its base theme and overrides separately. An omitted or null override inherits the base value. A transparent color is an explicit override.
 
-The [project theme](src/VanstersMapStudio.Core/ProjectTheme.cs) provides a shared immutable snapshot for the intro and minimaps. Tests cover JSON round trips and change notifications. The composition editors and project reopening are still planned.
+The [project theme](src/VanstersMapStudio.Core/ProjectTheme.cs) provides a shared immutable snapshot for the intro and minimaps. Tests cover JSON round trips and change notifications. Reopening restores both the theme and its overrides. The composition editors are still planned.
 
 ## Transparent PNG verification
 

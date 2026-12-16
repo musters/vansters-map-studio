@@ -8,9 +8,12 @@ public sealed class FutureProjectVersionException(int version) : System.IO.IOExc
 
 public sealed record SavedProjectFile(string Path, string Sha256);
 
+public sealed record OpenedProject(AdventureProject Project, SavedProjectFile File, bool WasMigrated);
+
 public interface IProjectStorage
 {
     bool CanOpenProjects { get; }
+    Task<OpenedProject> OpenAsync(string path, ResourceLimits limits, CancellationToken token = default);
     Task<SavedProjectFile> RecoverAsync(string pendingPath, ResourceLimits limits, CancellationToken token = default);
     Task<SavedProjectFile> SaveAsync(AdventureProject project, string destination, ResourceLimits limits,
         SavedProjectFile? previous = null, CancellationToken token = default);

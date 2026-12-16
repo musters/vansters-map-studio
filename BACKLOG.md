@@ -244,15 +244,17 @@ Verification: EncoderTests covered frame order, blocked pipes, cancellation, fai
 ### REQ-012 --- Open project
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-013, REQ-016, REQ-120, REQ-121
 
 **Requirement:** Open a project from disk and validate schema before loading.
 
 **Acceptance criteria:**
 
-- [ ] Invalid project produces actionable error without replacing current state.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Invalid project produces actionable error without replacing current state.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Open project](README.md#open-a-project) validates a candidate before replacing the active project. Release tests covered the WPF Open binding, moved folders, version 1 migration on explicit save, route and UTM constraints, configured limits, cancellation, declined replacement and malformed or unsupported files. Failed opens preserved the active project and save destination. All 214 tests passed. File content diagnostics on open follow under REQ-119.
 
 ### REQ-013 --- Save project
 
@@ -267,7 +269,7 @@ Verification: EncoderTests covered frame order, blocked pipes, cancellation, fai
 - [ ] Save/reopen preserves source identities, asset hashes, approvals, route occurrences, projection, layer settings, camera, timeline, theme, landmarks, minimap settings and export presets. References remain portable when the folder moves.
 - [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
-Verification so far (REQ-013) — [File → Save](README.md#save-a-project) initially wrote version 1 JSON (now version 2 under REQ-016). Tests inspected serialized fields under fr-CA, verified a moved asset against its saved digest, checked the compiled WPF Save binding and exercised cancellation, size limits, missing assets, external changes and repeat saves. The locked Release build passed with all 181 tests. Keep open through REQ-012 and the full round trip with later models.
+Verification so far (REQ-013) — [File → Save](README.md#save-a-project) initially wrote version 1 JSON (now version 2 under REQ-016). Tests inspected serialized fields under fr-CA, verified a moved asset against its saved digest, checked the compiled WPF Save binding and exercised cancellation, size limits, missing assets, external changes and repeat saves. The locked Release build passed with all 181 tests. REQ-012 verified a save, move, open and repeat save with current models. Keep open for the full round trip with later models.
 
 ### REQ-014 --- Save As
 
@@ -310,7 +312,7 @@ Verification so far (REQ-013) — [File → Save](README.md#save-a-project) init
 - [x] Migration fixtures load; future schema is not silently overwritten.
 - [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
-**Verification** — [Schema fixtures](tests/VanstersMapStudio.Tests/ProjectSchemaTests.cs) migrated a version 1 pending save to a separate version 2 copy with a persistent project ID. Tests covered unchanged version 2 bytes, invalid or duplicate versions, identity validation and future-version rejection during recovery and replacement. Locked Release build passed with all 201 tests. Editor opening follows under REQ-012.
+**Verification** — [Schema fixtures](tests/VanstersMapStudio.Tests/ProjectSchemaTests.cs) migrated a version 1 pending save to a separate version 2 copy with a persistent project ID. Tests covered unchanged version 2 bytes, invalid or duplicate versions, identity validation and future-version rejection during recovery and replacement. Locked Release build passed with all 201 tests. REQ-012 verified opening a version 1 file and upgrading it only on explicit save.
 
 ### REQ-017 --- Dirty state
 

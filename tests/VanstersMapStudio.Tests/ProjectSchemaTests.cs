@@ -80,6 +80,24 @@ public sealed class ProjectSchemaTests : IDisposable
     }
 
     [Fact]
+    public async Task OpenMigratesInMemoryAndSavePersistsTheSameAssignedIdentity()
+    {
+        Directory.CreateDirectory(Path.Combine(_temp.FullName, "Assets", "Tracks"));
+        await File.WriteAllBytesAsync(Path.Combine(_temp.FullName, "Assets", "Tracks", "sample.gpx"), "abc"u8.ToArray());
+        await File.WriteAllTextAsync(Destination, Legacy);
+        var shell = CompositionRoot.CreateDefault().CreateMainWindowViewModel();
+        Assert.True(await shell.OpenProjectAsync(Destination, () => false), shell.OpenError);
+        var id = shell.Project!.ProjectId;
+        Assert.Contains("upgrade", shell.SaveStatus);
+        Assert.Equal(Legacy, await File.ReadAllTextAsync(Destination));
+        Assert.True(await shell.SaveProjectAsync(Destination), shell.SaveStatus);
+        var reopened = await _storage.OpenAsync(Destination, _limits);
+        Assert.False(reopened.WasMigrated);
+        Assert.Equal(id, reopened.Project.ProjectId);
+        Assert.Equal(3.75f, reopened.Project.Theme.Current.RouteWidthPixels);
+    }
+
+    [Fact]
     public async Task CurrentRecoveryPreservesIdentityAndExactOriginalFormatting()
     {
         var project = new AdventureProject("Trip", AdventureActivity.Hiking, "Loop", "North");
