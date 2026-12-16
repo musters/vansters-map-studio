@@ -598,6 +598,8 @@ Verification: EncoderTests covered frame order, blocked pipes, cancellation, fai
 - [ ] Each visible layer resolves to a provenance record.
 - [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
+Verification so far (REQ-038) — The [project registry](README.md#map-sources) resolves visible layer references in order and identifies missing links. Tests cover shared records, local recordings and artwork, offline third-party data, JSON round trips, invalid metadata, duplicate IDs and separate projects. The Release build passed with all 141 tests. Keep open until actual imported and composited layers supply their source references.
+
 ### REQ-039 --- Licence approval
 
 **Priority:** P0\

@@ -73,6 +73,12 @@ The first save creates `%LOCALAPPDATA%\VanstersMapStudio\settings.json`. The app
 
 Invalid settings trigger a warning and safe defaults. Saving then preserves the malformed file in a separate `.bak` file. For an unsupported version or unreadable file, saving is disabled. Check the file and permissions, then restart. Settings and backups can contain private executable paths.
 
+## Map sources
+
+Each adventure project has its own [source registry](src/VanstersMapStudio.Core/MapSourceRegistry.cs). A source records the provider, dataset version, licence, attribution, acquisition date, permitted use and an optional public web address. The registry stores the address without visiting it. User recordings and original artwork are local sources. Third-party data keeps its third-party status even when supplied offline.
+
+Layers can share a source ID. The registry checks visible layer references in composition order and identifies a missing link by layer name. The registry currently runs in Core. Layer import, editing and commercial-use approval are planned separately.
+
 ## Project themes
 
 `ProjectTheme.CreateDefault()` creates an independent **Vansters (provisional)** theme. These editable starting colors are pending brand review.
