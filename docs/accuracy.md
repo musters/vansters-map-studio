@@ -76,6 +76,14 @@ The middle point is the independent WGS84 control above. At 2× zoom around the 
 - **Alpha.** Use a 960 × 720 transparent panel with five equal vertical strips of straight red at alpha 0, 1, 128, 254 and 255. Check decoded [PNG](https://www.w3.org/TR/png-3/) alpha exactly. Using [source-over](https://www.w3.org/TR/compositing-1/#porterduffcompositingoperators_srcover) in the same 8-bit sample space, red at alpha 128 gives (128, 0, 0) over black and (255, 127, 127) over white. Check both backgrounds. Ignore hidden straight RGB at zero alpha.
 - **SDR.** Use eight equal vertical bars at 1920 × 1080 and 3840 × 2160. In sRGB order use black, gray 128, white, red, green, blue, route red (230, 70, 64) and route gray (133, 133, 133). Primaries use 255 in one channel and zero elsewhere. Encode an opaque 15-second, 30 fps H.264 yuv420p reference with [BT.709](https://www.itu.int/rec/R-REC-BT.709-6-201506-I/en) SDR conversion and tags. Verify metadata separately. Decode back to full-range sRGB and check every channel in the central 16 × 16 pixels of each bar on frames 0, 225 and 449. Examine edge quality separately because chroma subsampling mixes adjacent colors.
 
+### PNG alpha conversion
+
+The renderer produces premultiplied BGRA8. For each still or sequence frame, call `PngPixels.ConvertToStraightBgra` once on a private export buffer. Discard the buffer on cancellation or failure because conversion happens in place. Keep shared preview pixels premultiplied.
+
+Alpha stays unchanged. Fully transparent pixels become transparent black and opaque pixels retain all color bytes. For intermediate alpha, divide each premultiplied channel times 255 by alpha and round to nearest with ties upward. Reject channels greater than alpha. This preserves the stored coverage even when very low alpha has already discarded some original color precision. Pass the result to Windows Imaging Component as straight BGRA8 for RGBA PNG encoding.
+
+Run `dotnet test --filter FullyQualifiedName~PngAlphaTests` to check every valid nonzero alpha and channel pair against decimal rounding. The Windows PNG round trips check the five strips above and a 256 × 128 antialiased route. The route references are separate Direct2D renders on solid black and white. All decoded pixels met the exact alpha and one-level composite limits.
+
 ## Reproduction and evidence
 
 The comparison fixtures were checked on Windows 11 Home x64 build 26300, SDK 10.0.402 and .NET runtime 10.0.13. From the repository root run `dotnet test --filter FullyQualifiedName~AccuracyTests`. These tests inject known deviations and verify the reference arithmetic. They do not measure production rendering or geographic accuracy.

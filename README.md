@@ -65,6 +65,10 @@ The first save creates `%LOCALAPPDATA%\VanstersMapStudio\settings.json`. The app
 
 Invalid settings trigger a warning and safe defaults. Saving then preserves the malformed file in a separate `.bak` file. For an unsupported version or unreadable file, saving is disabled. Check the file and permissions, then restart. Settings and backups can contain private executable paths.
 
+## Transparent PNG verification
+
+The Export library converts rendered frames to [straight alpha](docs/accuracy.md#png-alpha-conversion). Tests encode and reopen RGBA PNGs using Windows imaging APIs and check route edges over black and white. Still and sequence export controls are planned.
+
 ## Encoder verification
 
 The Export library streams opaque BGRA frames to a local FFmpeg process for CPU H.264 encoding. The application UI does not run exports yet. Tests use a stand-in process for failure and cancellation checks. To include the real MP4 round trip, set the path to a trusted FFmpeg build with libx264 in the test shell.

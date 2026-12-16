@@ -1313,15 +1313,17 @@ Verification so far (REQ-088) — Settings checks both versions and libx264 avai
 ### REQ-093 --- Alpha handling
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-005
 
 **Requirement:** Use premultiplied pixels internally and convert explicitly to straight alpha for RGBA PNG stills and sequences. Define zero-alpha behavior and handle rounding at low alpha. Apply the same boundary checks if alpha video is introduced.
 
 **Acceptance criteria:**
 
-- [ ] Decode fixtures with fully transparent, partially transparent and opaque pixels. Composite over black and white and compare against references within REQ-125 tolerances. No visible light or dark fringes.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Decode fixtures with fully transparent, partially transparent and opaque pixels. Composite over black and white and compare against references within REQ-125 tolerances. No visible light or dark fringes.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [PNG alpha tests](docs/accuracy.md#png-alpha-conversion) covered all valid channel values, zero-alpha cleanup and Windows PNG round trips. The five-strip fixture and antialiased route preserved alpha exactly and met the one-level RGB tolerance over black and white. All 117 Release tests passed.
 
 ### REQ-094 --- Color management
 
