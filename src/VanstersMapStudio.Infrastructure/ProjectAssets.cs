@@ -4,6 +4,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Microsoft.Win32.SafeHandles;
+using VanstersMapStudio.Core;
 
 namespace VanstersMapStudio.Infrastructure;
 
@@ -14,7 +15,6 @@ public sealed class ProjectAssets : IDisposable
 {
     private const int StreamBufferBytes = 4096;
     private readonly SafeFileHandle _root;
-    private static readonly char[] InvalidChars = Path.GetInvalidFileNameChars();
 
     public ProjectAssets(string projectRoot)
     {
@@ -26,22 +26,15 @@ public sealed class ProjectAssets : IDisposable
 
     public FileStream OpenRead(string reference) => Open(reference, create: false);
     public FileStream CreateNew(string reference) => Open(reference, create: true);
+    internal FileStream CreatePending(string reference) => Open(reference, create: true, pending: true);
+
+    internal static void Commit(FileStream pending) => Native.SetPending(pending.SafeFileHandle, false);
+
     public void Dispose() => _root.Dispose();
 
-    private FileStream Open(string reference, bool create)
+    private FileStream Open(string reference, bool create, bool pending = false)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(reference);
-        string path = reference.Replace('/', '\\');
-        if (path.Length > ushort.MaxValue / sizeof(char) ||
-            !path.StartsWith(@"Assets\", StringComparison.OrdinalIgnoreCase))
-            throw InvalidReference();
-
-        foreach (string part in path.Split('\\'))
-        {
-            if (part.Length == 0 || part.EndsWith('.') || part.EndsWith(' ') ||
-                part.IndexOfAny(InvalidChars) >= 0 || IsDevice(part))
-                throw InvalidReference();
-        }
+        string path = ManagedAssetPath.Validate(reference);
 
         // Every open starts from the same pinned root. Never reopen a checked
         // path by name, even after creating a missing parent directory.
@@ -53,9 +46,11 @@ public sealed class ProjectAssets : IDisposable
             }
         }
 
-        var handle = Native.OpenRelative(_root, path, directory: false, create);
+        var handle = Native.OpenRelative(_root, path, directory: false, create, pending);
         try
         {
+            if (pending)
+                Native.SetPending(handle, true);
             return new FileStream(handle, create ? FileAccess.Write : FileAccess.Read, bufferSize: StreamBufferBytes, isAsync: true);
         }
         catch
@@ -65,20 +60,12 @@ public sealed class ProjectAssets : IDisposable
         }
     }
 
-    private static bool IsDevice(string component)
-    {
-        var stem = component.Split('.', 2)[0].TrimEnd(' ').ToUpperInvariant();
-        return stem is "CON" or "PRN" or "AUX" or "NUL" or "CONIN$" or "CONOUT$" ||
-            (stem.Length == 4 && stem[..3] is "COM" or "LPT" && "0123456789¹²³".Contains(stem[3]));
-    }
-
-    private static IOException InvalidReference() =>
-        new("Use a project-relative file under Assets without traversal, device names or links.");
-
     private static unsafe class Native
     {
         private const uint BackupSemantics = 0x02000000, OpenReparsePoint = 0x00200000;
         private const uint Traverse = 0x20, ReadAttributes = 0x80;
+        private const uint DeleteAccess = 0x00010000;
+        private const int FileDispositionInfo = 4;
         private const uint GenericRead = 0x80000000, GenericWrite = 0x40000000;
         private const uint CaseInsensitive = 0x40, DontReparse = 0x1000;
         private const uint FileOpen = 1, FileCreate = 2, FileOpenIf = 3;
@@ -131,6 +118,20 @@ public sealed class ProjectAssets : IDisposable
         [DllImport("ntdll.dll", ExactSpelling = true)]
         private static extern uint RtlNtStatusToDosError(int status);
 
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [DllImport("kernel32.dll", SetLastError = true, ExactSpelling = true)]
+        private static extern bool SetFileInformationByHandle(SafeFileHandle file, int informationClass,
+            ref int deleteFile, uint size);
+
+        // Keep incomplete copies delete-pending on this exact handle. No cleanup
+        // by path, which could be redirected after an interrupted import.
+        internal static void SetPending(SafeFileHandle file, bool pending)
+        {
+            int delete = pending ? 1 : 0;
+            if (!SetFileInformationByHandle(file, FileDispositionInfo, ref delete, sizeof(int)))
+                throw Failure(Marshal.GetLastPInvokeError());
+        }
+
         internal static SafeFileHandle OpenDirectory(string path)
         {
             var handle = CreateFileW(path, Traverse | ReadAttributes, FileShare.ReadWrite, 0,
@@ -145,7 +146,7 @@ public sealed class ProjectAssets : IDisposable
         }
 
         internal static SafeFileHandle OpenRelative(SafeFileHandle root, ReadOnlySpan<char> path,
-            bool directory, bool create)
+            bool directory, bool create, bool pending = false)
         {
             bool retained = false;
             try
@@ -160,8 +161,9 @@ public sealed class ProjectAssets : IDisposable
                         Length = (uint)sizeof(ObjectAttributes), Root = root.DangerousGetHandle(),
                         Name = &name, Attributes = CaseInsensitive | DontReparse
                     };
-                    int status = NtCreateFile(out var handle,
-                        directory ? Traverse | ReadAttributes : create ? GenericWrite | ReadAttributes : GenericRead,
+                    uint access = directory ? Traverse | ReadAttributes : create ? GenericWrite | ReadAttributes : GenericRead;
+                    if (pending) access |= DeleteAccess;
+                    int status = NtCreateFile(out var handle, access,
                         ref attributes, out _, 0, 0, directory ? FileShare.ReadWrite : FileShare.Read,
                         directory ? FileOpenIf : create ? FileCreate : FileOpen,
                         directory ? DirectoryFile : NonDirectoryFile, 0, 0);
@@ -188,7 +190,7 @@ public sealed class ProjectAssets : IDisposable
                 if ((info.Attributes & FileAttributes.ReparsePoint) != 0 ||
                     info.Attributes.HasFlag(FileAttributes.Directory) != directory ||
                     (!directory && info.Links != 1))
-                    throw InvalidReference();
+                    throw new IOException("Managed assets require ordinary files and folders without links.");
                 return handle;
             }
             catch

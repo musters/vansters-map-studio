@@ -15,6 +15,22 @@ public sealed class AdventureProject
     public DateOnly? Date { get; }
     public ImmutableArray<ImmutableArray<Wgs84Point>> RouteSegments { get; } = [];
     public MapSourceRegistry Sources { get; } = new();
+    private ImmutableDictionary<Guid, ProjectAsset> _assets = ImmutableDictionary<Guid, ProjectAsset>.Empty;
+    public ImmutableDictionary<Guid, ProjectAsset> Assets => _assets;
+
+    public void RegisterAsset(ProjectAsset asset)
+    {
+        ArgumentNullException.ThrowIfNull(asset);
+        if (asset.Id == Guid.Empty || !Enum.IsDefined(asset.Kind) || asset.ByteCount <= 0 ||
+            string.IsNullOrWhiteSpace(asset.RelativePath) || !ContentHash.IsValid(asset.Sha256))
+            throw new ArgumentException("Invalid managed asset metadata.", nameof(asset));
+        ManagedAssetPath.Validate(asset.RelativePath);
+        if (Sources.Find(asset.SourceId) == null)
+            throw new ArgumentException("Register the asset source first.", nameof(asset));
+        if (!ImmutableInterlocked.TryAdd(ref _assets, asset.Id, asset))
+            throw new ArgumentException("This asset is already registered.", nameof(asset));
+    }
+
     public CommercialUseReviews CommercialUse { get; } = new();
     public ProjectTheme Theme { get; } = ProjectTheme.CreateDefault();
 

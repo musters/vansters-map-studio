@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.Security.Cryptography;
 using System.Text.Json.Serialization;
 
 namespace VanstersMapStudio.Core;
@@ -24,11 +23,11 @@ public sealed record LicenceReview(ExportLayer Item, MapSource? Source)
         string.Equals(source.PermittedUse.Trim(), "Unknown", StringComparison.OrdinalIgnoreCase);
 
     public bool CanConfirm => Source is { IsLocal: false } && !MissingTerms(Source) &&
-        CommercialUseReviews.ValidDigest(Item.ContentSha256);
+        ContentHash.IsValid(Item.ContentSha256);
 
     public string Message => Source == null ? "Link a registered source before approving this layer."
         : MissingTerms(Source) ? "Record the licence and permitted use before approving this layer."
-        : !CommercialUseReviews.ValidDigest(Item.ContentSha256) ? "Verify the source file before approving this layer."
+        : !ContentHash.IsValid(Item.ContentSha256) ? "Verify the source file before approving this layer."
         : "Review the terms for this version of the source. If permission is uncertain, hide the layer or cancel.";
 }
 
@@ -46,7 +45,7 @@ public sealed class CommercialUseReviews
             throw new ArgumentException("Missing commercial use reviews.", nameof(approvals));
         foreach (var approval in approvals)
         {
-            if (approval?.ReviewedSource is not { IsLocal: false } source || !ValidDigest(approval.ContentSha256))
+            if (approval?.ReviewedSource is not { IsLocal: false } source || !ContentHash.IsValid(approval.ContentSha256))
                 throw new ArgumentException("Invalid commercial use review.", nameof(approvals));
             source.Validate();
             if (LicenceReview.MissingTerms(source))
@@ -54,10 +53,6 @@ public sealed class CommercialUseReviews
             _approvals.Add(approval with { ContentSha256 = approval.ContentSha256.ToUpperInvariant() });
         }
     }
-
-    internal static bool ValidDigest(string? digest) =>
-        digest is { Length: SHA256.HashSizeInBytes * 2 } && digest.AsSpan().IndexOfAnyExcept(
-            "0123456789abcdefABCDEF".AsSpan()) < 0;
 
     // Only the returned layers may enter the export. Hiding is scoped to this
     // attempt. Cancellation discards pending reviews and returns no layer set.

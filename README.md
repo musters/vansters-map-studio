@@ -77,7 +77,11 @@ Invalid settings trigger a warning and safe defaults. Saving then preserves the 
 
 The [project asset store](src/VanstersMapStudio.Infrastructure/ProjectAssets.cs) accepts project-relative references such as `Assets/Maps/lake.png`. It can read an existing file or create a new file and its parent folders. It never replaces an existing file. Closing the store and reopening it at a moved project folder preserves the same relative references.
 
-Use ordinary folders and files for managed assets. The store rejects traversal, absolute paths, device names, alternate streams, reparse points (including internal junctions and symbolic links) and files with multiple hard links. Select a project folder that is itself an ordinary directory. Explicitly chosen import files and export destinations are separate from these managed references. The import workflow is still planned.
+Use ordinary folders and files for managed assets. The store rejects traversal, absolute paths, device names, alternate streams, reparse points (including internal junctions and symbolic links) and files with multiple hard links. Select a project folder that is itself an ordinary directory. Explicitly chosen import files and export destinations are separate from these managed references. The import controls and format parsers are still planned.
+
+The [managed asset store](src/VanstersMapStudio.Infrastructure/ManagedAssetStore.cs) streams GPX bytes into `Assets/Tracks` and approved map bytes into `Assets/Maps`. Generated names keep private source paths out of the asset records. Each record includes a stable ID, source registry ID, asset kind, relative path, byte count and SHA-256 digest. Copies use the GPX or raster file limit from Settings. Incomplete copies are marked for deletion until the write succeeds.
+
+The importer must supply the expected digest of an approved map. A mismatch cancels the copy. Importing a file grants no commercial video approval. Verified reads check the stored length and digest and return the same open stream positioned at the beginning.
 
 ## Map sources
 
@@ -91,7 +95,7 @@ The [review component](src/VanstersMapStudio.Core/CommercialUseReviews.cs) check
 
 The review dialog offers explicit confirmation, **Hide for this export** and **Cancel**. Missing sources, invalid hashes and the explicit value `Unknown` in the licence or permitted use field block confirmation. The user interprets the terms. Hiding excludes that layer only from the returned export selection. Cancelling discards pending approvals.
 
-The dialog is ready for the planned export workflow. Project file persistence, asset hashing and end-to-end export enforcement are still pending.
+The dialog is ready for the planned export workflow. Project file persistence and end-to-end export enforcement are still pending.
 
 ## Project themes
 

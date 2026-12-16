@@ -79,7 +79,7 @@ public sealed class MapSourceRegistry
             throw new ArgumentException("This source ID is already registered.", nameof(source));
     }
 
-    internal MapSource? Find(Guid sourceId) => _sources.GetValueOrDefault(sourceId);
+    public MapSource? Find(Guid sourceId) => _sources.GetValueOrDefault(sourceId);
 
     public ImmutableArray<ResolvedLayerSource> ResolveVisible(IEnumerable<LayerSource> layers)
     {

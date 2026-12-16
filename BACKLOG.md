@@ -283,15 +283,17 @@ Verification: EncoderTests covered frame order, blocked pipes, cancellation, fai
 ### REQ-015 --- Project asset storage
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-011, REQ-038, REQ-120, REQ-121
 
 **Requirement:** Copy imported GPX and approved map assets into project-managed storage; record hashes and provenance.
 
 **Acceptance criteria:**
 
-- [ ] Moving entire project folder preserves referenced assets.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Moving entire project folder preserves referenced assets.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Managed asset tests](tests/VanstersMapStudio.Tests/ManagedAssetStoreTests.cs) copied GPX and synthetic map bytes, moved the project directory, restored asset records from JSON and verified both copies against their hashes. Tests also covered source links, size limits, invalid records, changed content, cancellation and interrupted writes. All 176 Release tests passed. Format parsing and full project file persistence follow separately.
 
 ### REQ-016 --- Schema migration
 
