@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using VanstersMapStudio.Infrastructure;
 using VanstersMapStudio.Core;
+using VanstersMapStudio.Core.Rendering;
+using VanstersMapStudio.Rendering;
 using VanstersMapStudio.ViewModels;
 
 namespace VanstersMapStudio;
@@ -14,11 +16,13 @@ public sealed class CompositionRoot
     private readonly IExportService _export;
 
     private readonly ISettingsStore _settings;
+    public IFrameRenderer FrameRenderer { get; }
     public IDiagnosticLog Diagnostics { get; }
 
     public CompositionRoot(IProjectStorage storage, IPreviewService preview, IExportService export, IDiagnosticLog diagnostics,
-        ISettingsStore settings)
+        ISettingsStore settings, IFrameRenderer frameRenderer)
     {
+        FrameRenderer = frameRenderer ?? throw new ArgumentNullException(nameof(frameRenderer));
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         Diagnostics = diagnostics ?? throw new ArgumentNullException(nameof(diagnostics));
         _storage = storage ?? throw new ArgumentNullException(nameof(storage));
@@ -35,7 +39,7 @@ public sealed class CompositionRoot
         var logs = Path.Combine(local,
             "VanstersMapStudio", "Logs");
         return new CompositionRoot(unavailable, unavailable, unavailable, new LocalDiagnosticLog(logs),
-            new LocalSettingsStore(Path.Combine(local, "VanstersMapStudio")));
+            new LocalSettingsStore(Path.Combine(local, "VanstersMapStudio")), new Direct2DFrameRenderer());
     }
 
     public MainWindowViewModel CreateMainWindowViewModel() => new(_storage, _preview, _export, _settings);

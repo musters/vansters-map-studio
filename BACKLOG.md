@@ -11,7 +11,7 @@ Build a local-first native desktop application for Vanny Vansters. Turn recorded
 - C# and .NET 10 LTS with WPF, first-party MVVM helpers and a manual composition root. Pin the SDK in global.json, initially 10.0.402. No CommunityToolkit.Mvvm, browser runtime, cloud dependency, telemetry or required AI.
 - Use VanstersMapStudio.slnx with production projects under src and VanstersMapStudio.Tests under tests. Introduce projects as needed. VanstersMapStudio is the WPF shell. Core owns domain models, contracts, geography and deterministic scene evaluation. Infrastructure, Rendering and Export depend on Core and communicate through contracts. The shell composes them. No WPF or renderer-specific types in Core.
 - Prefer .NET and Windows APIs. No NuGet packages in the WPF app or direct third-party NuGet references in production. Pin xUnit and related test packages only in VanstersMapStudio.Tests. No unlicensed code. Document need, alternatives, compatibility and licensing and obtain explicit consent before any new third-party dependency. SkiaSharp, NetTopologySuite and ProjNet are unapproved.
-- The approved first trial for REQ-005 uses Direct2D software rendering to WIC bitmaps and DirectWrite for text behind IFrameRenderer. These Windows APIs support offscreen rendering without adding a runtime package. Verify offscreen output, resource lifetime, fidelity and 4K cost before adopting it. WPF displays preview frames. GPU rendering and hardware encoding are independent optional optimizations.
+- The selected CPU backend under REQ-005 uses Direct2D software rendering to WIC bitmaps and DirectWrite for text behind IFrameRenderer. These Windows APIs support offscreen rendering without adding a runtime package. The [trial](docs/rendering-trial.md) records offscreen output, resource lifetime, fidelity and 4K cost. WPF will display preview frames. GPU rendering and hardware encoding are independent optional optimizations.
 - Use user-installed FFmpeg for video encoding and ffprobe for inspection. Do not download or redistribute either. Editing and PNG output must work without these tools.
 - Preview and export share one scene evaluator. WGS84 longitude then latitude, double precision, distances in metres, UTC timestamps, rational frame rates, zero-based integer frames and physical output pixels. Start with local WGS84 UTM. Persist zone and hemisphere.
 - Use a portable folder containing a versioned JSON .vmsproj document and managed Assets with relative references, hashes and provenance. Preserve originals. Keep application preferences and disposable caches separate.
@@ -137,15 +137,17 @@ The release demonstration includes save/reopen, gray-to-red animation, landmark 
 ### REQ-005 --- Rendering abstraction
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-003, REQ-008, REQ-125
 
 **Requirement:** Define IFrameRenderer for immutable scene, camera, output size and frame state. Test Direct2D software rendering into WIC bitmaps with DirectWrite text. Document results before selecting a backend.
 
 **Acceptance criteria:**
 
-- [ ] Render a synthetic route, raster and text to an offscreen bitmap without WPF. Check repeated rendering, resource disposal, 4K pixel dimensions and text fidelity against documented tolerances. The renderer can change without changing the project model.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Render a synthetic route, raster and text to an offscreen bitmap without WPF. Check repeated rendering, resource disposal, 4K pixel dimensions and text fidelity against documented tolerances. The renderer can change without changing the project model.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Native CPU rendering trial](docs/rendering-trial.md) records independent WPF-free runs at 960 × 720 and 3840 × 2160 with identical repeated pixels, text coverage, resource measurements and failure recovery. Release build passed with zero warnings and all 68 tests passed. Direct2D, WIC and DirectWrite selected as the CPU backend. Editor integration and full golden-frame regression remain separate.
 
 ### REQ-006 --- GIS abstraction
 

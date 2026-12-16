@@ -4,7 +4,7 @@
 
 The WPF shell targets Windows 11 x64 and uses the installed .NET 10 Windows Desktop shared framework. The development SDK is pinned in [global.json](global.json). The application is framework-dependent. It ships no NuGet packages, separately supplied native libraries, fonts or artwork. WPF uses the machine's system fonts.
 
-FFmpeg and ffprobe are planned user-installed programs for video only. Neither is included or invoked by the current build. Do not bundle or download them. Record the selected build, version and licence when video support is introduced. Direct2D, WIC and DirectWrite are planned Windows APIs. No third-party rendering or GIS libraries are approved.
+FFmpeg and ffprobe are planned user-installed programs for video only. Neither is included or invoked by the current build. Do not bundle or download them. Record the selected build, version and licence when video support is introduced. The CPU renderer calls Windows-provided Direct2D, WIC, DirectWrite and COM APIs. The [trial report](docs/rendering-trial.md) records system versions and the Segoe UI fingerprint. No system binaries or font files are bundled. No third-party rendering or GIS libraries are approved.
 
 ## Test packages
 
