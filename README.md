@@ -77,7 +77,15 @@ Invalid settings trigger a warning and safe defaults. Saving then preserves the 
 
 Each adventure project has its own [source registry](src/VanstersMapStudio.Core/MapSourceRegistry.cs). A source records the provider, dataset version, licence, attribution, acquisition date, permitted use and an optional public web address. The registry stores the address without visiting it. User recordings and original artwork are local sources. Third-party data keeps its third-party status even when supplied offline.
 
-Layers can share a source ID. The registry checks visible layer references in composition order and identifies a missing link by layer name. The registry currently runs in Core. Layer import, editing and commercial-use approval are planned separately.
+Layers can share a source ID. The registry checks visible layer references in composition order and identifies a missing link by layer name. The registry currently runs in Core. Layer import and editing are planned separately.
+
+### Commercial video review
+
+The [review component](src/VanstersMapStudio.Core/CommercialUseReviews.cs) checks visible third-party layers against the exact source record and SHA-256 digest supplied for the current content. A change to either requires a matching review. Local recordings and original artwork skip this third-party check.
+
+The review dialog offers explicit confirmation, **Hide for this export** and **Cancel**. Missing sources, invalid hashes and the explicit value `Unknown` in the licence or permitted use field block confirmation. The user interprets the terms. Hiding excludes that layer only from the returned export selection. Cancelling discards pending approvals.
+
+The dialog is ready for the planned export workflow. Project file persistence, asset hashing and end-to-end export enforcement are still pending.
 
 ## Project themes
 

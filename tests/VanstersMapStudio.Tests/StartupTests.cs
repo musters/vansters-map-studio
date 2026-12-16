@@ -44,6 +44,20 @@ public class StartupTests
                     }
                     finally { projectDialog.Close(); }
                     Assert.Null(model.Project);
+                    var source = CommercialUseTests.Sample();
+                    var layer = new Core.ExportLayer(new Core.LayerSource("Water", source.Id, true), CommercialUseTests.Digest);
+                    var review = new LicenceReviewWindow(new Core.LicenceReview(layer, source));
+                    try
+                    {
+                        review.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+                        Assert.Equal("Water", Assert.IsType<TextBlock>(review.FindName("LayerName")).Text);
+                        var approve = Assert.IsType<Button>(review.FindName("Approve"));
+                        Assert.False(approve.IsEnabled);
+                        Assert.Equal(Core.ReviewDecision.Cancel, review.Decision);
+                        Assert.IsType<CheckBox>(review.FindName("Confirmed")).IsChecked = true;
+                        Assert.True(approve.IsEnabled);
+                    }
+                    finally { review.Close(); }
                     var editor = model.CreateSettingsEditor();
                     var dialog = new SettingsWindow(editor);
                     try

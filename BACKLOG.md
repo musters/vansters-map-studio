@@ -613,6 +613,8 @@ Verification so far (REQ-038) — The [project registry](README.md#map-sources) 
 - [ ] Unknown or stale rights block export of visible affected layers. Identify the layer and let the user hide it and continue. Approval survives reopening an unchanged project.
 - [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
+Verification so far (REQ-039) — [Commercial video review](README.md#commercial-video-review) checks source records and supplied SHA-256 digests. Tests cover explicit confirmation, unknown terms, stale records, hiding, cancellation, JSON round trips and compiled WPF bindings. All 149 Release tests passed. Keep open until managed assets supply verified hashes, an unchanged project reopens with approvals, and every export uses the reviewed layer selection.
+
 ### REQ-040 --- Attribution rendering
 
 **Priority:** P0\

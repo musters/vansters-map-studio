@@ -1,0 +1,49 @@
+<Window x:Class="VanstersMapStudio.Views.LicenceReviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Commercial video rights" Width="580" MinWidth="440" Height="620" MinHeight="370"
+        WindowStartupLocation="CenterOwner">
+    <Window.Resources>
+        <Style TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style x:Key="Heading" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,12,0,2"/>
+        </Style>
+    </Window.Resources>
+    <DockPanel Margin="22">
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+            <CheckBox x:Name="Confirmed" IsEnabled="{Binding CanConfirm}" Margin="0,0,0,14"
+                      AutomationProperties.Name="Confirm commercial video rights">
+                <TextBlock Text="I reviewed these terms and confirm that I have permission to use this content in commercial video."/>
+            </CheckBox>
+            <WrapPanel HorizontalAlignment="Right">
+                <Button IsCancel="True" Content="Cancel" Padding="12,6"/>
+                <Button Content="_Hide for this export" Click="Exclude" Padding="12,6" Margin="8,0"/>
+                <Button x:Name="Approve" Content="_Approve" Padding="12,6" Click="Confirm"
+                        IsEnabled="{Binding IsChecked, ElementName=Confirmed}"/>
+            </WrapPanel>
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,14,0">
+                <TextBlock x:Name="LayerName" Text="{Binding Item.Layer.LayerName}" FontSize="22" FontWeight="SemiBold"/>
+                <TextBlock Text="{Binding Message}" Margin="0,8,0,2"/>
+                <TextBlock Style="{StaticResource Heading}" Text="Provider and dataset version"/>
+                <TextBlock Text="{Binding Source.Provider}"/>
+                <TextBlock Text="{Binding Source.DatasetVersion}"/>
+                <TextBlock Style="{StaticResource Heading}" Text="Licence"/>
+                <TextBlock Text="{Binding Source.Licence}"/>
+                <TextBlock Style="{StaticResource Heading}" Text="Permitted use"/>
+                <TextBlock Text="{Binding Source.PermittedUse}"/>
+                <TextBlock Style="{StaticResource Heading}" Text="Attribution"/>
+                <TextBlock Text="{Binding Source.Attribution}"/>
+                <TextBlock Style="{StaticResource Heading}" Text="Source and acquisition date"/>
+                <TextBlock Text="{Binding Source.PublicUrl, TargetNullValue='No public URL'}"/>
+                <TextBlock Text="{Binding Source.AcquiredOn, StringFormat={}{0:yyyy-MM-dd}}"/>
+                <TextBlock Style="{StaticResource Heading}" Text="Content SHA-256"/>
+                <TextBlock Text="{Binding Item.ContentSha256, TargetNullValue='Unavailable'}"/>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

@@ -15,6 +15,7 @@ public sealed class AdventureProject
     public DateOnly? Date { get; }
     public ImmutableArray<ImmutableArray<Wgs84Point>> RouteSegments { get; } = [];
     public MapSourceRegistry Sources { get; } = new();
+    public CommercialUseReviews CommercialUse { get; } = new();
     public ProjectTheme Theme { get; } = ProjectTheme.CreateDefault();
 
     public AdventureProject(string name, AdventureActivity activity, string title, string region, DateOnly? date = null)
