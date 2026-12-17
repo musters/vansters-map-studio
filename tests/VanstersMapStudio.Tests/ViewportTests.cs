@@ -141,6 +141,15 @@ public sealed class ViewportTests
                         Assert.Contains("32618", model.Status);
                         var fit = model.Camera;
                         await dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                        Assert.False(Assert.IsType<Button>(window.FindName("ImportIconButton")).IsEnabled);
+                        var rights = new IconRightsWindow();
+                        try
+                        {
+                            Assert.False(rights.Rights.Original);
+                            Assert.IsType<TextBox>(rights.FindName("Creator")).Text = "Artist";
+                            Assert.Equal("Artist", rights.Rights.Creator);
+                        }
+                        finally { rights.Close(); }
                         var slider = Assert.IsType<Slider>(window.FindName("ProgressSlider"));
                         Assert.Equal(0, slider.Value);
                         var initial = model.Image;

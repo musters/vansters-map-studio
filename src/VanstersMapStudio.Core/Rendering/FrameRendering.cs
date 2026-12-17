@@ -91,9 +91,12 @@ public sealed record RouteStroke(ImmutableArray<MapPoint> Points, Rgba Color, fl
 
 public readonly record struct StrokeTip(int StartIndex, MapPoint Position);
 
+public sealed record IconImage(FrameSize Size, ImmutableArray<byte> PremultipliedBgra);
+
 public sealed record ActivityMarker(MapPoint Position, ActivityIcon Icon, float SizePixels, Rgba Color)
     : DrawItem(MapLayer.Markers)
 {
+    public IconImage? Image { get; init; }
     // Clockwise in screen coordinates, with the original artwork facing right.
     public double RotationRadians { get; init; }
 }

@@ -80,6 +80,20 @@ public partial class MapViewportWindow : Window
         if (IsLoaded && _model.StrokeError == null) Surface.Focus();
     }
 
+    private async void ImportIcon(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Import activity icon", Filter = "PNG or simple SVG|*.png;*.svg", CheckFileExists = true
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        var rights = new IconRightsWindow { Owner = this };
+        if (rights.ShowDialog() == true)
+            await _model.ImportIconAsync(dialog.FileName, rights.Rights);
+    }
+
+    private async void UseBuiltIn(object sender, RoutedEventArgs e) => await _model.UseBuiltInAsync();
+
     private async void ApplyMarker(object sender, RoutedEventArgs e) => await _model.ApplyMarkerAsync();
 
     private void Navigate(object sender, KeyEventArgs e)

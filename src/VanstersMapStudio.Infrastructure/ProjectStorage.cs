@@ -55,7 +55,7 @@ public sealed class ProjectStorage : IProjectStorage
             var store = new ManagedAssetStore(project, files, limits);
             var layers = project.Assets.Values.OrderBy(asset => asset.RelativePath, StringComparer.Ordinal)
                 .Select(asset => new AssetLayer(asset.Id,
-                    $"{(asset.Kind == AssetKind.Gpx ? "GPX" : "Map")} · {project.Sources.Find(asset.SourceId)!.Provider}"));
+                    $"{(asset.Kind == AssetKind.Gpx ? "GPX" : asset.Kind.ToString())} · {project.Sources.Find(asset.SourceId)!.Provider}"));
             var check = await store.CheckLayersAsync(layers, token).ConfigureAwait(false);
             if (project.RecordingAssetId is Guid id && !check.Issues.Any(issue => issue.Asset.Id == id))
             {
@@ -212,6 +212,7 @@ public sealed class ProjectStorage : IProjectStorage
             project.Sources.Register(source);
         foreach (var asset in document.Assets)
             project.RegisterAsset(asset);
+        project.SelectIcon(document.IconAssetId);
         if (document.RecordingAssetId is Guid recordingId)
             project.AttachRecording(recordingId, null);
         if (document.Processing != null)

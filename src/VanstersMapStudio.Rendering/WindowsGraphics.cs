@@ -152,22 +152,25 @@ internal static unsafe class WindowsGraphics
         return new Owned(hr, handle);
     }
 
-    internal static void Raster(nint target, Point topLeft, Point bottomRight, MapRaster raster)
+    internal static void Raster(nint target, Point topLeft, Point bottomRight, MapRaster raster) =>
+        DrawPixels(target, topLeft, bottomRight, raster.Size, raster.PremultipliedBgra.AsSpan());
+
+    private static void DrawPixels(nint target, Point topLeft, Point bottomRight, FrameSize size, ReadOnlySpan<byte> bgra)
     {
         // Direct2D receives a pointer and pitch but no source length.
-        if (raster.PremultipliedBgra.IsDefault || raster.Size.ByteCount != raster.PremultipliedBgra.Length)
-            throw new ArgumentException("Raster pixels do not match its dimensions.", nameof(raster));
+        if (size.ByteCount != bgra.Length)
+            throw new ArgumentException("Raster pixels do not match its dimensions.", nameof(bgra));
         const int createBitmap = 4, drawBitmap = 26;
         const uint linear = 1;
-        var sourceSize = new SizeU((uint)raster.Size.Width, (uint)raster.Size.Height);
+        var sourceSize = new SizeU((uint)size.Width, (uint)size.Height);
         var format = PixelFormat;
         var destination = new Rect(topLeft.X, topLeft.Y, bottomRight.X, bottomRight.Y);
         var create = (delegate* unmanaged[Stdcall]<nint, SizeU, byte*, uint, BitmapProperties*, nint*, int>)Methods(target)[createBitmap];
         var draw = (delegate* unmanaged[Stdcall]<nint, nint, Rect*, float, uint, nint, void>)Methods(target)[drawBitmap];
         nint handle;
         int hr;
-        fixed (byte* pixels = raster.PremultipliedBgra.AsSpan())
-            hr = create(target, sourceSize, pixels, (uint)raster.Size.Stride, &format, &handle);
+        fixed (byte* pixels = bgra)
+            hr = create(target, sourceSize, pixels, (uint)size.Stride, &format, &handle);
         using var bitmap = new Owned(hr, handle);
         draw(target, bitmap.Handle, &destination, 1, linear, 0);
     }
@@ -227,6 +230,21 @@ internal static unsafe class WindowsGraphics
     [StructLayout(LayoutKind.Sequential)]
     private readonly record struct Ellipse(Point Center, float RadiusX, float RadiusY);
 
+    private static void DrawIcon(nint target, Point center, ActivityMarker marker, IconImage image)
+    {
+        // ID2D1RenderTarget::SetTransform. This renderer otherwise draws in device pixels.
+        const int setTransform = 30;
+        var set = (delegate* unmanaged[Stdcall]<nint, System.Numerics.Matrix3x2*, void>)Methods(target)[setTransform];
+        var transform = System.Numerics.Matrix3x2.CreateRotation((float)marker.RotationRadians)
+            * System.Numerics.Matrix3x2.CreateTranslation(center.X, center.Y);
+        var identity = System.Numerics.Matrix3x2.Identity;
+        float scale = marker.SizePixels / Math.Max(image.Size.Width, image.Size.Height);
+        float x = image.Size.Width * scale / 2, y = image.Size.Height * scale / 2;
+        set(target, &transform);
+        try { DrawPixels(target, new(-x, -y), new(x, y), image.Size, image.PremultipliedBgra.AsSpan()); }
+        finally { set(target, &identity); }
+    }
+
     // Original pictograms in a 48-unit badge. Only the centre is transformed by the camera.
     internal static void DrawMarker(nint factory, nint target, Point center, ActivityMarker marker)
     {
@@ -234,6 +252,11 @@ internal static unsafe class WindowsGraphics
             throw new ArgumentException("Select a valid activity icon and positive pixel size.");
         if (!double.IsFinite(marker.RotationRadians))
             throw new ArgumentException("Marker rotation must be finite.");
+        if (marker.Image is { } image)
+        {
+            DrawIcon(target, center, marker, image);
+            return;
+        }
         if (marker.Color.A == 0) return;
         const int drawLine = 15, fillEllipse = 21;
         const float diameter = 48, radius = diameter / 2;

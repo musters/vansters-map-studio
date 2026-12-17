@@ -30,10 +30,10 @@ public sealed class RouteProgress
     public ImmutableArray<DrawItem> Travelled(double metres, MapTheme theme, CancellationToken token = default)
         => BuildForeground(metres, theme, false, token);
 
-    public ImmutableArray<DrawItem> WithActivityMarker(double metres, MapTheme theme, CancellationToken token = default)
-        => BuildForeground(metres, theme, true, token);
+    public ImmutableArray<DrawItem> WithActivityMarker(double metres, MapTheme theme, CancellationToken token = default, IconImage? image = null)
+        => BuildForeground(metres, theme, true, token, image);
 
-    private ImmutableArray<DrawItem> BuildForeground(double metres, MapTheme theme, bool includeMarker, CancellationToken token)
+    private ImmutableArray<DrawItem> BuildForeground(double metres, MapTheme theme, bool includeMarker, CancellationToken token, IconImage? image = null)
     {
         token.ThrowIfCancellationRequested();
         if (Distances.PositionAt(metres) is not { } position) return [];
@@ -44,6 +44,7 @@ public sealed class RouteProgress
         if (includeMarker)
             strokes.Add(new ActivityMarker(endpoint, theme.Icon, theme.ActivitySizePixels, theme.Activity)
             {
+                Image = image,
                 RotationRadians = theme.OrientMarker ? Heading(position) : 0
             });
         return strokes.ToImmutable();

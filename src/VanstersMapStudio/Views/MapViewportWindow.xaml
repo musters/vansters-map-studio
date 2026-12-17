@@ -1,7 +1,7 @@
 <Window x:Class="VanstersMapStudio.Views.MapViewportWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Route map — Vansters Map Studio" Width="960" Height="680" MinWidth="440" MinHeight="410"
+        Title="Route map — Vansters Map Studio" Width="960" Height="680" MinWidth="440" MinHeight="490"
         WindowStartupLocation="CenterOwner" UseLayoutRounding="True"
         Loaded="LoadMap" PreviewKeyDown="Navigate" DpiChanged="DisplayChanged">
     <DockPanel>
@@ -40,6 +40,16 @@
                           ToolTip="Rotate the icon along the route and smooth turns at corners"/>
                 <Button x:Name="ApplyMarkerButton" Content="Apply _marker" Click="ApplyMarker" Padding="10,4" Margin="10,0,0,0"/>
             </WrapPanel>
+            <DockPanel Margin="0,6,0,0">
+                <StackPanel Orientation="Horizontal" IsEnabled="{Binding CanEditStroke}">
+                    <Button x:Name="ImportIconButton" Click="ImportIcon" Content="Import icon…" Padding="10,4"
+                            IsEnabled="{Binding HasIconStore}"/>
+                    <Button Click="UseBuiltIn" Content="Use built-in" Padding="10,4" Margin="6,0,10,0"
+                            IsEnabled="{Binding HasCustomIcon}"/>
+                </StackPanel>
+                <TextBlock Text="{Binding IconStatus}" VerticalAlignment="Center" TextWrapping="Wrap"
+                           MaxHeight="48" ToolTip="{Binding IconStatus}" AutomationProperties.LiveSetting="Polite"/>
+            </DockPanel>
             <TextBlock Text="{Binding MarkerError}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
         </StackPanel>
         <StackPanel DockPanel.Dock="Bottom" Margin="12,8">

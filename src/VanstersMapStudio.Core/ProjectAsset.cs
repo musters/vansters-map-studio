@@ -12,7 +12,7 @@ public static class ContentHash
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<AssetKind>))]
-public enum AssetKind { Gpx, Map }
+public enum AssetKind { Gpx, Map, Icon }
 
 public sealed record ProjectAsset(
     [property: JsonRequired] Guid Id,

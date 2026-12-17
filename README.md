@@ -129,6 +129,17 @@ To rotate the icon along the route, select **Follow direction** and choose **App
 
 Close the map and press **Ctrl+S** to save applied changes. Read-only maps show the saved marker and allow progress preview.
 
+### Import a custom activity icon
+
+Save the project first. In **Open map**, choose **Import icon…** and select a static PNG or simple SVG. Enter the creator, licence or ownership, credit and permitted use. Select **I created this artwork** only for your own work. Third-party icons still require a separate commercial-use review.
+
+Import immediately previews the new icon. **Size (px)** controls its longest side. The image keeps its aspect ratio and transparency. For **Follow direction**, start with artwork facing right. Choose **Apply marker** to apply size or direction edits. **Use built-in** switches back to the selected built-in icon. Close the map and press **Ctrl+S** to save.
+
+- Files must be nonempty, at most 4 MiB and no larger than 1,024 × 1,024 pixels. Lower raster limits in Settings still apply. Fully transparent icons are rejected.
+- SVGs need the SVG namespace and positive integer width and height. An optional viewBox must match `0 0 width height`. Use up to 256 rectangles, circles or polygons with solid `#RGB` or `#RRGGBB` fills. The reader allows 65,536 XML characters and 1,024 polygon points in total. It rejects scripts, external content, paths, groups, transforms and styles. For more complex artwork, export a transparent PNG first.
+
+The project retains original files and source records when switching icons. Keep **Assets** with the project. If an icon fails verification, the preview warns you and displays the built-in marker. Restore changed or missing managed files before saving.
+
 ### Layer order
 
 The viewport and export renderer use the same [drawing order](src/VanstersMapStudio.Core/Rendering/LayerOrder.cs). From back to front, the default is background → terrain → water → roads → reference route → recorded route → markers → labels → attribution.
@@ -229,7 +240,7 @@ The [project asset store](src/VanstersMapStudio.Infrastructure/ProjectAssets.cs)
 
 Use ordinary folders and files for managed assets. The store rejects traversal, absolute paths, device names, alternate streams, reparse points (including internal junctions and symbolic links) and files with multiple hard links. Select a project folder that is itself an ordinary directory. Explicitly chosen import files and export destinations are separate from these managed references. Map import controls and format parsers are still planned.
 
-The [managed asset store](src/VanstersMapStudio.Infrastructure/ManagedAssetStore.cs) streams GPX bytes into `Assets/Tracks` and approved map bytes into `Assets/Maps`. Generated names keep private source paths out of the asset records. Each record includes a stable ID, source registry ID, asset kind, relative path, byte count and SHA-256 digest. Copies use the GPX or raster file limit from Settings. Incomplete copies are marked for deletion until the write succeeds.
+The [managed asset store](src/VanstersMapStudio.Infrastructure/ManagedAssetStore.cs) streams GPX bytes into `Assets/Tracks`, approved map bytes into `Assets/Maps` and validated icons into `Assets/Icons`. Generated names keep private source paths out of the asset records. Each record includes a stable ID, source registry ID, asset kind, relative path, byte count and SHA-256 digest. Copies use the GPX or raster file limit from Settings. Incomplete copies are marked for deletion until the write succeeds.
 
 The importer must supply the expected digest of an approved map. A mismatch cancels the copy. Importing a file grants no commercial video approval. Verified reads check the stored length and digest and return the same open stream positioned at the beginning.
 

@@ -21,6 +21,8 @@ internal sealed record ProjectDocument(
 {
     internal const int CurrentVersion = 2;
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? IconAssetId { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Guid? RecordingAssetId { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public RouteProcessingSettings? Processing { get; init; }
@@ -32,6 +34,7 @@ internal sealed record ProjectDocument(
         project.Sources.Records, [.. project.Assets.Values.OrderBy(asset => asset.Id)],
         project.CommercialUse.Approvals, project.ProjectId)
         {
+            IconAssetId = project.IconAssetId,
             RecordingAssetId = project.RecordingAssetId,
             Processing = project.Processing == RouteProcessingSettings.Original ? null : project.Processing
         };

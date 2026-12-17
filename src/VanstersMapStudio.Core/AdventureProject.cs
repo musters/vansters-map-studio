@@ -17,6 +17,19 @@ public sealed class AdventureProject
     public ProjectGrid? Grid { get; }
     private ImmutableArray<ImmutableArray<Wgs84Point>> _segments = [];
     public ImmutableArray<ImmutableArray<Wgs84Point>> RouteSegments { get => _segments; init => _segments = value; }
+    public Guid? IconAssetId { get; private set; }
+    public event EventHandler? IconChanged;
+
+    public void SelectIcon(Guid? id)
+    {
+        if (id is Guid key && (!Assets.TryGetValue(key, out var asset) || asset.Kind != AssetKind.Icon ||
+            Sources.Find(asset.SourceId)?.Origin is not (SourceOrigin.OriginalArtwork or SourceOrigin.ThirdParty)))
+            throw new System.IO.InvalidDataException("Invalid custom icon reference.");
+        if (IconAssetId == id) return;
+        IconAssetId = id;
+        IconChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     public Guid? RecordingAssetId { get; private set; }
     public RecordedGpx? Recording { get; private set; }
 

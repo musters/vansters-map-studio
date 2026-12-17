@@ -859,15 +859,17 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 ### REQ-055 --- Custom icon import
 
 **Priority:** P1\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-053, REQ-015
 
 **Requirement:** Import PNG or sanitized SVG assets with recorded rights and size limits.
 
 **Acceptance criteria:**
 
-- [ ] Invalid assets fail safely; transparent icons render correctly.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Invalid assets fail safely; transparent icons render correctly.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Custom icon tests](tests/VanstersMapStudio.Tests/CustomIconTests.cs) checked transparent and partially opaque PNG pixels, aspect ratio, rotation, restricted SVG drawing, size limits, corrupt input, prohibited XML, cancellation, rights, read-only protection and verified save/reopen. The [WPF test](tests/VanstersMapStudio.Tests/ViewportTests.cs) checked the rights dialog and disabled import without project storage. [Supported formats and limits](README.md#import-a-custom-activity-icon) are documented. Release built without warnings and all 321 tests passed.
 
 ### REQ-056 --- Map labels
 

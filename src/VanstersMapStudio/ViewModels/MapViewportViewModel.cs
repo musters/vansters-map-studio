@@ -1,5 +1,7 @@
 using System;
 using System.Globalization;
+using System.IO;
+using System.Xml;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,7 +13,7 @@ using VanstersMapStudio.Mvvm;
 namespace VanstersMapStudio.ViewModels;
 
 public sealed class MapViewportViewModel(RouteGeometry route, ProjectTheme projectTheme,
-    IFrameRenderer renderer, bool readOnly = false)
+    IFrameRenderer renderer, bool readOnly = false, IconStore? icons = null)
     : ObservableObject, IDisposable
 {
     private const double MaximumZoom = 4096;
@@ -50,6 +52,52 @@ public sealed class MapViewportViewModel(RouteGeometry route, ProjectTheme proje
     public bool CanEditStroke { get => _canEditStroke; private set => SetProperty(ref _canEditStroke, value); }
     private string? _strokeError;
     public string? StrokeError { get => _strokeError; private set => SetProperty(ref _strokeError, value); }
+
+    private IconImage? _customImage;
+    private string _iconStatus = icons == null ? "Save the project to import an icon." : "Built-in icon";
+    public string IconStatus { get => _iconStatus; private set => SetProperty(ref _iconStatus, value); }
+    public bool HasIconStore => icons != null;
+    private bool _hasCustomIcon = icons?.Selected != null;
+    public bool HasCustomIcon { get => _hasCustomIcon; private set => SetProperty(ref _hasCustomIcon, value); }
+
+    public async Task ImportIconAsync(string path, IconRights rights)
+    {
+        if (!CanEditStroke || icons == null || _lifetime.IsCancellationRequested) return;
+        var token = _lifetime.Token;
+        CanEditStroke = false;
+        MarkerError = null;
+        try
+        {
+            var image = await icons.ImportAsync(path, rights, token);
+            if (token.IsCancellationRequested) return;
+            _customImage = image;
+            IconStatus = $"Custom icon · {icons.Creator}";
+            HasCustomIcon = true;
+            await RefreshAsync();
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception error) when (IsIconFailure(error))
+        {
+            MarkerError = error is InvalidDataException ? error.Message :
+                "Could not import the icon. Check the image format, permissions and project folder.";
+        }
+        finally { CanEditStroke = !token.IsCancellationRequested; }
+    }
+
+    public Task UseBuiltInAsync()
+    {
+        if (!CanEditStroke || icons == null || _lifetime.IsCancellationRequested) return Task.CompletedTask;
+        icons.UseBuiltIn();
+        _customImage = null;
+        IconStatus = "Built-in icon";
+        MarkerError = null;
+        HasCustomIcon = false;
+        return RefreshAsync();
+    }
+
+    private static bool IsIconFailure(Exception error) => error is IOException or InvalidDataException or
+        UnauthorizedAccessException or NotSupportedException or ArgumentException or FormatException or
+        InvalidOperationException or COMException or OverflowException or XmlException or OutOfMemoryException;
 
     public ActivityIcon[] Icons { get; } = Enum.GetValues<ActivityIcon>();
     public ActivityIcon Icon { get; set; } = projectTheme.Current.Icon;
@@ -144,6 +192,19 @@ public sealed class MapViewportViewModel(RouteGeometry route, ProjectTheme proje
                 return (extent, prepared);
             }, token);
             if (token.IsCancellationRequested) return;
+            if (icons?.Selected is Guid id)
+            {
+                try
+                {
+                    _customImage = await icons.LoadAsync(id, token);
+                    IconStatus = $"Custom icon · {icons.Creator}";
+                }
+                catch (Exception error) when (IsIconFailure(error))
+                {
+                    IconStatus = "Custom icon unavailable. Showing built-in preview. Check the original managed file.";
+                }
+                if (token.IsCancellationRequested) return;
+            }
             _bounds = bounds;
             _routeProgress = progress;
             _scene = new FrameScene(theme.Background, progress.BaseStrokes);
@@ -209,16 +270,17 @@ public sealed class MapViewportViewModel(RouteGeometry route, ProjectTheme proje
             var scene = _scene!;
             var progress = _routeProgress!;
             var theme = projectTheme.Current;
+            var icon = _customImage;
             double metres = ProgressPercent / 100 * progress.Distances.TotalMetres;
             try
             {
                 var bitmap = await Task.Run(() =>
                 {
-                    var state = new FrameState(0, progress.WithActivityMarker(metres, theme, token));
+                    var state = new FrameState(0, progress.WithActivityMarker(metres, theme, token, icon));
                     return PreviewBitmap.Render(renderer, scene, camera, size, state, token);
                 }, token);
                 if (token.IsCancellationRequested) return;
-                if (size != Size || !ReferenceEquals(scene, _scene) || theme != projectTheme.Current) continue;
+                if (size != Size || !ReferenceEquals(scene, _scene) || theme != projectTheme.Current || icon != _customImage) continue;
                 Image = bitmap;
                 Status = $"EPSG {_bounds!.Projection.TargetEpsg}   •   {camera.MetresPerPixel:G4} m/px";
             }

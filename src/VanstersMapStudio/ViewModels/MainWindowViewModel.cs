@@ -41,6 +41,7 @@ public sealed class MainWindowViewModel(
         Project.Sources.Changed -= ProjectEdited;
         Project.CommercialUse.Changed -= ProjectEdited;
         Project.AssetRegistered -= ProjectEdited;
+        Project.IconChanged -= ProjectEdited;
         Project.ProcessingChanged -= OnProcessingChanged;
     }
 
@@ -54,6 +55,7 @@ public sealed class MainWindowViewModel(
         project.Sources.Changed += ProjectEdited;
         project.CommercialUse.Changed += ProjectEdited;
         project.AssetRegistered += ProjectEdited;
+        project.IconChanged += ProjectEdited;
         project.ProcessingChanged += OnProcessingChanged;
         UpdateProcessingSummary();
         HasUnsavedProject = _saved == null;
@@ -448,7 +450,8 @@ public sealed class MainWindowViewModel(
     public MapViewportViewModel CreateViewport()
     {
         if (!CanOpenMap) throw new InvalidOperationException("Open a project with a usable route.");
-        return new MapViewportViewModel(new RouteGeometry(Project!), Project!.Theme, renderer!, IsReadOnly);
+        return new MapViewportViewModel(new RouteGeometry(Project!), Project!.Theme, renderer!, IsReadOnly,
+            ProjectPath == null ? null : new IconStore(Project!, Path.GetDirectoryName(ProjectPath)!, new ResourceLimits(settings.Current)));
     }
     public bool CanExport => export.CanExport;
 }

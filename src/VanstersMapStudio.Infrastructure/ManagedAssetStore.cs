@@ -45,11 +45,23 @@ public sealed class ManagedAssetStore(AdventureProject project, ProjectAssets fi
     }
 
     // Recording import commits metadata on the UI thread only after the entire copy succeeds.
+    public static async Task<ProjectAsset> StoreIconAsync(ProjectAssets files, ResourceLimits limits,
+        byte[] validatedBytes, Guid sourceId, CancellationToken token)
+    {
+        using var input = new MemoryStream(validatedBytes, writable: false);
+        return await StoreAsync(files, limits, input, sourceId, AssetKind.Icon, null, token).ConfigureAwait(false);
+    }
+
     internal static async Task<ProjectAsset> StoreAsync(ProjectAssets files, ResourceLimits limits, Stream input,
         Guid sourceId, AssetKind kind, string? expected, CancellationToken token)
     {
         var id = Guid.NewGuid();
-        string path = kind == AssetKind.Gpx ? $"Assets/Tracks/{id:N}.gpx" : $"Assets/Maps/{id:N}.bin";
+        string path = kind switch
+        {
+            AssetKind.Gpx => $"Assets/Tracks/{id:N}.gpx",
+            AssetKind.Icon => $"Assets/Icons/{id:N}.bin",
+            _ => $"Assets/Maps/{id:N}.bin"
+        };
         long? originalLength = input.CanSeek ? input.Length : null;
         using var limited = new LimitedInputStream(input, LimitKind(kind), limits);
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
