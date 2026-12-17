@@ -40,10 +40,10 @@ public sealed partial class MapViewportViewModel
             // either the theme or the display text. Closing the dialog cancels both.
             _checkingLabels = true;
             await _rendering.WaitAsync(token);
-            var view = (Camera, Size, ProgressPercent);
+            var view = (Camera, Size, ProgressPercent, PreviewFrame);
             var candidate = await RenderAsync(layout, proposed, margins, token);
             token.ThrowIfCancellationRequested();
-            if (view != (Camera, Size, ProgressPercent))
+            if (view != (Camera, Size, ProgressPercent, PreviewFrame))
             {
                 editor.Error = "The view changed while checking labels. Apply again to use the new view.";
                 return false;

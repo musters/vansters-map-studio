@@ -126,6 +126,12 @@
                         </WrapPanel>
                         <Expander x:Name="PhasePanel" Header="Intro phases" DataContext="{Binding PhaseEditor}" Margin="0,6,0,0">
                             <StackPanel Margin="18,4,0,4">
+                                <WrapPanel Margin="0,0,0,6">
+                                    <Label Content="Travel _easing" Target="{Binding ElementName=TravelEasingInput}" Padding="0,5,8,5"/>
+                                    <ComboBox x:Name="TravelEasingInput" MinWidth="145" ItemsSource="{Binding Easings}"
+                                              DisplayMemberPath="Value" SelectedValuePath="Key" SelectedValue="{Binding Easing}"
+                                              ToolTip="Linear keeps a steady distance per frame. Ease in starts slowly. Ease out slows at the finish."/>
+                                </WrapPanel>
                                 <CheckBox x:Name="CustomPhaseToggle" Content="Set custom start times in seconds" IsChecked="{Binding Custom}"/>
                                 <WrapPanel IsEnabled="{Binding Custom}">
                                     <StackPanel Margin="0,2,10,4">

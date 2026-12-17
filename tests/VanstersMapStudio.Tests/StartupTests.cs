@@ -126,6 +126,10 @@ public class StartupTests
                     Assert.Contains("960×789", Text("PresetSummary"));
                     var custom = Assert.IsType<CheckBox>(window.FindName("CustomPhaseToggle"));
                     Assert.False(custom.IsChecked);
+                    var easing = Assert.IsType<ComboBox>(window.FindName("TravelEasingInput"));
+                    Assert.Equal(4, easing.Items.Count);
+                    Assert.Equal(Core.TravelEasing.Linear, easing.SelectedValue);
+                    easing.SetCurrentValue(ComboBox.SelectedValueProperty, Core.TravelEasing.EaseInOut);
                     custom.IsChecked = true;
                     Assert.IsType<TextBox>(window.FindName("ApproachInput")).Text = "1";
                     Assert.IsType<TextBox>(window.FindName("TravelInput")).Text = "3";
@@ -134,6 +138,8 @@ public class StartupTests
                         .RaiseEvent(new System.Windows.RoutedEventArgs(Button.ClickEvent));
                     window.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
                     Assert.Equal(new Core.PhaseStarts(1, 3, 9), model.Project.Output.CustomPhases);
+                    Assert.Equal(Core.TravelEasing.EaseInOut, model.Project.Output.Schedule!.Easing);
+                    Assert.Contains("Ease in and out", Text("PhaseSummary"));
                     Assert.Contains("Custom", Text("PhaseSummary"));
                     Assert.IsType<Button>(window.FindName("ShortIntroButton"))
                         .RaiseEvent(new System.Windows.RoutedEventArgs(Button.ClickEvent));

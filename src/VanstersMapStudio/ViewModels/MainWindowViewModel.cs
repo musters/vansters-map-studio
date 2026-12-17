@@ -172,7 +172,7 @@ public sealed class MainWindowViewModel(
         {
             decimal seconds = PhaseEditorViewModel.ParseSeconds(DurationText, "intro duration");
             var original = Project.Output;
-            Project.SetOutput(seconds, PresetEditor.Build(), PhaseEditor.Build());
+            Project.SetOutput(seconds, PresetEditor.Build(), PhaseEditor.Build(), PhaseEditor.Easing);
             if (Project.Output == original) ShowOutput(original);
         }
         catch (ArgumentOutOfRangeException)

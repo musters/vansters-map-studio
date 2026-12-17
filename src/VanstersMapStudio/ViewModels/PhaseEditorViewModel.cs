@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using VanstersMapStudio.Core;
 using VanstersMapStudio.Mvvm;
@@ -7,6 +8,17 @@ namespace VanstersMapStudio.ViewModels;
 
 public sealed class PhaseEditorViewModel : ObservableObject
 {
+    private static readonly IReadOnlyDictionary<TravelEasing, string> EasingNames =
+        new Dictionary<TravelEasing, string>
+        {
+            [TravelEasing.Linear] = "Linear",
+            [TravelEasing.EaseIn] = "Ease in",
+            [TravelEasing.EaseOut] = "Ease out",
+            [TravelEasing.EaseInOut] = "Ease in and out"
+        };
+
+    public IReadOnlyDictionary<TravelEasing, string> Easings => EasingNames;
+    public TravelEasing Easing { get; set; }
     public bool Custom { get; set => SetProperty(ref field, value); }
     public string Approach { get; set; }
     public string Travel { get; set; }
@@ -14,6 +26,7 @@ public sealed class PhaseEditorViewModel : ObservableObject
 
     internal PhaseEditorViewModel(ProjectOutput output)
     {
+        Easing = output.Easing;
         Custom = output.CustomPhases != null;
         var starts = output.Schedule?.Starts ?? PhaseStarts.Automatic(output.Timing.Seconds);
         Approach = Format(starts.ApproachSeconds);
@@ -46,6 +59,7 @@ public sealed class PhaseEditorViewModel : ObservableObject
         string mode = output.CustomPhases == null ? "Automatic" : "Custom";
         return $"{mode} phases  •  Establish 0  •  Approach {Format(starts.ApproachSeconds)} s" +
             $"  •  Travel {Format(starts.TravelSeconds)} s  •  Hold {Format(starts.HoldSeconds)} s" +
-            $"\nStart frames  •  0, {schedule.ApproachFrame}, {schedule.TravelFrame}, {schedule.HoldFrame}";
+            $"\nStart frames  •  0, {schedule.ApproachFrame}, {schedule.TravelFrame}, {schedule.HoldFrame}" +
+            $"  •  Travel easing  {EasingNames[output.Easing]}";
     }
 }

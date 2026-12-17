@@ -90,22 +90,32 @@
                               ToolTip="Show visibility, opacity and color controls (Alt+Y)"/>
                 <Label Content="_Progress" Target="{Binding ElementName=ProgressSlider}"/>
                 <TextBlock DockPanel.Dock="Right" Width="64" TextAlignment="Right" VerticalAlignment="Center"
-                           Text="{Binding ProgressPercent, StringFormat={}{0:0.#}%}"/>
+                           Text="{Binding ProgressLabel}"/>
                 <Slider x:Name="ProgressSlider" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10"
                         IsMoveToPointEnabled="True" Value="{Binding ProgressPercent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                        VerticalAlignment="Center" ToolTip="Preview distance travelled along the route"/>
+                        VerticalAlignment="Center" ToolTip="Preview distance manually when Intro preview is off">
+                    <Slider.Style>
+                        <Style TargetType="Slider">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ShowIntroCamera}" Value="True">
+                                    <Setter Property="IsEnabled" Value="False"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Slider.Style>
+                </Slider>
             </DockPanel>
             <!-- Keep the map surface stable when a pan exits camera preview. -->
             <DockPanel Margin="0,0,0,6">
-                <CheckBox x:Name="CameraToggle" Content="Intro camera" IsChecked="{Binding ShowIntroCamera}"
+                <CheckBox x:Name="CameraToggle" Content="Intro preview" IsChecked="{Binding ShowIntroCamera}"
                           IsEnabled="{Binding HasIntroCamera}" VerticalAlignment="Center" Margin="0,0,10,0"
-                          ToolTip="Preview the camera by frame. Progress stays under manual control."/>
+                          ToolTip="Preview camera and route progress together. Switch off to restore manual progress."/>
                 <TextBlock Text="{Binding CameraPhase}" DockPanel.Dock="Right" Width="158" TextAlignment="Right"
                            VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
                 <Slider x:Name="CameraSlider" Minimum="0" Maximum="{Binding LastIntroFrame}" SmallChange="1"
-                        IsEnabled="{Binding ShowIntroCamera}" ToolTip="Move the intro camera to a frame"
+                        IsEnabled="{Binding ShowIntroCamera}" ToolTip="Move to a frame to preview the camera and travelled distance"
                         LargeChange="10" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True"
-                        AutomationProperties.Name="Intro camera frame" Value="{Binding IntroFrame, UpdateSourceTrigger=PropertyChanged}"/>
+                        AutomationProperties.Name="Intro preview frame" Value="{Binding IntroFrame, UpdateSourceTrigger=PropertyChanged}"/>
             </DockPanel>
             <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontWeight="SemiBold"
                        AutomationProperties.LiveSetting="Polite"/>

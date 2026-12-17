@@ -1,9 +1,13 @@
 using System;
+using System.Text.Json.Serialization;
 using VanstersMapStudio.Core.Rendering;
 
 namespace VanstersMapStudio.Core;
 
 public enum IntroPhase { Establish, Approach, Travel, FinalHold }
+
+[JsonConverter(typeof(JsonStringEnumConverter<TravelEasing>))]
+public enum TravelEasing { Linear, EaseIn, EaseOut, EaseInOut }
 
 // Adjacent phases share one boundary. The first and last edges belong to IntroTiming.
 public sealed record PhaseStarts(decimal ApproachSeconds, decimal TravelSeconds, decimal HoldSeconds)
@@ -26,21 +30,24 @@ public sealed class IntroSchedule
     private const int PhaseCount = 4;
     private const double EstablishScale = 2;
     public PhaseStarts Starts { get; }
+    public TravelEasing Easing { get; }
     public int ApproachFrame { get; }
     public int TravelFrame { get; }
     public int HoldFrame { get; }
     public int FrameCount { get; }
 
     // A short single-frame output remains valid, but cannot preview four phases.
-    internal static IntroSchedule? Create(IntroTiming timing, PhaseStarts? custom)
+    internal static IntroSchedule? Create(IntroTiming timing, PhaseStarts? custom, TravelEasing easing)
     {
-        if (timing.FrameCount >= PhaseCount) return new(timing, custom);
+        if (!Enum.IsDefined(easing)) throw new ArgumentException("Choose a valid travel easing.");
+        if (timing.FrameCount >= PhaseCount) return new(timing, custom, easing);
         if (custom != null) throw new ArgumentException("Custom phases need at least four frames.");
         return null;
     }
 
-    private IntroSchedule(IntroTiming timing, PhaseStarts? custom)
+    private IntroSchedule(IntroTiming timing, PhaseStarts? custom, TravelEasing easing)
     {
+        Easing = easing;
         Starts = custom ?? PhaseStarts.Automatic(timing.Seconds);
         FrameCount = timing.FrameCount;
         if (custom != null)
@@ -83,6 +90,34 @@ public sealed class IntroSchedule
         return new(IntroPhase.FinalHold, HoldFrame, FrameCount, index);
     }
 
+    // Travel starts at zero. Its exclusive end is the first full-distance frame.
+    public double ProgressAt(int index)
+    {
+        var position = AtFrame(index);
+        if (position.Phase == IntroPhase.FinalHold) return 1;
+        if (position.Phase != IntroPhase.Travel) return 0;
+        double t = position.Fraction;
+        double remaining = 1 - t;
+        return Easing switch
+        {
+            TravelEasing.Linear => t,
+            TravelEasing.EaseIn => t * t,
+            TravelEasing.EaseOut => 1 - remaining * remaining,
+            // Reflect the second half to keep rounding stable near the finish.
+            TravelEasing.EaseInOut => t <= 0.5 ? SmoothStep(t) : 1 - SmoothStep(remaining),
+            _ => throw new InvalidOperationException("Unknown travel easing.")
+        };
+    }
+
+    public double DistanceAt(int index, double totalMetres)
+    {
+        if (!double.IsFinite(totalMetres) || totalMetres < 0)
+            throw new ArgumentOutOfRangeException(nameof(totalMetres));
+        return ProgressAt(index) * totalMetres;
+    }
+
+    private static double SmoothStep(double t) => t * t * (3 - 2 * t);
+
     public FrameCamera CameraAt(int index, RouteBounds bounds, FrameSize size)
     {
         var position = AtFrame(index);
@@ -90,7 +125,7 @@ public sealed class IntroSchedule
         if (position.Phase is IntroPhase.Travel or IntroPhase.FinalHold) return fit;
         double t = position.Phase == IntroPhase.Establish ? 0 : position.Fraction;
         // Smoothstep stops at both endpoints. Keep the projected route center fixed.
-        double eased = t * t * (3 - 2 * t);
+        double eased = SmoothStep(t);
         double scale = EstablishScale + (1 - EstablishScale) * eased;
         return fit with { MetresPerPixel = fit.MetresPerPixel * scale };
     }

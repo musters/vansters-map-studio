@@ -25,6 +25,7 @@ internal sealed record ProjectDocument(
     public ExportPreset Preset { get; init; } = ExportPreset.Default;
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PhaseStarts? CustomPhases { get; init; }
+    public TravelEasing Easing { get; init; } = TravelEasing.Linear;
     public LayerSettings Layers { get; init; } = LayerSettings.Default;
     public SafeMargins Margins { get; init; } = SafeMargins.Default;
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -49,6 +50,7 @@ internal sealed record ProjectDocument(
             IntroSeconds = output.Timing.Seconds,
             Preset = output.Preset,
             CustomPhases = output.CustomPhases,
+            Easing = output.Easing,
             Layers = project.Layers,
             Labels = project.Labels == MapLabels.Default(project.Title, project.Region) ? null : project.Labels,
             IconAssetId = project.IconAssetId,

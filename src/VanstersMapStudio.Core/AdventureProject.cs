@@ -22,10 +22,14 @@ public sealed class AdventureProject
 
     public void SetOutput(decimal seconds, ExportPreset preset) => SetOutput(seconds, preset, Output.CustomPhases);
 
-    public void SetOutput(decimal seconds, ExportPreset preset, PhaseStarts? customPhases)
+    public void SetOutput(decimal seconds, ExportPreset preset, PhaseStarts? customPhases) =>
+        SetOutput(seconds, preset, customPhases, Output.Easing);
+
+    public void SetOutput(decimal seconds, ExportPreset preset, PhaseStarts? customPhases, TravelEasing easing)
     {
-        if (Intro.Seconds == seconds && Output.Preset == preset && Output.CustomPhases == customPhases) return;
-        Output = new ProjectOutput(seconds, preset, customPhases);
+        if (Intro.Seconds == seconds && Output.Preset == preset &&
+            Output.CustomPhases == customPhases && Output.Easing == easing) return;
+        Output = new ProjectOutput(seconds, preset, customPhases, easing);
         IntroChanged?.Invoke(this, EventArgs.Empty);
     }
 

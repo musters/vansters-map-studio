@@ -70,15 +70,18 @@ public sealed class ProjectOutput
     public ExportPreset Preset { get; }
     public IntroTiming Timing { get; }
     public PhaseStarts? CustomPhases { get; }
+    public TravelEasing Easing { get; }
     public IntroSchedule? Schedule { get; }
     public VideoSpec Video => new(Preset.IntroSize, Timing.FrameCount, Timing.RateNumerator, Timing.RateDenominator)
         { Control = Preset.Control };
 
-    public ProjectOutput(decimal seconds, ExportPreset preset, PhaseStarts? customPhases = null)
+    public ProjectOutput(decimal seconds, ExportPreset preset, PhaseStarts? customPhases = null,
+        TravelEasing easing = TravelEasing.Linear)
     {
         ArgumentNullException.ThrowIfNull(preset);
         Timing = new IntroTiming(seconds, preset.RateNumerator, preset.RateDenominator);
-        Schedule = IntroSchedule.Create(Timing, customPhases);
+        Schedule = IntroSchedule.Create(Timing, customPhases, easing);
+        Easing = easing;
         CustomPhases = customPhases;
         Preset = preset;
     }

@@ -64,7 +64,24 @@ Automatic timing scales the 15-second boundaries in proportion to the requested 
 
 The [phase schedule](src/VanstersMapStudio.Core/IntroSchedule.cs) rounds each start to the nearest frame, with exact halves rounding up. A boundary frame belongs to the new phase. Automatic timing reserves at least one frame for each phase. Custom edits that leave an empty phase fail without changing the applied settings. Clips shorter than four frames retain their output settings but cannot preview four phases.
 
-To check the camera, choose **Open map → Intro camera** and drag the frame slider or use its arrow keys. The wide view shows twice the fitted span. The camera eases in and out during the approach. Seeking directly to a frame produces the same view regardless of the previous frame. Pan or zoom to leave the preview, or choose **Fit route** to restore the fitted map. **Progress** remains a separate manual control until timeline travel is connected.
+Choose **Open map → Intro preview** and drag the frame slider or use its arrow keys. The wide view shows twice the fitted span. The camera eases in and out during the approach. Seeking directly to a frame produces the same view and route progress regardless of the previous frame.
+
+### Choose travel easing
+
+In the project summary, expand **Intro phases** and choose **Travel easing**. This works with automatic or custom phase times. Choose **Apply duration and presets**, then press **Ctrl+S** to save.
+
+| Travel easing | Marker movement |
+| --- | --- |
+| Linear | Covers equal recorded distances per frame. This is the default for new and older projects. |
+| Ease in | Starts slowly and speeds up |
+| Ease out | Starts quickly and slows down |
+| Ease in and out | Starts slowly, speeds up in the middle and slows down at the end |
+
+In **Intro preview**, the marker and red stroke stay at the start through the first travel frame and reach 100% on the first final hold frame. Gaps add no distance. At a segment boundary the marker stays at the end of the preceding segment until progress advances.
+
+For example, with automatic timing at 15 seconds and 30 fps, frame 228 is 40% of the way through travel. **Ease in and out** places the marker at 35.2% of the recorded distance. The final hold starts at frame 390.
+
+The frame slider controls progress while previewing. Clear **Intro preview**, pan, zoom or choose **Fit route** to restore your manual **Progress** setting.
 
 ### Configure export presets
 
@@ -175,7 +192,7 @@ Choose **Apply stroke** to update the map without changing your view. Close the 
 
 ### Preview route progress
 
-In **Open map**, drag **Progress** to preview the distance travelled. At 0% the route is gray. At 50% the first half of the recorded distance is red, even if that point falls between GPS samples. At 100% the red stroke follows the entire route. Gaps between segments stay empty and contribute no distance.
+In **Open map**, with **Intro preview** off, drag **Progress** to preview the distance travelled. At 0% the route is gray. At 50% the first half of the recorded distance is red, even if that point falls between GPS samples. At 100% the red stroke follows the entire route. Gaps between segments stay empty and contribute no distance.
 
 With the slider focused, use the arrow keys to adjust progress or press **Home** for 0% and **End** for 100%. The moving tip stops at the selected position even with round or square caps. The progress stroke has its own theme width, so a wider gray route can remain visible along its edges.
 

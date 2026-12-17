@@ -1068,20 +1068,24 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 
 **Verification** — [Intro phases](README.md#edit-intro-phases) scale automatically or use fixed custom starts. [Phase tests](tests/VanstersMapStudio.Tests/IntroPhaseTests.cs) verified 10 and 15 seconds, both sides of every phase boundary, rational rates, direct and sequential camera evaluation, invalid ranges, persistence and read-only use. Compiled WPF tests exercised the editor, the camera slider and stable map sizing on pan. Release built without warnings and all 389 tests passed with no skips.
 
-**Visual checks** — Inspected the custom 10-second editor and a synthetic route at the midpoint of the default approach. The camera controls fit the regular and minimum viewport sizes. At minimum size, labels overlapped and the viewport warned that the region could be clipped. Collision handling remains under REQ-066. Travel progress stays manual until REQ-069.
+**Visual checks** — Inspected the custom 10-second editor and a synthetic route at the midpoint of the default approach. The camera controls fit the regular and minimum viewport sizes. At minimum size, labels overlapped and the viewport warned that the region could be clipped. Collision handling remains under REQ-066.
 
 ### REQ-069 --- Distance-based progress
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-068, REQ-028
 
 **Requirement:** Map travel phase to cumulative route distance with selectable easing.
 
 **Acceptance criteria:**
 
-- [ ] Progress is monotonic and reaches 100% by final hold.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Progress is monotonic and reaches 100% by final hold.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Travel easing](README.md#choose-travel-easing) drives the marker and stroke from cumulative recorded distance. [Tests](tests/VanstersMapStudio.Tests/TravelEasingTests.cs) verified monotonic progress for all four curves, phase boundaries, backward seeks, segment gaps, persistence and restoration of manual progress. Release built without warnings and all 396 tests passed with no skips.
+
+**Visual checks** — Inspected the offscreen WPF editor and a synthetic route with Ease in and out at 15 seconds and 30 fps. At frame 228 the red stroke met the marker at 35.2%. At frame 390 the entire route was red and progress showed 100%.
 
 ### REQ-070 --- Time-based progress
 

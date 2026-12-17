@@ -20,16 +20,32 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
     private ProjectTheme ProjectTheme => project.Theme;
     private const double MaximumZoom = 4096;
     private const double MinimumZoom = 1d / 16;
+    private double _manualPercent;
     private double _progressPercent;
+    public string ProgressLabel { get; private set => SetProperty(ref field, value); } = "0%";
     public double ProgressPercent
     {
         get => _progressPercent;
         set
         {
             if (!double.IsFinite(value)) throw new ArgumentOutOfRangeException(nameof(value));
-            if (SetProperty(ref _progressPercent, Math.Clamp(value, 0, 100)) && _scene != null && Size != default)
+            if (ShowIntroCamera) return;
+            _manualPercent = Math.Clamp(value, 0, 100);
+            if (DisplayProgress(_manualPercent) && _scene != null && Size != default)
                 _ = RefreshAsync();
         }
+    }
+
+    private bool DisplayProgress(double percent)
+    {
+        if (!SetProperty(ref _progressPercent, percent, nameof(ProgressPercent))) return false;
+        ProgressLabel = percent switch
+        {
+            > 0 and < 0.1 => $"<{0.1:0.0}%",
+            > 99.9 and < 100 => $">{99.9:0.0}%",
+            _ => $"{percent:0.#}%"
+        };
+        return true;
     }
     private readonly CancellationTokenSource _lifetime = new();
     private RouteBounds? _bounds;
@@ -49,7 +65,8 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
     public int LastIntroFrame { get; } = project.Intro.LastFrameIndex;
     public bool HasIntroCamera => _schedule != null;
     public string CameraPhase { get; private set => SetProperty(ref field, value); } =
-        project.Output.Schedule == null ? "Needs four frames" : "Camera preview off";
+        project.Output.Schedule == null ? "Needs four frames" : "Intro preview off";
+    private int? PreviewFrame => ShowIntroCamera ? IntroFrame : null;
     private bool _showIntroCamera;
     public bool ShowIntroCamera
     {
@@ -65,7 +82,8 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
     private void LeaveCameraPreview()
     {
         SetProperty(ref _showIntroCamera, false, nameof(ShowIntroCamera));
-        if (HasIntroCamera) CameraPhase = "Camera preview off";
+        DisplayProgress(_manualPercent);
+        if (HasIntroCamera) CameraPhase = "Intro preview off";
     }
 
     public int IntroFrame
@@ -85,6 +103,7 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
         string name = phase == IntroPhase.FinalHold ? "Final hold" : phase.ToString();
         CameraPhase = $"{name} · frame {IntroFrame}";
         Camera = _schedule.CameraAt(IntroFrame, _bounds, Size);
+        DisplayProgress(_schedule.ProgressAt(IntroFrame) * 100);
         return RefreshAsync();
     }
 
@@ -313,6 +332,7 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
             var camera = Camera;
             var scene = _scene!;
             double progress = ProgressPercent;
+            int? frame = PreviewFrame;
             var theme = ProjectTheme.Current;
             var layout = _layout;
             var icon = _customImage;
@@ -322,7 +342,7 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
                 if (token.IsCancellationRequested) return;
                 if (size != Size || camera != Camera || !ReferenceEquals(scene, _scene) || layout != _layout ||
                     theme != ProjectTheme.Current || renderedScene.Scene.Display != project.Layers ||
-                    icon != _customImage || progress != ProgressPercent) continue;
+                    icon != _customImage || progress != ProgressPercent || frame != PreviewFrame) continue;
                 _scene = renderedScene;
                 Publish(bitmap, warning);
             }
@@ -343,12 +363,15 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
         var size = Size;
         var display = project.Layers;
         var icon = _customImage;
-        int frame = ShowIntroCamera ? IntroFrame : 0;
-        double metres = ProgressPercent / 100 * scene.TotalMetres;
+        // Do not round-trip frame distances through the displayed percentage.
+        // A rounding error at an exact segment boundary can move the marker across a gap.
+        int? frame = PreviewFrame;
+        double metres = frame.HasValue ? _schedule!.DistanceAt(frame.Value, scene.TotalMetres) :
+            _manualPercent / 100 * scene.TotalMetres;
         return Task.Run(() =>
         {
             var styled = scene.WithStyle(theme, display, token);
-            var state = styled.At(frame, metres, camera, size, layout, margins, [], icon, token);
+            var state = styled.At(frame ?? 0, metres, camera, size, layout, margins, [], icon, token);
             var image = PreviewBitmap.Render(renderer, styled.Scene, camera, size, state, out var fonts, token);
             string? warning = !display.Labels.Draw ? null :
                 layout == null ? LabelsUnavailable : DescribeLabels(layout, fonts, margins.Title(size));
