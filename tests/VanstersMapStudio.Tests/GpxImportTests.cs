@@ -181,6 +181,7 @@ public sealed class GpxImportTests : IDisposable, IPreviewService, IExportServic
                 var window = new MainWindow(shell);
                 try
                 {
+                    Assert.Contains("No travel distance", shell.ProcessingSummary);
                     Assert.True(MainWindow.CollapsePositions.CanExecute(null, window));
                     Assert.False(MainWindow.ResetProcessing.CanExecute(null, window));
                     MainWindow.CollapsePositions.Execute(null, window);

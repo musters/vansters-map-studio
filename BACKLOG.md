@@ -476,15 +476,17 @@ Verification so far (REQ-013) — [File → Save](README.md#save-a-project) init
 ### REQ-028 --- Route interpolation
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-027
 
 **Requirement:** Interpolate marker position by cumulative distance, with clamping and segment-aware handling.
 
 **Acceptance criteria:**
 
-- [ ] Start/end and intermediate positions match fixtures. Duplicate samples and zero-length segments never divide by zero. Document and test a deterministic tie rule at equal cumulative distances across gaps. Never interpolate across a gap. Explain when a route has no travel distance.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Start/end and intermediate positions match fixtures. Duplicate samples and zero-length segments never divide by zero. Document and test a deterministic tie rule at equal cumulative distances across gaps. Never interpolate across a gap. Explain when a route has no travel distance.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Interpolation tests](tests/VanstersMapStudio.Tests/RouteInterpolationTests.cs) covered clamped endpoints, unequal leg lengths, projected intermediate positions, repeated samples, nonfinite requests and stationary routes. The [gap rule](README.md#marker-position-by-distance) selects the arriving segment at a tie and the next moving segment at the next greater distance. Reopened GPX fixtures verified alignment with both stroke endpoints. The project summary explains zero travel. Release built without warnings and all 257 tests passed.
 
 ### REQ-029 --- Timestamp handling
 

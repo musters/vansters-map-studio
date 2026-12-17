@@ -115,8 +115,10 @@ public sealed class MainWindowViewModel(
             return;
         }
         int hidden = Project.Processing.CollapseRepeatedPositions ? recording.Review.RepeatedPositions : 0;
-        ProcessingSummary = $"Display points  •  {recording.SampleCount - hidden:N0} of {recording.SampleCount:N0} recorded" +
-            $"\nSurface distance  •  {recording.Distances.TotalMetres:N2} m";
+        string distance = $"Surface distance  •  {recording.Distances.TotalMetres:N2} m";
+        if (!recording.Distances.HasTravel)
+            distance += "\nNo travel distance. Marker movement needs two distinct positions in the same segment.";
+        ProcessingSummary = $"Display points  •  {recording.SampleCount - hidden:N0} of {recording.SampleCount:N0} recorded\n{distance}";
     }
 
     private void OnProcessingChanged(object? sender, EventArgs args)

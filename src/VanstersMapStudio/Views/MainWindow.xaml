@@ -107,7 +107,7 @@
                                 </Style.Triggers>
                             </Style>
                         </StackPanel.Style>
-                        <TextBlock Text="{Binding ProcessingSummary}" AutomationProperties.LiveSetting="Polite"/>
+                        <TextBlock Text="{Binding ProcessingSummary}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
                         <WrapPanel>
                             <Button Content="_Collapse repeated positions" Command="{x:Static views:MainWindow.CollapsePositions}"
                                     Margin="0,6,8,0" Padding="10,4" ToolTipService.ShowOnDisabled="True"

@@ -55,6 +55,9 @@ public sealed class SegmentGapTests : IDisposable
 
         var strokes = route.CreateStrokes(_projection, Ink, 4);
         Assert.Equal(2, strokes.Length);
+        double boundary = distances.CumulativeMetres[0][^1];
+        Assert.Equal(strokes[0].Points[^1], distances.PositionAt(boundary)!.Value.Project(_projection));
+        Assert.Equal(strokes[1].Points[0], distances.PositionAt(Math.BitIncrement(boundary))!.Value.Project(_projection));
         var size = new FrameSize(256, 64);
         var frame = new byte[size.ByteCount];
         var camera = new FrameCamera(_projection.Project(new Wgs84Point(-75, 0)), 1);

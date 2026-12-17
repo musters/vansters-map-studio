@@ -82,6 +82,12 @@ The project summary shows the total WGS84 surface distance in metres for a verif
 
 The [accuracy notes](docs/accuracy.md#geographic-controls) describe the method and reference checks. The displayed precision does not indicate the accuracy of the GPS recording.
 
+### Marker position by distance
+
+The [route position calculation](src/VanstersMapStudio.Core/RouteDistances.cs) uses cumulative WGS84 metres to select a pair of adjacent samples. It places the marker at the corresponding fraction along the straight line between their projected map positions. Distances before the start or beyond the end select the first or last position with travel. The desktop animation preview is still planned.
+
+At an exact segment boundary, the marker stays at the end of the earlier segment. As soon as the distance increases, it moves onto the next segment with travel. It never crosses the gap along an invented line. Empty segments, isolated samples and consecutive duplicate positions add no movement. If no segment contains two distinct positions, the summary explains why the recording has no travel distance.
+
 ### Route processing
 
 The project summary shows the number of display points alongside the recorded sample count. By default, every sample contributes a point. In a writable project with a verified recording, choose **Collapse repeated positions** to display consecutive identical coordinates once within each segment. The button is available only when there are repeats. A later return to the same location still counts as a separate point.
