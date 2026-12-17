@@ -92,6 +92,16 @@ public class StartupTests
                     Assert.Contains("provisional", Text("ProjectThemeName"));
                     Assert.EndsWith("0", Text("ProjectRoute"));
                     Assert.Equal("Unsaved project", Text("SaveStatus"));
+                    var duration = Assert.IsType<TextBox>(window.FindName("DurationInput"));
+                    Assert.True(duration.IsEnabled);
+                    Assert.Equal("15", duration.Text);
+                    Assert.Contains("450 frames, indexed 0–449", Text("DurationSummary"));
+                    duration.SetCurrentValue(TextBox.TextProperty, "10");
+                    Assert.IsType<Button>(window.FindName("ApplyDurationButton"))
+                        .RaiseEvent(new System.Windows.RoutedEventArgs(Button.ClickEvent));
+                    window.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+                    Assert.Equal(10m, model.Project!.Intro.Seconds);
+                    Assert.Contains("300 frames, indexed 0–299", Text("DurationSummary"));
                     Assert.StartsWith("*", window.Title);
                     var open = Assert.IsType<MenuItem>(window.FindName("OpenMenu"));
                     Assert.Same(System.Windows.Input.ApplicationCommands.Open, open.Command);

@@ -41,13 +41,21 @@ Select **New adventure project** on the welcome screen or choose **File → New 
 
 Select **Create project** to open the summary with zero route segments and a fresh provisional theme. Canoeing and Road trip use canoe and vehicle markers respectively. **Cancel** leaves the current project unchanged.
 
+### Set the intro duration
+
+In the project summary, enter **Intro duration (seconds)** and choose **Apply duration**. Enter a positive number with up to three decimal places using your local decimal separator. Press **Ctrl+S** to save the applied value. Unapplied text does not change the project. New projects and older files without a duration start at 15 seconds. Read-only projects show the saved timing.
+
+The summary uses a provisional 30 fps. At 15 seconds the intro has 450 frames indexed 0–449. At 10 seconds it has 300 frames indexed 0–299. Configurable frame rates will come with export presets.
+
+The [timing model](src/VanstersMapStudio.Core/IntroTiming.cs) multiplies the requested seconds by the frame rate numerator, divides by its denominator and rounds to the nearest whole frame. An exact half rounds up. The count must fit a positive 32-bit integer. Frame indices start at zero and end one below the count. Playback duration equals the frame count divided by the rate. For example, 10.05 seconds at 30 fps gives 302 frames and about 10.066667 seconds of playback. The project keeps the requested seconds so changing rates can use the original duration.
+
 ## Save a project
 
 Choose **File → Save** or press **Ctrl+S**. For the first save, select a dedicated project folder and enter an unused filename ending in `.vmsproj`. Subsequent saves use that file. The summary displays the result. If a save fails, the project stays open and the app asks before discarding it. Saving application settings is separate.
 
 Keep the entire project folder together when moving it, including the `Assets` directory when present.
 
-The version 2 JSON document stores a persistent project ID, adventure details, the optional UTM grid, original route segments, optional route processing settings, theme defaults and overrides, sources, asset records and commercial-use approvals. Asset paths are relative to the document folder. The writer checks managed files against their recorded sizes and SHA-256 hashes. It checks the project size limit and rejects a repeat save if the destination contents differ from the last successful open or save.
+The version 2 JSON document stores a persistent project ID, adventure details, intro duration, the optional UTM grid, original route segments, optional route processing settings, theme defaults and overrides, sources, asset records and commercial-use approvals. Asset paths are relative to the document folder. The writer checks managed files against their recorded sizes and SHA-256 hashes. It checks the project size limit and rejects a repeat save if the destination contents differ from the last successful open or save.
 
 ## Import a recorded GPX
 

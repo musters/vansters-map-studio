@@ -52,6 +52,7 @@ public partial class MainWindow : Window
     private void CanReset(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = _model.CanResetProcessing;
     private void Collapse(object sender, ExecutedRoutedEventArgs e) => _model.CollapsePositions();
     private void Reset(object sender, ExecutedRoutedEventArgs e) => _model.ResetProcessing();
+    private void ApplyDuration(object sender, RoutedEventArgs e) => _model.ApplyDuration();
 
     public static RoutedUICommand ImportGpx { get; } = new("Import recorded GPX", nameof(ImportGpx), typeof(MainWindow));
     private CancellationTokenSource? _importing;

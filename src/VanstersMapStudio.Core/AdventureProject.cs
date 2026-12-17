@@ -14,6 +14,16 @@ public sealed class AdventureProject
     public AdventureActivity Activity { get; }
     public string Title { get; }
     public string Region { get; }
+    public IntroTiming Intro { get; private set; } = IntroTiming.Default;
+    public event EventHandler? IntroChanged;
+
+    public void SetIntroDuration(decimal seconds)
+    {
+        if (Intro.Seconds == seconds) return;
+        Intro = new IntroTiming(seconds, Intro.RateNumerator, Intro.RateDenominator);
+        IntroChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     public LayerSettings Layers { get; private set; } = LayerSettings.Default;
     public event EventHandler? LayersChanged;
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using System.Threading;
@@ -40,6 +41,7 @@ public sealed class MainWindowViewModel(
         Project.Theme.Changed -= ThemeEdited;
         Project.LabelsChanged -= ThemeEdited;
         Project.MarginsChanged -= ProjectEdited;
+        Project.IntroChanged -= OnIntroChanged;
         Project.LayersChanged -= ProjectEdited;
         FontReview?.Dispose();
         FontReview = null;
@@ -59,6 +61,9 @@ public sealed class MainWindowViewModel(
         project.Theme.Changed += ThemeEdited;
         project.LabelsChanged += ThemeEdited;
         project.MarginsChanged += ProjectEdited;
+        project.IntroChanged += OnIntroChanged;
+        DurationEditable = !IsReadOnly;
+        ShowIntro(project.Intro);
         project.LayersChanged += ProjectEdited;
         ReviewFonts(project);
         project.Sources.Changed += ProjectEdited;
@@ -117,6 +122,53 @@ public sealed class MainWindowViewModel(
 
     private string? _activityName;
     public string? ActivityName { get => _activityName; private set => SetProperty(ref _activityName, value); }
+
+    public bool DurationEditable { get; private set => SetProperty(ref field, value); }
+    public string DurationText { get; set => SetProperty(ref field, value); } = "";
+    public string DurationSummary { get; private set => SetProperty(ref field, value); } = "";
+    public string? DurationError { get; private set => SetProperty(ref field, value); }
+
+    private void OnIntroChanged(object? sender, EventArgs args)
+    {
+        ShowIntro(Project!.Intro);
+        ProjectEdited(sender, args);
+    }
+
+    private void ShowIntro(IntroTiming intro)
+    {
+        DurationText = intro.Seconds.ToString("0.###", CultureInfo.CurrentCulture);
+        DurationError = null;
+        string rate = intro.RateDenominator == 1 ? intro.RateNumerator.ToString(CultureInfo.CurrentCulture) :
+            $"{intro.RateNumerator}/{intro.RateDenominator}";
+        string frames = intro.FrameCount == 1 ? "1 frame, index 0" : $"{intro.FrameCount} frames, indexed 0–{intro.LastFrameIndex}";
+        DurationSummary = $"Applied  {DurationText} s at {rate} fps (provisional)  •  {frames}";
+        if (intro.ActualSeconds != intro.Seconds)
+            DurationSummary += $"  •  Playback ≈ {intro.ActualSeconds:0.######} s";
+    }
+
+    public void ApplyDuration()
+    {
+        if (Project == null || IsReadOnly || IsBusy) return;
+        var culture = CultureInfo.CurrentCulture;
+        string text = DurationText.Trim();
+        string separator = culture.NumberFormat.NumberDecimalSeparator;
+        int split = text.IndexOf(separator, StringComparison.Ordinal);
+        if ((split >= 0 && text.Length - split - separator.Length > IntroTiming.FractionDigits) ||
+            !decimal.TryParse(text, NumberStyles.AllowDecimalPoint, culture, out var seconds) || seconds <= 0)
+        {
+            DurationError = "Enter positive seconds with up to three decimal places.";
+            return;
+        }
+        try
+        {
+            if (Project.Intro.Seconds == seconds) ShowIntro(Project.Intro);
+            else Project.SetIntroDuration(seconds);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            DurationError = $"Choose a duration that gives between 1 and {int.MaxValue:N0} frames.";
+        }
+    }
 
     private const int DiskFull = unchecked((int)0x80070070);
     private const int HandleDiskFull = unchecked((int)0x80070027);

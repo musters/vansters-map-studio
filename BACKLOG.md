@@ -1039,15 +1039,19 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 ### REQ-067 --- Intro duration
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-011
 
 **Requirement:** Default 15 seconds, configurable including 10--15 seconds; define exact frame count.
 
 **Acceptance criteria:**
 
-- [ ] 30 fps and 15 seconds yields 450 frames indexed 0--449.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] 30 fps and 15 seconds yields 450 frames indexed 0--449.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — The [project summary](README.md#set-the-intro-duration) accepts seconds to millisecond precision and shows the applied frame range at a provisional 30 fps. [Timing tests](tests/VanstersMapStudio.Tests/IntroTimingTests.cs) and [compiled WPF controls](tests/VanstersMapStudio.Tests/StartupTests.cs) verified 450 frames at 15 seconds and 300 at 10 seconds, rational rates, rounding half frames up, actual duration, invalid input, localized editing, save/reopen, older files and read-only access. Release built without warnings. All 367 tests passed with no skips.
+
+**Visual checks** — Inspected the summary offscreen at widths of 850 and 440 pixels. The default showed frames 0–449. At 10.05 seconds the narrow view showed frames 0–301 and the rounded playback duration without clipping.
 
 ### REQ-068 --- Intro phases
 
