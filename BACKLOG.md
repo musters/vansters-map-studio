@@ -1323,15 +1323,19 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 ### REQ-087 --- Offscreen rendering
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-086
 
 **Requirement:** Render at output pixel dimensions independent of display DPI and preview size.
 
 **Acceptance criteria:**
 
-- [ ] 4K output has exact dimensions even on lower-resolution monitor.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] 4K output has exact dimensions even on lower-resolution monitor.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Offscreen rendering](src/VanstersMapStudio.Core/Rendering/IntroSnapshot.cs) uses the captured intro preset and a caller-owned buffer. [Snapshot tests](tests/VanstersMapStudio.Tests/IntroSnapshotTests.cs) rendered 1920×1080 and 3840×2160 Direct2D frames after evaluating previews at simulated 100%, 150% and 200% scaling. Checks covered the projected route position, title ink bounds, last pixel, invalid buffers, cancellation and preset changes. Release built without warnings. All 402 tests passed with no skips.
+
+**Display check** — Windows reported 2560×1600 on the test machine before and after the UHD run. The 3840×2160 output occupied exactly 33,177,600 bytes of packed BGRA pixels.
 
 ### REQ-088 --- FFmpeg and ffprobe discovery
 

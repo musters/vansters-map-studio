@@ -15,18 +15,17 @@ public sealed class IntroSnapshot
     private readonly SafeMargins _margins;
     private readonly IconImage? _icon;
     public IntroSchedule Schedule { get; }
-    public FrameSize Size { get; }
+    public FrameSize OutputSize { get; }
 
     public IntroSnapshot(ProjectOutput output, RouteOnlyMap map, RouteBounds bounds,
-        MapLabelLayout? labels, SafeMargins margins, IconImage? icon = null, FrameSize? previewSize = null)
+        MapLabelLayout? labels, SafeMargins margins, IconImage? icon = null)
     {
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(bounds);
         ArgumentNullException.ThrowIfNull(margins);
         Schedule = output.Schedule ?? throw new ArgumentException("An intro needs at least four frames.", nameof(output));
-        Size = previewSize ?? output.Preset.IntroSize;
-        _ = Size.ByteCount;
+        OutputSize = output.Preset.IntroSize;
         _map = map;
         _bounds = bounds;
         _labels = labels;
@@ -34,13 +33,35 @@ public sealed class IntroSnapshot
         _icon = icon;
     }
 
-    public EvaluatedFrame Evaluate(int frameIndex, CancellationToken token = default)
+    // The caller can reuse one packed BGRA buffer. Only consume it on success.
+    public FontManifest RenderOutput(IFrameRenderer renderer, int frameIndex, Span<byte> destination,
+        CancellationToken token = default)
     {
         token.ThrowIfCancellationRequested();
-        var camera = Schedule.CameraAt(frameIndex, _bounds, Size);
+        ArgumentNullException.ThrowIfNull(renderer);
+        if (destination.Length != OutputSize.ByteCount)
+            throw new ArgumentException("Supply one packed BGRA frame at the intro preset size.", nameof(destination));
+        var frame = Evaluate(frameIndex, token);
+        var fonts = renderer.Render(frame.Scene, frame.Camera, frame.Size, frame.State, destination, token);
+        token.ThrowIfCancellationRequested();
+        return fonts;
+    }
+
+    public EvaluatedFrame Evaluate(int frameIndex, CancellationToken token = default) =>
+        EvaluateAt(frameIndex, OutputSize, token);
+
+    // Viewport dimensions apply only to this call, even when rendering the same index again.
+    public EvaluatedFrame EvaluatePreview(int frameIndex, FrameSize size, CancellationToken token = default) =>
+        EvaluateAt(frameIndex, size, token);
+
+    private EvaluatedFrame EvaluateAt(int frameIndex, FrameSize size, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        _ = size.ByteCount;
+        var camera = Schedule.CameraAt(frameIndex, _bounds, size);
         // A rounded display percentage can cross a segment boundary at a gap.
         double metres = Schedule.DistanceAt(frameIndex, _map.TotalMetres);
-        var state = _map.At(frameIndex, metres, camera, Size, _labels, _margins, [], _icon, token);
-        return new(_map.Scene, camera, Size, state);
+        var state = _map.At(frameIndex, metres, camera, size, _labels, _margins, [], _icon, token);
+        return new(_map.Scene, camera, size, state);
     }
 }

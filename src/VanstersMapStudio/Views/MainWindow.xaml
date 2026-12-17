@@ -154,6 +154,7 @@
                             <StackPanel Margin="0,0,12,6">
                                 <Label Content="Intro _preset" Target="{Binding ElementName=IntroResolutionInput}"/>
                                 <ComboBox x:Name="IntroResolutionInput" ItemsSource="{Binding Resolutions}" MinWidth="158"
+                                          ToolTip="Sets the intro frame size in pixels. Map window size and Windows display scaling do not change it."
                                           SelectedValuePath="Key" DisplayMemberPath="Value" SelectedValue="{Binding Resolution}"/>
                             </StackPanel>
                             <StackPanel Margin="0,0,12,6">

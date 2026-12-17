@@ -371,7 +371,7 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
         {
             var styled = scene.WithStyle(theme, display, token);
             var evaluated = frame is int index
-                ? new IntroSnapshot(output, styled, bounds, layout, margins, icon, size).Evaluate(index, token)
+                ? new IntroSnapshot(output, styled, bounds, layout, margins, icon).EvaluatePreview(index, size, token)
                 : new EvaluatedFrame(styled.Scene, camera, size,
                     styled.At(0, manualMetres, camera, size, layout, margins, [], icon, token));
             var image = PreviewBitmap.Render(renderer, evaluated.Scene, evaluated.Camera, evaluated.Size,

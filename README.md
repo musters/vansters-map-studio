@@ -99,6 +99,8 @@ Use the project summary to choose the following settings. You can edit them with
 
 Choose **Apply duration and presets** to validate all fields together. Check the applied dimensions, rate, frame range and playback duration, then press **Ctrl+S**. Only the selected H.264 mode and its value are saved. An invalid edit leaves the previous settings intact. At 30000/1001 fps, 15 requested seconds round to 450 frames lasting 15.015 seconds. The [same timing calculation](#set-the-intro-duration) supplies the project summary and the encoder input.
 
+The intro preset sets the exact pixel dimensions of each offscreen frame. You can choose UHD on a smaller monitor. Resizing the map or changing Windows display scaling affects only the preview. The renderer calculates the camera and label positions at the selected output size.
+
 Applying presets does not write media. Timeline playback, resource preflight, export commands and final file validation are planned separately.
 
 ## Save a project
@@ -419,7 +421,9 @@ The C# and WPF shell uses MVVM with no NuGet package references. The window in `
 
 At startup, the application creates one [composition root](src/VanstersMapStudio/CompositionRoot.cs). Each window receives a separate view model. Storage, preview and export capability interfaces are shared within that application instance. The default composition enables project storage and the route viewport. Export controls remain unavailable.
 
-The shell references four libraries. Core targets plain .NET 10 and has no project references. It converts between WGS84 and [a fixed local UTM grid](docs/accuracy.md#local-wgs84-transform) without a map provider. Routes, landmark anchors and rasters share [one project grid and screen transform](docs/accuracy.md#project-grid-and-layer-alignment). Infrastructure, Rendering and Export each reference only Core. These project boundaries are in place for future features. Preview and export will evaluate the same scene at a given frame. The offscreen CPU renderer uses Direct2D, Windows Imaging Component (WIC) and DirectWrite. See the [native rendering trial](docs/rendering-trial.md) for sample frames and measurements. The route viewport displays static frames. Animation playback is planned.
+The shell references four libraries. Core targets plain .NET 10 and has no project references. It converts between WGS84 and [a fixed local UTM grid](docs/accuracy.md#local-wgs84-transform) without a map provider. Routes, landmark anchors and rasters share [one project grid and screen transform](docs/accuracy.md#project-grid-and-layer-alignment). Infrastructure, Rendering and Export each reference only Core.
+
+Preview and offscreen output share the [intro frame evaluator](src/VanstersMapStudio.Core/Rendering/IntroSnapshot.cs). The CPU renderer uses Direct2D, Windows Imaging Component (WIC) and DirectWrite. See the [native rendering trial](docs/rendering-trial.md) for sample frames and measurements. The route viewport displays static frames. Animation playback is planned.
 
 GPS processing, map assets and exports will stay on the device. Keep personal recordings and licensed maps outside the repository or in the ignored `local/` directory at its root. Use synthetic data for shared test fixtures.
 
