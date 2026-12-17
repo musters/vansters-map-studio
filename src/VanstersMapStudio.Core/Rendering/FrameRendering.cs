@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Text.Json.Serialization;
 using System.Threading;
@@ -47,16 +48,39 @@ public readonly record struct Rgba(
     [property: JsonRequired] byte B,
     byte A = 255);
 
-public sealed record FrameScene(Rgba Background, ImmutableArray<DrawItem> Layers);
+public sealed record FrameScene(Rgba Background, ImmutableArray<DrawItem> Layers)
+{
+    public LayerOrder Order { get; init; } = LayerOrder.Default;
+
+    public IEnumerable<DrawItem> InDrawOrder(FrameState state, CancellationToken token = default)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(Order);
+        token.ThrowIfCancellationRequested();
+        if (Layers.IsDefault || state.Foreground.IsDefault)
+            throw new ArgumentException("Initialize both layer collections.");
+        return Order.Compose(Layers, state.Foreground, token);
+    }
+}
+
 public sealed record FrameState(int FrameIndex, ImmutableArray<DrawItem> Foreground);
 
-public abstract record DrawItem;
+public abstract record DrawItem
+{
+    protected DrawItem(MapLayer layer) => Layer = layer;
 
-public sealed record RouteStroke(ImmutableArray<MapPoint> Points, Rgba Color, float WidthPixels) : DrawItem;
+    public MapLayer Layer
+    {
+        get;
+        init => field = Enum.IsDefined(value) ? value : throw new ArgumentOutOfRangeException(nameof(value));
+    }
+}
+
+public sealed record RouteStroke(ImmutableArray<MapPoint> Points, Rgba Color, float WidthPixels) : DrawItem(MapLayer.RecordedRoute);
 
 public sealed record MapText(MapPoint TopLeft, string Text, string FontFamily,
-    float FontSizePixels, Rgba Color) : DrawItem;
+    float FontSizePixels, Rgba Color) : DrawItem(MapLayer.Labels);
 
 // Both corners are outer pixel edges. Source bytes have the same layout as the output.
 public sealed record MapRaster(MapPoint TopLeft, MapPoint BottomRight, FrameSize Size,
-    ImmutableArray<byte> PremultipliedBgra) : DrawItem;
+    ImmutableArray<byte> PremultipliedBgra) : DrawItem(MapLayer.Terrain);

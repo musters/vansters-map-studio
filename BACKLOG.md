@@ -754,15 +754,17 @@ Verification so far (REQ-039) — [Commercial video review](README.md#commercial
 ### REQ-048 --- Layer ordering
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-005
 
 **Requirement:** Draw background, terrain, water, roads, reference route, recorded route, markers, labels and attribution in explicit order.
 
 **Acceptance criteria:**
 
-- [ ] Overlapping layers follow configured order in preview and export.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Overlapping layers follow configured order in preview and export.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Layer order tests](tests/VanstersMapStudio.Tests/LayerOrderTests.cs) supplied overlapping shapes for all nine layers in reverse order across static and frame-specific inputs. The WPF preview and decoded PNG matched pixel-for-pixel with the default order and with water and roads swapped. Tests covered stable within-layer order, invalid configurations and cancellation. Release built without warnings and all 286 tests passed. [Layer order](README.md#layer-order) is configured per scene in code.
 
 ### REQ-049 --- Theme model
 

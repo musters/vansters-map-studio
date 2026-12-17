@@ -6,6 +6,13 @@ namespace VanstersMapStudio.Export;
 
 public static class PngPixels
 {
+    public static void RenderStraightBgra(IFrameRenderer renderer, FrameScene scene, FrameCamera camera,
+        FrameSize size, FrameState state, Span<byte> destination, CancellationToken token = default)
+    {
+        renderer.Render(scene, camera, size, state, destination, token);
+        ConvertToStraightBgra(size, destination, token);
+    }
+
     // Consume a private export buffer once. WIC accepts straight BGRA8 and writes
     // RGBA in the PNG. Never convert a shared preview surface in place.
     public static void ConvertToStraightBgra(FrameSize size, Span<byte> pixels,

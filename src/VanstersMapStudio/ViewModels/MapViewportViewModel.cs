@@ -1,9 +1,7 @@
 using System;
-using System.Buffers;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using VanstersMapStudio.Core;
 using VanstersMapStudio.Core.Rendering;
@@ -16,7 +14,7 @@ public sealed class MapViewportViewModel(RouteGeometry route, MapTheme theme, IF
 {
     private const double MaximumZoom = 4096;
     private const double MinimumZoom = 1d / 16;
-    private const double BitmapDpi = 96;
+    private static readonly FrameState StaticFrame = new(0, []);
     private readonly CancellationTokenSource _lifetime = new();
     private RouteBounds? _bounds;
     private FrameScene? _scene;
@@ -107,7 +105,8 @@ public sealed class MapViewportViewModel(RouteGeometry route, MapTheme theme, IF
             var camera = Camera;
             try
             {
-                var bitmap = await Task.Run(() => Render(size, camera, token), token);
+                var bitmap = await Task.Run(() =>
+                    PreviewBitmap.Render(renderer, _scene!, camera, size, StaticFrame, token), token);
                 if (token.IsCancellationRequested) return;
                 if (size != Size) continue;
                 Image = bitmap;
@@ -120,21 +119,6 @@ public sealed class MapViewportViewModel(RouteGeometry route, MapTheme theme, IF
                 Status = "Could not draw the map. Try Fit or reduce the window size.";
             }
         }
-    }
-
-    private BitmapSource Render(FrameSize size, FrameCamera camera, CancellationToken token)
-    {
-        var pixels = ArrayPool<byte>.Shared.Rent(size.ByteCount);
-        try
-        {
-            renderer.Render(_scene!, camera, size, new FrameState(0, []), pixels.AsSpan(0, size.ByteCount), token);
-            token.ThrowIfCancellationRequested();
-            var bitmap = BitmapSource.Create(size.Width, size.Height, BitmapDpi, BitmapDpi,
-                PixelFormats.Pbgra32, null, pixels, size.Stride);
-            bitmap.Freeze();
-            return bitmap;
-        }
-        finally { ArrayPool<byte>.Shared.Return(pixels, clearArray: true); }
     }
 
     public void Dispose()

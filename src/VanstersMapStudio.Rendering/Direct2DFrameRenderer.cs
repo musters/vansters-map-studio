@@ -1,6 +1,5 @@
 using System;
 using System.Buffers;
-using System.Collections.Immutable;
 using System.Threading;
 using VanstersMapStudio.Core.Geography;
 using VanstersMapStudio.Core.Rendering;
@@ -19,8 +18,7 @@ public sealed class Direct2DFrameRenderer : IFrameRenderer
         ArgumentNullException.ThrowIfNull(scene);
         ArgumentNullException.ThrowIfNull(state);
         ArgumentOutOfRangeException.ThrowIfNegative(state.FrameIndex);
-        if (scene.Layers.IsDefault || state.Foreground.IsDefault)
-            throw new ArgumentException("Initialize both layer collections.");
+        var items = scene.InDrawOrder(state, cancellationToken);
         if (size.ByteCount != destination.Length)
             throw new ArgumentException("Expected one tightly packed BGRA frame.", nameof(destination));
         var transform = new FrameTransform(camera, size);
@@ -41,8 +39,7 @@ public sealed class Direct2DFrameRenderer : IFrameRenderer
             int result;
             try
             {
-                Draw(scene.Layers);
-                Draw(state.Foreground);
+                Draw();
             }
             finally
             {
@@ -53,11 +50,10 @@ public sealed class Direct2DFrameRenderer : IFrameRenderer
             cancellationToken.ThrowIfCancellationRequested();
             CopyPixels(surface.Handle, size, destination);
 
-            void Draw(ImmutableArray<DrawItem> items)
+            void Draw()
             {
                 foreach (var item in items)
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
                     switch (item)
                     {
                         case MapRaster raster:

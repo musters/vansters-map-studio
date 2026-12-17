@@ -101,6 +101,12 @@ After importing or reopening a recorded route, choose **Open map** in the projec
 
 The status line shows the UTM grid's EPSG code and metres per rendered pixel. The preview follows display scaling and caps its longer side at 4,096 pixels to bound memory use. A fitted map refits on resize. After manual navigation, resizing keeps the camera centre and scale. Navigation works in read-only projects and does not change the saved project. Reopening the map starts with the full route.
 
+### Layer order
+
+The viewport and export renderer use the same [drawing order](src/VanstersMapStudio.Core/Rendering/LayerOrder.cs). From back to front, the default is background → terrain → water → roads → reference route → recorded route → markers → labels → attribution.
+
+Each scene can reorder the middle layers in code. Background stays first and attribution stays last. Within a layer, items draw in insertion order, with frame-specific items after static ones. This lets progress cover the recorded route while labels remain visible above it. The current viewport displays the recorded route on the project background. Additional layer controls and export dialogs are planned.
+
 ### Surface distance
 
 The project summary shows the total WGS84 surface distance in metres for a verified GPX recording. Import and reopen calculate the running total at each original sample. Consecutive duplicate positions add exactly zero. The first sample after a gap keeps the previous total. Elevation, timestamps and display processing do not affect this measurement. A large jump within a segment still counts even when the app flags it for review.

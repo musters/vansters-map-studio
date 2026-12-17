@@ -110,11 +110,16 @@ public sealed class PngAlphaTests
 
     private static byte[] RoundTrip(FrameSize size, byte[] source)
     {
+        byte[] pixels = (byte[])source.Clone();
+        PngPixels.ConvertToStraightBgra(size, pixels);
+        return EncodeAndDecode(size, pixels);
+    }
+
+    internal static byte[] EncodeAndDecode(FrameSize size, byte[] pixels)
+    {
         const double dpi = 96;
         const int pngColorTypeOffset = 25;
         const byte rgba = 6;
-        byte[] pixels = (byte[])source.Clone();
-        PngPixels.ConvertToStraightBgra(size, pixels);
         var bitmap = BitmapSource.Create(size.Width, size.Height, dpi, dpi, PixelFormats.Bgra32,
             null, pixels, size.Stride);
         var encoder = new PngBitmapEncoder();
