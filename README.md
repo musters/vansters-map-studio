@@ -111,6 +111,14 @@ Select **Open map** in a writable project. The full route starts in gray with an
 
 Choose **Apply stroke** to update the map without changing your view. Close the map and press **Ctrl+S** to save the project. Closing without applying ignores pending control edits. Read-only maps show the saved values with editing disabled. Older project files without cap or join settings use Flat and Miter. The drawing backend uses [Direct2D stroke styles](https://learn.microsoft.com/en-us/windows/win32/api/d2d1/ns-d2d1-d2d1_stroke_style_properties).
 
+### Preview route progress
+
+In **Open map**, drag **Progress** to preview the distance travelled. At 0% the route is gray. At 50% the first half of the recorded distance is red, even if that point falls between GPS samples. At 100% the red stroke follows the entire route. Gaps between segments stay empty and contribute no distance.
+
+With the slider focused, use the arrow keys to adjust progress or press **Home** for 0% and **End** for 100%. The moving tip stops at the selected position even with round or square caps. The progress stroke has its own theme width, so a wider gray route can remain visible along its edges.
+
+You can preview progress in read-only projects. Moving the slider leaves the project unchanged. Reopening the map resets progress to 0%.
+
 ### Layer order
 
 The viewport and export renderer use the same [drawing order](src/VanstersMapStudio.Core/Rendering/LayerOrder.cs). From back to front, the default is background → terrain → water → roads → reference route → recorded route → markers → labels → attribution.

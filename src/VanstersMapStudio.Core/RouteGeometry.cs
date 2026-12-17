@@ -16,6 +16,7 @@ public sealed class RouteGeometry
     private readonly ImmutableArray<ImmutableArray<Wgs84Point>> _segments;
     private readonly RouteProcessingSettings _processing;
     private readonly ProjectGrid? _grid;
+    private readonly RouteDistances? _distances;
 
     public RouteGeometry(AdventureProject project)
     {
@@ -23,6 +24,7 @@ public sealed class RouteGeometry
         _segments = project.RouteSegments;
         _processing = project.Processing;
         _grid = project.Grid;
+        _distances = project.Recording?.Distances;
     }
 
     // Only supply landmark anchors selected for fitting. Single samples are
@@ -75,6 +77,35 @@ public sealed class RouteGeometry
         }
     }
 
+    public RouteProgress PrepareProgress(ProjectProjection projection, MapTheme theme, CancellationToken token = default)
+    {
+        var distances = _distances ?? RouteDistances.Measure(_segments, token);
+        var parts = ImmutableArray.CreateBuilder<RouteProgress.Part>();
+        foreach (var (index, points) in ProjectSegments(projection, token))
+        {
+            var raw = _segments[index];
+            var cumulative = distances.CumulativeMetres[index];
+            if (cumulative[0] == cumulative[^1]) continue;
+
+            // Only collapsed segments need a lookup from original sample to displayed vertex.
+            ImmutableArray<int> displayIndices = [];
+            if (raw.Length != points.Length)
+            {
+                var indices = ImmutableArray.CreateBuilder<int>(raw.Length);
+                int vertex = -1;
+                for (int i = 0; i < raw.Length; i++)
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (!_processing.OmitPosition(raw.AsSpan(), i)) vertex++;
+                    indices.Add(vertex);
+                }
+                displayIndices = indices.MoveToImmutable();
+            }
+            parts.Add(new RouteProgress.Part(index, points, displayIndices));
+        }
+        return new RouteProgress(projection, distances, parts.ToImmutable(), theme);
+    }
+
     public ImmutableArray<RouteStroke> CreateStrokes(ProjectProjection projection, MapTheme theme,
         CancellationToken token = default) =>
         CreateStrokes(projection, theme.Route, theme.RouteWidthPixels, token, theme.RouteCap, theme.RouteJoin);
@@ -83,17 +114,24 @@ public sealed class RouteGeometry
         float widthPixels, CancellationToken token = default, StrokeCap cap = StrokeCap.Flat,
         StrokeJoin join = StrokeJoin.Miter)
     {
+        var strokes = ImmutableArray.CreateBuilder<RouteStroke>();
+        foreach (var (_, points) in ProjectSegments(projection, token))
+            strokes.Add(new RouteStroke(points, color, widthPixels, cap, join));
+        return strokes.ToImmutable();
+    }
+
+    private IEnumerable<(int Index, ImmutableArray<MapPoint> Points)> ProjectSegments(
+        ProjectProjection projection, CancellationToken token)
+    {
         ArgumentNullException.ThrowIfNull(projection);
         token.ThrowIfCancellationRequested();
-        var strokes = ImmutableArray.CreateBuilder<RouteStroke>();
-        foreach (var segment in _segments)
+        for (int index = 0; index < _segments.Length; index++)
         {
             token.ThrowIfCancellationRequested();
+            var segment = _segments[index];
             if (segment.Length < 2) continue;
             var points = projection.ProjectSegment(segment.AsSpan(), token, _processing);
-            if (points.Length >= 2)
-                strokes.Add(new RouteStroke(points, color, widthPixels, cap, join));
+            if (points.Length >= 2) yield return (index, points);
         }
-        return strokes.ToImmutable();
     }
 }

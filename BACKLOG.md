@@ -814,15 +814,17 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 ### REQ-052 --- Progress stroke
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-051, REQ-028
 
 **Requirement:** Render travelled portion in red above gray route; support partial segment endpoint.
 
 **Acceptance criteria:**
 
-- [ ] At 0% no red; at 100% entire route red; no future segment colored.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] At 0% no red; at 100% entire route red; no future segment colored.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Progress stroke tests](tests/VanstersMapStudio.Tests/ProgressStrokeTests.cs) compared preview and decoded PNG pixels at 0%, 25%, 50%, 75% and 100%, checked segment gaps and verified the interpolated tip with all three cap styles. [GPX tests](tests/VanstersMapStudio.Tests/GpxImportTests.cs) covered collapsed repeated points and the [viewport test](tests/VanstersMapStudio.Tests/ViewportTests.cs) exercised the [Progress slider](README.md#preview-route-progress). Release built without warnings and all 303 tests passed.
 
 ### REQ-053 --- Activity marker
 

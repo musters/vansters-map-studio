@@ -83,7 +83,13 @@ public enum StrokeCap { Flat, Square, Round }
 public enum StrokeJoin { Miter, Bevel, Round }
 
 public sealed record RouteStroke(ImmutableArray<MapPoint> Points, Rgba Color, float WidthPixels,
-    StrokeCap Cap = StrokeCap.Flat, StrokeJoin Join = StrokeJoin.Miter) : DrawItem(MapLayer.RecordedRoute);
+    StrokeCap Cap = StrokeCap.Flat, StrokeJoin Join = StrokeJoin.Miter) : DrawItem(MapLayer.RecordedRoute)
+{
+    // Draw through the indexed vertex, then only as far as the interpolated tip.
+    public StrokeTip? Tip { get; init; }
+}
+
+public readonly record struct StrokeTip(int StartIndex, MapPoint Position);
 
 public sealed record MapText(MapPoint TopLeft, string Text, string FontFamily,
     float FontSizePixels, Rgba Color) : DrawItem(MapLayer.Labels);

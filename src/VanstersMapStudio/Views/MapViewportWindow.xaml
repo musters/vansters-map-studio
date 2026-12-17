@@ -1,7 +1,7 @@
 <Window x:Class="VanstersMapStudio.Views.MapViewportWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Route map — Vansters Map Studio" Width="960" Height="680" MinWidth="440" MinHeight="300"
+        Title="Route map — Vansters Map Studio" Width="960" Height="680" MinWidth="440" MinHeight="360"
         WindowStartupLocation="CenterOwner" UseLayoutRounding="True"
         Loaded="LoadMap" PreviewKeyDown="Navigate" DpiChanged="DisplayChanged">
     <DockPanel>
@@ -29,6 +29,14 @@
             <TextBlock Text="{Binding StrokeError}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
         </StackPanel>
         <StackPanel DockPanel.Dock="Bottom" Margin="12,8">
+            <DockPanel Margin="0,0,0,6">
+                <Label Content="_Progress" Target="{Binding ElementName=ProgressSlider}"/>
+                <TextBlock DockPanel.Dock="Right" Width="64" TextAlignment="Right" VerticalAlignment="Center"
+                           Text="{Binding ProgressPercent, StringFormat={}{0:0.#}%}"/>
+                <Slider x:Name="ProgressSlider" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10"
+                        IsMoveToPointEnabled="True" Value="{Binding ProgressPercent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                        VerticalAlignment="Center" ToolTip="Preview distance travelled along the route"/>
+            </DockPanel>
             <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontWeight="SemiBold"
                        AutomationProperties.LiveSetting="Polite"/>
             <TextBlock Text="Drag or use arrows to pan. Scroll to zoom at the pointer. Home fits the route. Esc closes."

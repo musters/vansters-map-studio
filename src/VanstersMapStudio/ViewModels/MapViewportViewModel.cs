@@ -16,7 +16,18 @@ public sealed class MapViewportViewModel(RouteGeometry route, ProjectTheme proje
 {
     private const double MaximumZoom = 4096;
     private const double MinimumZoom = 1d / 16;
-    private static readonly FrameState StaticFrame = new(0, []);
+    private RouteProgress? _routeProgress;
+    private double _progressPercent;
+    public double ProgressPercent
+    {
+        get => _progressPercent;
+        set
+        {
+            if (!double.IsFinite(value)) throw new ArgumentOutOfRangeException(nameof(value));
+            if (SetProperty(ref _progressPercent, Math.Clamp(value, 0, 100)) && _scene != null && Size != default)
+                _ = RefreshAsync();
+        }
+    }
     private readonly CancellationTokenSource _lifetime = new();
     private RouteBounds? _bounds;
     private FrameScene? _scene;
@@ -94,18 +105,19 @@ public sealed class MapViewportViewModel(RouteGeometry route, ProjectTheme proje
         try
         {
             var theme = projectTheme.Current;
-            var (bounds, scene) = await Task.Run(() =>
+            var (bounds, progress) = await Task.Run(() =>
             {
                 var extent = route.GetBounds(token: token)
                     ?? throw new ArgumentException("No route locations are available.");
-                var strokes = route.CreateStrokes(extent.Projection, theme, token);
-                if (strokes.IsEmpty)
-                    throw new ArgumentException("The map needs at least two points in the same segment.");
-                return (extent, new FrameScene(theme.Background, [.. strokes]));
+                var prepared = route.PrepareProgress(extent.Projection, theme, token);
+                if (prepared.BaseStrokes.IsEmpty)
+                    throw new ArgumentException("The map needs two distinct positions in the same segment.");
+                return (extent, prepared);
             }, token);
             if (token.IsCancellationRequested) return;
             _bounds = bounds;
-            _scene = scene;
+            _routeProgress = progress;
+            _scene = new FrameScene(theme.Background, progress.BaseStrokes);
             CanEditStroke = !readOnly;
             await FitAsync();
         }
@@ -166,10 +178,16 @@ public sealed class MapViewportViewModel(RouteGeometry route, ProjectTheme proje
             var size = Size;
             var camera = Camera;
             var scene = _scene!;
+            var progress = _routeProgress!;
+            var theme = projectTheme.Current;
+            double metres = ProgressPercent / 100 * progress.Distances.TotalMetres;
             try
             {
                 var bitmap = await Task.Run(() =>
-                    PreviewBitmap.Render(renderer, scene, camera, size, StaticFrame, token), token);
+                {
+                    var state = new FrameState(0, progress.Travelled(metres, theme, token));
+                    return PreviewBitmap.Render(renderer, scene, camera, size, state, token);
+                }, token);
                 if (token.IsCancellationRequested) return;
                 if (size != Size || !ReferenceEquals(scene, _scene)) continue;
                 Image = bitmap;

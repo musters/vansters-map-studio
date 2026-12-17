@@ -85,17 +85,21 @@ public sealed class Direct2DFrameRenderer : IFrameRenderer
                     || !float.IsFinite(route.WidthPixels) || route.WidthPixels <= 0)
                     throw new ArgumentException("A route stroke needs two points and a positive width.");
 
-                var points = ArrayPool<Point>.Shared.Rent(route.Points.Length);
+                if (route.Tip is { } tip && (tip.StartIndex < 0 || tip.StartIndex >= route.Points.Length - 1))
+                    throw new ArgumentOutOfRangeException(nameof(route), "The progress tip must lie on a route leg.");
+                int count = route.Tip is { } end ? end.StartIndex + 2 : route.Points.Length;
+                var points = ArrayPool<Point>.Shared.Rent(count);
                 try
                 {
                     const int cancellationInterval = 1024;
-                    for (int i = 0; i < route.Points.Length; i++)
+                    for (int i = 0; i < count; i++)
                     {
                         if (i % cancellationInterval == 0)
                             cancellationToken.ThrowIfCancellationRequested();
-                        points[i] = Project(route.Points[i]);
+                        points[i] = Project(i == count - 1 && route.Tip is { } active
+                            ? active.Position : route.Points[i]);
                     }
-                    Stroke(d2d, target.Handle, points.AsSpan(0, route.Points.Length), route);
+                    Stroke(d2d, target.Handle, points.AsSpan(0, count), route);
                 }
                 finally { ArrayPool<Point>.Shared.Return(points, clearArray: true); }
             }

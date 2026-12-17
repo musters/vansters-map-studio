@@ -141,6 +141,14 @@ public sealed class ViewportTests
                         Assert.Contains("32618", model.Status);
                         var fit = model.Camera;
                         await dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                        var slider = Assert.IsType<Slider>(window.FindName("ProgressSlider"));
+                        Assert.Equal(0, slider.Value);
+                        var initial = model.Image;
+                        slider.Value = 50;
+                        await model.FitAsync();
+                        Assert.Equal(50, model.ProgressPercent);
+                        Assert.NotSame(initial, model.Image);
+                        Assert.Equal(fit, model.Camera);
                         var width = Assert.IsType<TextBox>(window.FindName("WidthInput"));
                         var cap = Assert.IsType<ComboBox>(window.FindName("CapInput"));
                         var join = Assert.IsType<ComboBox>(window.FindName("JoinInput"));

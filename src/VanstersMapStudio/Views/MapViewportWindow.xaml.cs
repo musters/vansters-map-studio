@@ -82,6 +82,7 @@ public partial class MapViewportWindow : Window
 
     private void Navigate(object sender, KeyEventArgs e)
     {
+        if (ProgressSlider.IsKeyboardFocusWithin && e.Key != Key.Escape) return;
         if (StyleEditor.IsKeyboardFocusWithin && (e.Key != Key.Escape || CapInput.IsDropDownOpen || JoinInput.IsDropDownOpen))
             return;
         double dx = _model.Size.Width * KeyboardPanFraction;

@@ -316,6 +316,12 @@ public sealed class GpxImportTests : IDisposable, IPreviewService, IExportServic
         Assert.Empty(project.DisplaySegment(2));
         var route = new RouteGeometry(project);
         var projection = new Core.Geography.ProjectProjection(new(17, Core.Geography.Hemisphere.North));
+        var progress = route.PrepareProgress(projection, project.Theme.Current);
+        var halfway = (recording.Distances.CumulativeMetres[0][2] + total) / 2;
+        var travelled = Assert.IsType<Core.Rendering.RouteStroke>(
+            Assert.Single(progress.Travelled(halfway, project.Theme.Current)));
+        Assert.Equal(1, travelled.Tip!.Value.StartIndex);
+        Assert.Equal(recording.Distances.PositionAt(halfway)!.Value.Project(projection), travelled.Tip.Value.Position);
         var stroke = Assert.Single(route.CreateStrokes(projection, new(255, 0, 0), 2));
         Assert.Equal(3, stroke.Points.Length);
         var legs = route.Legs().ToArray();

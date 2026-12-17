@@ -171,12 +171,12 @@ internal static unsafe class WindowsGraphics
         draw(target, bitmap.Handle, &destination, 1, linear, 0);
     }
 
-    // D2D1_STROKE_STYLE_PROPERTIES, solid line, matching caps at both ends.
+    // D2D1_STROKE_STYLE_PROPERTIES, solid line. A moving tip ends flat at its exact position.
     [StructLayout(LayoutKind.Sequential)]
     private readonly record struct StrokeProperties(uint StartCap, uint EndCap, uint DashCap,
         uint LineJoin, float MiterLimit, uint DashStyle, float DashOffset);
 
-    private static Owned? CreateStrokeStyle(nint factory, StrokeCap cap, StrokeJoin join)
+    private static Owned? CreateStrokeStyle(nint factory, StrokeCap cap, StrokeJoin join, bool partial)
     {
         if (cap == StrokeCap.Flat && join == StrokeJoin.Miter) return null;
         const int createStrokeStyle = 11;
@@ -191,7 +191,7 @@ internal static unsafe class WindowsGraphics
             StrokeJoin.Miter => 0, StrokeJoin.Bevel => 1, StrokeJoin.Round => 2,
             _ => throw new ArgumentOutOfRangeException(nameof(join))
         };
-        var properties = new StrokeProperties(nativeCap, nativeCap, 0, nativeJoin, miterLimit, 0, 0);
+        var properties = new StrokeProperties(nativeCap, partial ? 0 : nativeCap, 0, nativeJoin, miterLimit, 0, 0);
         var create = (delegate* unmanaged[Stdcall]<nint, StrokeProperties*, float*, uint, nint*, int>)
             Methods(factory)[createStrokeStyle];
         nint handle;
@@ -219,7 +219,7 @@ internal static unsafe class WindowsGraphics
         }
         using var brush = Brush(target, stroke.Color);
         var draw = (delegate* unmanaged[Stdcall]<nint, nint, nint, float, nint, void>)Methods(target)[drawGeometry];
-        using var style = CreateStrokeStyle(factory, stroke.Cap, stroke.Join);
+        using var style = CreateStrokeStyle(factory, stroke.Cap, stroke.Join, stroke.Tip.HasValue);
         draw(target, path.Handle, brush.Handle, stroke.WidthPixels, style?.Handle ?? 0);
     }
 
