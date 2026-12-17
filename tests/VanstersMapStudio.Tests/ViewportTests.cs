@@ -71,12 +71,16 @@ public sealed class ViewportTests
     {
         public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public void Render(FrameScene scene, FrameCamera camera, FrameSize size, FrameState state,
+        public TextMeasurement Measure(string text, ThemeFont font, CancellationToken token = default) =>
+            throw new NotSupportedException();
+
+        public FontManifest Render(FrameScene scene, FrameCamera camera, FrameSize size, FrameState state,
             Span<byte> destination, CancellationToken cancellationToken = default)
         {
             Started.SetResult();
             SpinWait.SpinUntil(() => cancellationToken.IsCancellationRequested, TimeSpan.FromSeconds(5));
             cancellationToken.ThrowIfCancellationRequested();
+            return new([]);
         }
     }
 

@@ -6,11 +6,12 @@ namespace VanstersMapStudio.Export;
 
 public static class PngPixels
 {
-    public static void RenderStraightBgra(IFrameRenderer renderer, FrameScene scene, FrameCamera camera,
+    public static FontManifest RenderStraightBgra(IFrameRenderer renderer, FrameScene scene, FrameCamera camera,
         FrameSize size, FrameState state, Span<byte> destination, CancellationToken token = default)
     {
-        renderer.Render(scene, camera, size, state, destination, token);
+        var fonts = renderer.Render(scene, camera, size, state, destination, token);
         ConvertToStraightBgra(size, destination, token);
+        return fonts;
     }
 
     // Consume a private export buffer once. WIC accepts straight BGRA8 and writes

@@ -37,7 +37,9 @@ public sealed class MainWindowViewModel(
     private void DetachProject()
     {
         if (Project == null) return;
-        Project.Theme.Changed -= ProjectEdited;
+        Project.Theme.Changed -= ThemeEdited;
+        FontReview?.Dispose();
+        FontReview = null;
         Project.Sources.Changed -= ProjectEdited;
         Project.CommercialUse.Changed -= ProjectEdited;
         Project.AssetRegistered -= ProjectEdited;
@@ -51,7 +53,8 @@ public sealed class MainWindowViewModel(
         Project = project;
         SegmentCount = project.RouteSegments.Length;
         RouteWarning = DescribeReview(project.Recording?.Review);
-        project.Theme.Changed += ProjectEdited;
+        project.Theme.Changed += ThemeEdited;
+        ReviewFonts(project);
         project.Sources.Changed += ProjectEdited;
         project.CommercialUse.Changed += ProjectEdited;
         project.AssetRegistered += ProjectEdited;
@@ -59,6 +62,28 @@ public sealed class MainWindowViewModel(
         project.ProcessingChanged += OnProcessingChanged;
         UpdateProcessingSummary();
         HasUnsavedProject = _saved == null;
+    }
+
+    private ProjectFontReview? _fontReview;
+    public ProjectFontReview? FontReview
+    {
+        get => _fontReview;
+        private set => SetProperty(ref _fontReview, value);
+    }
+
+    private void ReviewFonts(AdventureProject project)
+    {
+        var theme = project.Theme.Current;
+        if (renderer == null || (FontReview?.Title == theme.TitleFont && FontReview.Label == theme.LabelFont))
+            return;
+        FontReview?.Dispose();
+        FontReview = new ProjectFontReview(renderer, project);
+    }
+
+    private void ThemeEdited(object? sender, EventArgs args)
+    {
+        ReviewFonts(Project!);
+        ProjectEdited(sender, args);
     }
 
     private void ProjectEdited(object? sender, EventArgs args)

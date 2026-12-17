@@ -1796,6 +1796,10 @@ Verification so far (REQ-088) — Settings checks both versions and libx264 avai
 - [ ] Missing font and unsupported glyph fixtures show visible diagnostics. Preview and export agree on layout and manifests record substitutions.
 - [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
+**Verification so far (REQ-124)** — Seven [font tests](tests/VanstersMapStudio.Tests/FontResolutionTests.cs) covered ordered fallback, missing families, unsupported Unicode, mixed faces, remeasurement, cancellation and reopening without copying fonts. The compiled [project summary](README.md#check-map-fonts) displayed both warnings. WPF preview and decoded PNG pixels matched, with identical serialized [font reports](docs/font-resolution.md) for the frame. The locked Release build passed without warnings and all 328 tests passed with zero skips.
+
+**Manual checks** — None recorded. Keep open until REQ-101 verifies substitutions in the published export manifest. REQ-056 can use the tested font and layout support.
+
 ### REQ-125 --- Geographic and rendering tolerances
 
 **Priority:** P0\

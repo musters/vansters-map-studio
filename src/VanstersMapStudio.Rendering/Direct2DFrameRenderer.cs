@@ -1,6 +1,8 @@
 using System;
 using System.Buffers;
+using System.Collections.Immutable;
 using System.Threading;
+using VanstersMapStudio.Core;
 using VanstersMapStudio.Core.Geography;
 using VanstersMapStudio.Core.Rendering;
 using static VanstersMapStudio.Rendering.WindowsGraphics;
@@ -11,7 +13,14 @@ namespace VanstersMapStudio.Rendering;
 // No COM pointer or pinned memory is retained between calls or shared by worker threads.
 public sealed class Direct2DFrameRenderer : IFrameRenderer
 {
-    public void Render(FrameScene scene, FrameCamera camera, FrameSize size, FrameState state,
+    public TextMeasurement Measure(string text, ThemeFont font, CancellationToken token = default)
+    {
+        token.ThrowIfCancellationRequested();
+        using var writing = new Owned(DWriteCreateFactory(SharedWriteFactory, WriteFactory2, out var write), write);
+        return Text(write, text, font, token);
+    }
+
+    public FontManifest Render(FrameScene scene, FrameCamera camera, FrameSize size, FrameState state,
         Span<byte> destination, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -31,7 +40,8 @@ public sealed class Direct2DFrameRenderer : IFrameRenderer
         {
             using var imaging = new Owned(CoCreateInstance(WicFactoryClass, 0, InProcessServer, WicFactory, out var wic), wic);
             using var factory = new Owned(D2D1CreateFactory(SingleThreadedFactory, D2DFactory, 0, out var d2d), d2d);
-            using var writing = new Owned(DWriteCreateFactory(SharedWriteFactory, WriteFactory, out var write), write);
+            using var writing = new Owned(DWriteCreateFactory(SharedWriteFactory, WriteFactory2, out var write), write);
+            var labels = ImmutableArray.CreateBuilder<TextMeasurement>();
             using var surface = CreateSurface(wic, size);
             using var target = CreateTarget(d2d, surface.Handle);
 
@@ -49,6 +59,7 @@ public sealed class Direct2DFrameRenderer : IFrameRenderer
             Check(result);
             cancellationToken.ThrowIfCancellationRequested();
             CopyPixels(surface.Handle, size, destination);
+            return new FontManifest(labels.ToImmutable());
 
             void Draw()
             {
@@ -70,11 +81,8 @@ public sealed class Direct2DFrameRenderer : IFrameRenderer
                             DrawMarker(d2d, target.Handle, Project(marker.Position), marker);
                             break;
                         case MapText label:
-                            if (string.IsNullOrWhiteSpace(label.FontFamily) || label.FontFamily.Contains('\0')
-                                || string.IsNullOrEmpty(label.Text) || !float.IsFinite(label.FontSizePixels)
-                                || label.FontSizePixels <= 0)
-                                throw new ArgumentException("Invalid label text, font or size.");
-                            Text(write, target.Handle, Project(label.TopLeft), size, label);
+                            labels.Add(Text(write, label.Text, label.Font, cancellationToken,
+                                target.Handle, Project(label.TopLeft), label.Color));
                             break;
                         default:
                             throw new ArgumentException("Unknown drawing item.");

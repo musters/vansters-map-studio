@@ -97,6 +97,25 @@
                     <Separator Margin="0,16"/>
                     <TextBlock x:Name="ProjectActivity" Text="{Binding ActivityName, StringFormat='Activity  •  {0}'}"/>
                     <TextBlock x:Name="ProjectThemeName" Text="{Binding Project.Theme.Current.Name, StringFormat='Theme  •  {0}'}" Margin="0,5"/>
+                    <TextBlock x:Name="FontWarning" Text="{Binding FontReview.Warning}" TextWrapping="Wrap"
+                               FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <Trigger Property="Text" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <Expander Header="Map _fonts and usage rights" Margin="0,4,0,8">
+                        <StackPanel Margin="18,6,0,2">
+                            <TextBlock Text="These checks use the map title and region. Review usage rights for every face before publishing. Font files stay on this computer."
+                                       TextWrapping="Wrap" Margin="0,0,0,8"/>
+                            <TextBlock x:Name="FontDetails" Text="{Binding FontReview.Details}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Expander>
                     <TextBlock x:Name="ProjectRoute" Text="{Binding SegmentCount, StringFormat='Route segments  •  {0}'}"/>
                     <StackPanel Margin="0,8,0,0">
                         <StackPanel.Style>

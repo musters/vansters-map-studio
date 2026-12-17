@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using VanstersMapStudio.Core.Rendering;
@@ -9,7 +12,37 @@ namespace VanstersMapStudio.Core;
 public enum ActivityIcon { Hiking, Canoe, Vehicle }
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record ThemeFont(string Family, float SizePixels);
+public sealed record ThemeFont(string Family, float SizePixels)
+{
+    private const int MaxFamilyLength = 128;
+    private const int MaxFallbacks = 12;
+    public ImmutableArray<string> Fallbacks { get; init; } =
+        ["Segoe UI", "Arial", "Segoe UI Symbol", "Segoe UI Emoji"];
+
+    [JsonIgnore]
+    public IEnumerable<string> SearchOrder => Fallbacks.Prepend(Family).Distinct(StringComparer.OrdinalIgnoreCase);
+
+    public void Validate()
+    {
+        if (!float.IsFinite(SizePixels) || SizePixels <= 0)
+            throw new ArgumentOutOfRangeException(nameof(SizePixels));
+        if (Fallbacks.IsDefault || Fallbacks.Length > MaxFallbacks)
+            throw new ArgumentException($"Specify at most {MaxFallbacks} fallback families.");
+        foreach (string family in Fallbacks.Prepend(Family))
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(family);
+            if (family.Length > MaxFamilyLength || family.Any(char.IsControl) || family.IndexOfAny(['/', '\\', ':']) >= 0)
+                throw new ArgumentException("Specify a local font family name without a path.");
+        }
+    }
+
+    // ImmutableArray's default equality compares backing arrays, including after a JSON round trip.
+    public bool Equals(ThemeFont? other) => other != null && Family == other.Family &&
+        SizePixels.Equals(other.SizePixels) && Fallbacks.IsDefault == other.Fallbacks.IsDefault &&
+        Fallbacks.AsSpan().SequenceEqual(other.Fallbacks.AsSpan());
+
+    public override int GetHashCode() => HashCode.Combine(Family, SizePixels);
+}
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record MapTheme : IJsonOnDeserialized, IJsonOnSerializing
@@ -61,8 +94,7 @@ public sealed record MapTheme : IJsonOnDeserialized, IJsonOnSerializing
     private static void ValidateFont(ThemeFont font)
     {
         ArgumentNullException.ThrowIfNull(font);
-        ArgumentException.ThrowIfNullOrWhiteSpace(font.Family);
-        CheckSize(font.SizePixels, nameof(font.SizePixels));
+        font.Validate();
     }
 
     private static void CheckSize(float value, string field)

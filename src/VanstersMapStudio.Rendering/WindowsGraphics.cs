@@ -7,12 +7,12 @@ namespace VanstersMapStudio.Rendering;
 
 // Private Windows ABI bindings. Slots are zero-based and include inherited methods
 // from IUnknown and ID2D1Resource. See d2d1.h, dwrite.h and wincodec.h.
-internal static unsafe class WindowsGraphics
+internal static unsafe partial class WindowsGraphics
 {
     internal static readonly Guid WicFactoryClass = new("cacaf262-9370-4615-a13b-9f5539da4c0a");
     internal static readonly Guid WicFactory = new("ec5ec8a9-c395-4314-9c77-54d7a935ff70");
     internal static readonly Guid D2DFactory = new("06152247-6f50-465a-9245-118bfd3b6007");
-    internal static readonly Guid WriteFactory = new("b859ee5a-d838-4b5b-a2e8-1adc7d93db48");
+    internal static readonly Guid WriteFactory2 = new("0439fc60-ca44-4994-8dee-3a9af7b732ec");
     private static readonly Guid Pbgra32 = new("6fddc324-4e03-4bfe-b185-3d77768dc910");
 
     internal const int ChangedApartment = unchecked((int)0x80010106);
@@ -324,23 +324,5 @@ internal static unsafe class WindowsGraphics
                 Dot(33, 32, 1.5f, badge.Handle);
                 break;
         }
-    }
-
-    internal static void Text(nint factory, nint target, Point origin, FrameSize size, MapText label)
-    {
-        const int createTextFormat = 15, drawText = 27, setWordWrapping = 5;
-        const uint normalWeight = 400, normalStyle = 0, normalStretch = 5, noWrap = 1;
-        var create = (delegate* unmanaged[Stdcall]<nint, char*, nint, uint, uint, uint, float, char*, nint*, int>)Methods(factory)[createTextFormat];
-        nint handle;
-        int hr;
-        fixed (char* family = label.FontFamily, locale = "en-US")
-            hr = create(factory, family, 0, normalWeight, normalStyle, normalStretch, label.FontSizePixels, locale, &handle);
-        using var format = new Owned(hr, handle);
-        Check(((delegate* unmanaged[Stdcall]<nint, uint, int>)Methods(handle)[setWordWrapping])(handle, noWrap));
-        using var brush = Brush(target, label.Color);
-        var bounds = new Rect(origin.X, origin.Y, origin.X + size.Width, origin.Y + size.Height);
-        var draw = (delegate* unmanaged[Stdcall]<nint, char*, uint, nint, Rect*, nint, uint, uint, void>)Methods(target)[drawText];
-        fixed (char* text = label.Text)
-            draw(target, text, (uint)label.Text.Length, format.Handle, &bounds, brush.Handle, 0, 0);
     }
 }

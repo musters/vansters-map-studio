@@ -12,8 +12,10 @@ public interface IFrameRenderer
 {
     // The caller owns this tightly packed, top-down, premultiplied sRGB BGRA8 output.
     // Only consume the buffer after a successful return.
-    void Render(FrameScene scene, FrameCamera camera, FrameSize size, FrameState state,
+    FontManifest Render(FrameScene scene, FrameCamera camera, FrameSize size, FrameState state,
         Span<byte> destination, CancellationToken cancellationToken = default);
+
+    TextMeasurement Measure(string text, ThemeFont font, CancellationToken token = default);
 }
 
 public readonly record struct FrameSize(int Width, int Height)
@@ -101,8 +103,11 @@ public sealed record ActivityMarker(MapPoint Position, ActivityIcon Icon, float 
     public double RotationRadians { get; init; }
 }
 
-public sealed record MapText(MapPoint TopLeft, string Text, string FontFamily,
-    float FontSizePixels, Rgba Color) : DrawItem(MapLayer.Labels);
+public sealed record MapText(MapPoint TopLeft, string Text, ThemeFont Font, Rgba Color) : DrawItem(MapLayer.Labels)
+{
+    public MapText(MapPoint topLeft, string text, string family, float sizePixels, Rgba color)
+        : this(topLeft, text, new ThemeFont(family, sizePixels), color) { }
+}
 
 // Both corners are outer pixel edges. Source bytes have the same layout as the output.
 public sealed record MapRaster(MapPoint TopLeft, MapPoint BottomRight, FrameSize Size,

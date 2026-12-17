@@ -58,7 +58,10 @@ public class CompositionRootTests
 
     private sealed class TestRenderer : IFrameRenderer
     {
-        public void Render(FrameScene scene, FrameCamera camera, FrameSize size, FrameState state,
+        public TextMeasurement Measure(string text, ThemeFont font, CancellationToken token = default) =>
+            throw new System.NotSupportedException();
+
+        public FontManifest Render(FrameScene scene, FrameCamera camera, FrameSize size, FrameState state,
             System.Span<byte> destination, CancellationToken cancellationToken = default) =>
             throw new System.InvalidOperationException("Creating a view model must not render frames.");
     }

@@ -278,6 +278,16 @@ The [theme model](src/VanstersMapStudio.Core/MapTheme.cs) stores a named version
 
 The [project theme](src/VanstersMapStudio.Core/ProjectTheme.cs) provides a shared immutable snapshot for the intro and minimaps. Tests cover JSON round trips and change notifications. Reopening restores both the theme and its overrides. The composition editors are still planned.
 
+### Check map fonts
+
+Open or create a project. The summary checks the title and region on this computer, even before importing a route. Expand **Map fonts and usage rights** to see the search order, the installed faces used, their versions and any embedded licence descriptions. Review the terms for each face before publishing. The app never downloads, copies or bundles fonts.
+
+If the requested family is missing or a character needs a substitute, the summary warns you. A code such as `U+1F600` identifies a character that could not be displayed with the configured fonts. Check the text and install the appropriate licensed font, then restart the app and reopen the project. Substitutions can change text width. Opening a project on another computer leaves the original request intact.
+
+The theme tries the requested family first. The default fallback order is Segoe UI, Arial, Segoe UI Symbol and Segoe UI Emoji, skipping repeats. Earlier projects inherit this list. Saving records it in the theme, so older builds that reject unfamiliar fields may be unable to reopen the file. Font selection is currently in the theme model. The route viewport does not yet draw title and region labels.
+
+The [font checks](docs/font-resolution.md) use the same layout for preview and PNG tests. The renderer returns font metadata with the frame. Writing a complete export manifest is still planned.
+
 ## Transparent PNG verification
 
 The Export library converts rendered frames to [straight alpha](docs/accuracy.md#png-alpha-conversion). Tests encode and reopen RGBA PNGs using Windows imaging APIs and check route edges over black and white. Still and sequence export controls are planned.

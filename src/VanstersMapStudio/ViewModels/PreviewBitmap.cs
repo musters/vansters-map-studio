@@ -12,12 +12,16 @@ public static class PreviewBitmap
     private const double BitmapDpi = 96;
 
     public static BitmapSource Render(IFrameRenderer renderer, FrameScene scene, FrameCamera camera,
-        FrameSize size, FrameState state, CancellationToken token = default)
+        FrameSize size, FrameState state, CancellationToken token = default) =>
+        Render(renderer, scene, camera, size, state, out _, token);
+
+    public static BitmapSource Render(IFrameRenderer renderer, FrameScene scene, FrameCamera camera,
+        FrameSize size, FrameState state, out FontManifest fonts, CancellationToken token = default)
     {
         var pixels = ArrayPool<byte>.Shared.Rent(size.ByteCount);
         try
         {
-            renderer.Render(scene, camera, size, state, pixels.AsSpan(0, size.ByteCount), token);
+            fonts = renderer.Render(scene, camera, size, state, pixels.AsSpan(0, size.ByteCount), token);
             token.ThrowIfCancellationRequested();
             var bitmap = BitmapSource.Create(size.Width, size.Height, BitmapDpi, BitmapDpi,
                 PixelFormats.Pbgra32, null, pixels, size.Stride);

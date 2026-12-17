@@ -26,8 +26,8 @@ internal static class RenderingScene
         var theme = ProjectTheme.CreateDefault().Current;
         var route = new RouteStroke(points, theme.Route, theme.RouteWidthPixels * scale);
         var progress = new RouteStroke(points[..4], theme.Progress, theme.ProgressWidthPixels * scale);
-        var label = new MapText(At(-380, 300), "North Ridge  12.5 km", theme.LabelFont.Family,
-            theme.LabelFont.SizePixels * scale, theme.Text);
+        var label = new MapText(At(-380, 300), "North Ridge  12.5 km",
+            theme.LabelFont with { SizePixels = theme.LabelFont.SizePixels * scale }, theme.Text);
         return (new FrameScene(default, [raster, route]), new FrameCamera(Center, 1d / scale),
             new FrameState(225, [progress, label]));
     }
