@@ -2,7 +2,7 @@
 
 Vansters Map Studio is a Windows desktop app for turning recorded GPS tracks into animated route introductions and landmark minimaps for DaVinci Resolve.
 
-**Current status:** The development build supports creating, saving and reopening adventure projects, importing recorded GPX tracks, exploring routes in an interactive map and configuring local application settings. Map editing, animation playback and export controls are planned. You can build and run the shell without GPS data, map assets, FFmpeg or Resolve.
+**Current status:** The development build supports creating, saving and reopening adventure projects, importing recorded GPX tracks, viewing and styling routes in an interactive map and configuring local application settings. Animation playback and export controls are planned. You can build and run the shell without GPS data, map assets, FFmpeg or Resolve.
 
 ## Build and run
 
@@ -100,6 +100,16 @@ After importing or reopening a recorded route, choose **Open map** in the projec
 | Return to the summary | Close the window | Esc |
 
 The status line shows the UTM grid's EPSG code and metres per rendered pixel. The preview follows display scaling and caps its longer side at 4,096 pixels to bound memory use. A fitted map refits on resize. After manual navigation, resizing keeps the camera centre and scale. Navigation works in read-only projects and does not change the saved project. Reopening the map starts with the full route.
+
+### Style the recorded route
+
+Select **Open map** in a writable project. The full route starts in gray with an 8 px stroke, flat ends and miter joins in the default theme. The width stays constant in rendered pixels as you zoom.
+
+- **Width (px)** accepts a positive number, including fractional pixels.
+- **Cap** controls both ends of each segment. Flat stops at the endpoint, Square extends past it and Round adds a semicircle.
+- **Join** controls corners. Miter makes a pointed corner, Bevel cuts it off and Round curves it.
+
+Choose **Apply stroke** to update the map without changing your view. Close the map and press **Ctrl+S** to save the project. Closing without applying ignores pending control edits. Read-only maps show the saved values with editing disabled. Older project files without cap or join settings use Flat and Miter. The drawing backend uses [Direct2D stroke styles](https://learn.microsoft.com/en-us/windows/win32/api/d2d1/ns-d2d1-d2d1_stroke_style_properties).
 
 ### Layer order
 

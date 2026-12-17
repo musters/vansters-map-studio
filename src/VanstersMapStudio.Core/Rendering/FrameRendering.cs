@@ -76,7 +76,14 @@ public abstract record DrawItem
     }
 }
 
-public sealed record RouteStroke(ImmutableArray<MapPoint> Points, Rgba Color, float WidthPixels) : DrawItem(MapLayer.RecordedRoute);
+[JsonConverter(typeof(JsonStringEnumConverter<StrokeCap>))]
+public enum StrokeCap { Flat, Square, Round }
+
+[JsonConverter(typeof(JsonStringEnumConverter<StrokeJoin>))]
+public enum StrokeJoin { Miter, Bevel, Round }
+
+public sealed record RouteStroke(ImmutableArray<MapPoint> Points, Rgba Color, float WidthPixels,
+    StrokeCap Cap = StrokeCap.Flat, StrokeJoin Join = StrokeJoin.Miter) : DrawItem(MapLayer.RecordedRoute);
 
 public sealed record MapText(MapPoint TopLeft, string Text, string FontFamily,
     float FontSizePixels, Rgba Color) : DrawItem(MapLayer.Labels);

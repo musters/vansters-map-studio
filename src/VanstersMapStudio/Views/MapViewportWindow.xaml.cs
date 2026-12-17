@@ -74,8 +74,16 @@ public partial class MapViewportWindow : Window
     private void ZoomOut(object sender, RoutedEventArgs e) => _ = ZoomCenter(1 / ZoomStep);
     private void Fit(object sender, RoutedEventArgs e) => _ = _model.FitAsync();
 
+    private async void ApplyStroke(object sender, RoutedEventArgs e)
+    {
+        await _model.ApplyStrokeAsync();
+        if (IsLoaded && _model.StrokeError == null) Surface.Focus();
+    }
+
     private void Navigate(object sender, KeyEventArgs e)
     {
+        if (StyleEditor.IsKeyboardFocusWithin && (e.Key != Key.Escape || CapInput.IsDropDownOpen || JoinInput.IsDropDownOpen))
+            return;
         double dx = _model.Size.Width * KeyboardPanFraction;
         double dy = _model.Size.Height * KeyboardPanFraction;
         switch (e.Key)

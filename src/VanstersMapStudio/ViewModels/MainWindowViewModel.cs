@@ -448,7 +448,7 @@ public sealed class MainWindowViewModel(
     public MapViewportViewModel CreateViewport()
     {
         if (!CanOpenMap) throw new InvalidOperationException("Open a project with a usable route.");
-        return new MapViewportViewModel(new RouteGeometry(Project!), Project!.Theme.Current, renderer!);
+        return new MapViewportViewModel(new RouteGeometry(Project!), Project!.Theme, renderer!, IsReadOnly);
     }
     public bool CanExport => export.CanExport;
 }

@@ -799,15 +799,17 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 ### REQ-051 --- Route stroke
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-048, REQ-050, REQ-034, REQ-047, REQ-026
 
 **Requirement:** Render complete recorded route in gray with configurable width, caps and joins.
 
 **Acceptance criteria:**
 
-- [ ] Route is visible at zero progress and stays aligned at all zoom levels.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Route is visible at zero progress and stays aligned at all zoom levels.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Route stroke tests](tests/VanstersMapStudio.Tests/RouteStrokeTests.cs) checked the gray base route at zero progress, width and alignment across zoom levels, native pixels for both caps and corners, invalid edits, read-only protection and save/reopen. The [compiled viewport test](tests/VanstersMapStudio.Tests/ViewportTests.cs) changed all three [stroke controls](README.md#style-the-recorded-route) and verified that Apply preserved the camera. Release built without warnings and all 295 tests passed.
 
 ### REQ-052 --- Progress stroke
 

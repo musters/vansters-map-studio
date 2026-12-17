@@ -85,7 +85,7 @@ public sealed class ViewportTests
     {
         var renderer = new WaitingRenderer();
         var trip = Trip();
-        using var model = new MapViewportViewModel(new RouteGeometry(trip), trip.Theme.Current, renderer);
+        using var model = new MapViewportViewModel(new RouteGeometry(trip), trip.Theme, renderer);
         await model.ResizeAsync(new(320, 240));
         var load = model.LoadAsync();
         await renderer.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -110,7 +110,7 @@ public sealed class ViewportTests
         {
             RouteSegments = [[new(-75, 46), new(-81, 46)]]
         };
-        using var viewport = new MapViewportViewModel(new RouteGeometry(project), project.Theme.Current, new Direct2DFrameRenderer());
+        using var viewport = new MapViewportViewModel(new RouteGeometry(project), project.Theme, new Direct2DFrameRenderer());
         await viewport.ResizeAsync(new(320, 240));
         await viewport.LoadAsync();
         Assert.Contains("zones", viewport.Status);
@@ -129,7 +129,7 @@ public sealed class ViewportTests
                 try
                 {
                     var trip = Trip();
-                    using var model = new MapViewportViewModel(new RouteGeometry(trip), trip.Theme.Current, new Direct2DFrameRenderer());
+                    using var model = new MapViewportViewModel(new RouteGeometry(trip), trip.Theme, new Direct2DFrameRenderer());
                     var window = new MapViewportWindow(model);
                     try
                     {
@@ -140,6 +140,28 @@ public sealed class ViewportTests
                         Assert.Equal(320, model.Image.PixelWidth);
                         Assert.Contains("32618", model.Status);
                         var fit = model.Camera;
+                        await dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                        var width = Assert.IsType<TextBox>(window.FindName("WidthInput"));
+                        var cap = Assert.IsType<ComboBox>(window.FindName("CapInput"));
+                        var join = Assert.IsType<ComboBox>(window.FindName("JoinInput"));
+                        var apply = Assert.IsType<Button>(window.FindName("ApplyStrokeButton"));
+                        Assert.True(apply.IsEnabled);
+                        Assert.Equal("8", width.Text);
+                        width.Text = "10";
+                        cap.SelectedItem = StrokeCap.Square;
+                        join.SelectedItem = StrokeJoin.Round;
+                        var rendered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                        model.PropertyChanged += (_, change) =>
+                        {
+                            if (change.PropertyName == nameof(model.CanEditStroke) && model.CanEditStroke)
+                                rendered.TrySetResult();
+                        };
+                        apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        await rendered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                        Assert.Equal(10, trip.Theme.Current.RouteWidthPixels);
+                        Assert.Equal(StrokeCap.Square, trip.Theme.Current.RouteCap);
+                        Assert.Equal(StrokeJoin.Round, trip.Theme.Current.RouteJoin);
+                        Assert.Equal(fit, model.Camera);
                         var zoom = Assert.IsType<Button>(window.FindName("ZoomInButton"));
                         zoom.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                         Assert.True(model.Camera.MetresPerPixel < fit.MetresPerPixel);

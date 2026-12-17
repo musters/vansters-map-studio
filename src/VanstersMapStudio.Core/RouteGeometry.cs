@@ -75,8 +75,13 @@ public sealed class RouteGeometry
         }
     }
 
+    public ImmutableArray<RouteStroke> CreateStrokes(ProjectProjection projection, MapTheme theme,
+        CancellationToken token = default) =>
+        CreateStrokes(projection, theme.Route, theme.RouteWidthPixels, token, theme.RouteCap, theme.RouteJoin);
+
     public ImmutableArray<RouteStroke> CreateStrokes(ProjectProjection projection, Rgba color,
-        float widthPixels, CancellationToken token = default)
+        float widthPixels, CancellationToken token = default, StrokeCap cap = StrokeCap.Flat,
+        StrokeJoin join = StrokeJoin.Miter)
     {
         ArgumentNullException.ThrowIfNull(projection);
         token.ThrowIfCancellationRequested();
@@ -87,7 +92,7 @@ public sealed class RouteGeometry
             if (segment.Length < 2) continue;
             var points = projection.ProjectSegment(segment.AsSpan(), token, _processing);
             if (points.Length >= 2)
-                strokes.Add(new RouteStroke(points, color, widthPixels));
+                strokes.Add(new RouteStroke(points, color, widthPixels, cap, join));
         }
         return strokes.ToImmutable();
     }

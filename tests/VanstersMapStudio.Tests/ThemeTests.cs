@@ -137,7 +137,8 @@ public sealed class ThemeTests
             Route = new(39, 40, 41), Progress = new(42, 43, 44), Landmark = new(45, 46, 47),
             Activity = new(48, 49, 50), Text = new(51, 52, 53),
             TitleFont = new("Title B", 24), LabelFont = new("Label B", 16),
-            RouteWidthPixels = 3, ProgressWidthPixels = 2, Icon = ActivityIcon.Vehicle,
+            RouteWidthPixels = 3, RouteCap = StrokeCap.Round, RouteJoin = StrokeJoin.Bevel,
+            ProgressWidthPixels = 2, Icon = ActivityIcon.Vehicle,
             ActivitySizePixels = 27, StarSizePixels = 18
         };
         var project = new ProjectTheme(Sample, edits);

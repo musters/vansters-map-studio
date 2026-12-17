@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,7 +10,8 @@ using VanstersMapStudio.Mvvm;
 
 namespace VanstersMapStudio.ViewModels;
 
-public sealed class MapViewportViewModel(RouteGeometry route, MapTheme theme, IFrameRenderer renderer)
+public sealed class MapViewportViewModel(RouteGeometry route, ProjectTheme projectTheme,
+    IFrameRenderer renderer, bool readOnly = false)
     : ObservableObject, IDisposable
 {
     private const double MaximumZoom = 4096;
@@ -28,16 +30,75 @@ public sealed class MapViewportViewModel(RouteGeometry route, MapTheme theme, IF
     public FrameCamera Camera { get; private set; }
     public FrameSize Size { get; private set; }
 
+    public StrokeCap[] Caps { get; } = Enum.GetValues<StrokeCap>();
+    public StrokeJoin[] Joins { get; } = Enum.GetValues<StrokeJoin>();
+    public string WidthText { get; set; } = projectTheme.Current.RouteWidthPixels.ToString(CultureInfo.CurrentCulture);
+    public StrokeCap Cap { get; set; } = projectTheme.Current.RouteCap;
+    public StrokeJoin Join { get; set; } = projectTheme.Current.RouteJoin;
+    private bool _canEditStroke;
+    public bool CanEditStroke { get => _canEditStroke; private set => SetProperty(ref _canEditStroke, value); }
+    private string? _strokeError;
+    public string? StrokeError { get => _strokeError; private set => SetProperty(ref _strokeError, value); }
+
+    public async Task ApplyStrokeAsync()
+    {
+        if (!CanEditStroke || _scene == null || _lifetime.IsCancellationRequested) return;
+        if (!float.TryParse(WidthText, NumberStyles.Float, CultureInfo.CurrentCulture, out float width) ||
+            !float.IsFinite(width) || width <= 0 || !Enum.IsDefined(Cap) || !Enum.IsDefined(Join))
+        {
+            StrokeError = "Enter a positive width in pixels and select a cap and join.";
+            return;
+        }
+        StrokeError = null;
+        var current = projectTheme.Current;
+        if (width == current.RouteWidthPixels && Cap == current.RouteCap && Join == current.RouteJoin) return;
+
+        var defaults = projectTheme.Defaults;
+        var edits = projectTheme.Overrides with
+        {
+            RouteWidthPixels = width == defaults.RouteWidthPixels ? null : width,
+            RouteCap = Cap == defaults.RouteCap ? null : Cap,
+            RouteJoin = Join == defaults.RouteJoin ? null : Join
+        };
+        projectTheme.SetOverrides(edits);
+        var scene = _scene;
+        var cap = Cap;
+        var join = Join;
+        var token = _lifetime.Token;
+        CanEditStroke = false;
+        try
+        {
+            // Reuse all projected points and preserve unrelated layers and the current camera.
+            var updated = await Task.Run(() =>
+            {
+                var items = scene.Layers.ToBuilder();
+                for (int i = 0; i < items.Count; i++)
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (items[i] is RouteStroke { Layer: MapLayer.RecordedRoute } stroke)
+                        items[i] = stroke with { WidthPixels = width, Cap = cap, Join = join };
+                }
+                return scene with { Layers = items.MoveToImmutable() };
+            }, token);
+            if (token.IsCancellationRequested) return;
+            _scene = updated;
+            await RefreshAsync();
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        finally { CanEditStroke = !token.IsCancellationRequested; }
+    }
+
     public async Task LoadAsync()
     {
         var token = _lifetime.Token;
         try
         {
+            var theme = projectTheme.Current;
             var (bounds, scene) = await Task.Run(() =>
             {
                 var extent = route.GetBounds(token: token)
                     ?? throw new ArgumentException("No route locations are available.");
-                var strokes = route.CreateStrokes(extent.Projection, theme.Route, theme.RouteWidthPixels, token);
+                var strokes = route.CreateStrokes(extent.Projection, theme, token);
                 if (strokes.IsEmpty)
                     throw new ArgumentException("The map needs at least two points in the same segment.");
                 return (extent, new FrameScene(theme.Background, [.. strokes]));
@@ -45,6 +106,7 @@ public sealed class MapViewportViewModel(RouteGeometry route, MapTheme theme, IF
             if (token.IsCancellationRequested) return;
             _bounds = bounds;
             _scene = scene;
+            CanEditStroke = !readOnly;
             await FitAsync();
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
@@ -103,12 +165,13 @@ public sealed class MapViewportViewModel(RouteGeometry route, MapTheme theme, IF
             _pending = false;
             var size = Size;
             var camera = Camera;
+            var scene = _scene!;
             try
             {
                 var bitmap = await Task.Run(() =>
-                    PreviewBitmap.Render(renderer, _scene!, camera, size, StaticFrame, token), token);
+                    PreviewBitmap.Render(renderer, scene, camera, size, StaticFrame, token), token);
                 if (token.IsCancellationRequested) return;
-                if (size != Size) continue;
+                if (size != Size || !ReferenceEquals(scene, _scene)) continue;
                 Image = bitmap;
                 Status = $"EPSG {_bounds!.Projection.TargetEpsg}   •   {camera.MetresPerPixel:G4} m/px";
             }

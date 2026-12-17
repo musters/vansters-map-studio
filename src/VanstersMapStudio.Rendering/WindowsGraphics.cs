@@ -171,6 +171,34 @@ internal static unsafe class WindowsGraphics
         draw(target, bitmap.Handle, &destination, 1, linear, 0);
     }
 
+    // D2D1_STROKE_STYLE_PROPERTIES, solid line, matching caps at both ends.
+    [StructLayout(LayoutKind.Sequential)]
+    private readonly record struct StrokeProperties(uint StartCap, uint EndCap, uint DashCap,
+        uint LineJoin, float MiterLimit, uint DashStyle, float DashOffset);
+
+    private static Owned? CreateStrokeStyle(nint factory, StrokeCap cap, StrokeJoin join)
+    {
+        if (cap == StrokeCap.Flat && join == StrokeJoin.Miter) return null;
+        const int createStrokeStyle = 11;
+        const float miterLimit = 10;
+        uint nativeCap = cap switch
+        {
+            StrokeCap.Flat => 0, StrokeCap.Square => 1, StrokeCap.Round => 2,
+            _ => throw new ArgumentOutOfRangeException(nameof(cap))
+        };
+        uint nativeJoin = join switch
+        {
+            StrokeJoin.Miter => 0, StrokeJoin.Bevel => 1, StrokeJoin.Round => 2,
+            _ => throw new ArgumentOutOfRangeException(nameof(join))
+        };
+        var properties = new StrokeProperties(nativeCap, nativeCap, 0, nativeJoin, miterLimit, 0, 0);
+        var create = (delegate* unmanaged[Stdcall]<nint, StrokeProperties*, float*, uint, nint*, int>)
+            Methods(factory)[createStrokeStyle];
+        nint handle;
+        int hr = create(factory, &properties, null, 0, &handle);
+        return new Owned(hr, handle);
+    }
+
     internal static void Stroke(nint factory, nint target, ReadOnlySpan<Point> points, RouteStroke stroke)
     {
         const int createPath = 10, open = 17, beginFigure = 5, addLines = 6, endFigure = 8, close = 9;
@@ -191,7 +219,8 @@ internal static unsafe class WindowsGraphics
         }
         using var brush = Brush(target, stroke.Color);
         var draw = (delegate* unmanaged[Stdcall]<nint, nint, nint, float, nint, void>)Methods(target)[drawGeometry];
-        draw(target, path.Handle, brush.Handle, stroke.WidthPixels, 0);
+        using var style = CreateStrokeStyle(factory, stroke.Cap, stroke.Join);
+        draw(target, path.Handle, brush.Handle, stroke.WidthPixels, style?.Handle ?? 0);
     }
 
     internal static void Text(nint factory, nint target, Point origin, FrameSize size, MapText label)

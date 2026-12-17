@@ -28,6 +28,10 @@ public sealed record MapTheme : IJsonOnDeserialized, IJsonOnSerializing
     public required ThemeFont TitleFont { get; init; }
     public required ThemeFont LabelFont { get; init; }
     public required float RouteWidthPixels { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public StrokeCap RouteCap { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public StrokeJoin RouteJoin { get; init; }
     public required float ProgressWidthPixels { get; init; }
     public required ActivityIcon Icon { get; init; }
     public required float ActivitySizePixels { get; init; }
@@ -43,6 +47,8 @@ public sealed record MapTheme : IJsonOnDeserialized, IJsonOnSerializing
         ValidateFont(TitleFont);
         ValidateFont(LabelFont);
         CheckSize(RouteWidthPixels, nameof(RouteWidthPixels));
+        if (!Enum.IsDefined(RouteCap)) throw new ArgumentOutOfRangeException(nameof(RouteCap));
+        if (!Enum.IsDefined(RouteJoin)) throw new ArgumentOutOfRangeException(nameof(RouteJoin));
         CheckSize(ProgressWidthPixels, nameof(ProgressWidthPixels));
         CheckSize(ActivitySizePixels, nameof(ActivitySizePixels));
         CheckSize(StarSizePixels, nameof(StarSizePixels));
@@ -87,6 +93,10 @@ public sealed record ThemeOverrides
     public ThemeFont? TitleFont { get; init; }
     public ThemeFont? LabelFont { get; init; }
     public float? RouteWidthPixels { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public StrokeCap? RouteCap { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public StrokeJoin? RouteJoin { get; init; }
     public float? ProgressWidthPixels { get; init; }
     public ActivityIcon? Icon { get; init; }
     public float? ActivitySizePixels { get; init; }
@@ -105,6 +115,8 @@ public sealed record ThemeOverrides
         TitleFont = TitleFont ?? basis.TitleFont,
         LabelFont = LabelFont ?? basis.LabelFont,
         RouteWidthPixels = RouteWidthPixels ?? basis.RouteWidthPixels,
+        RouteCap = RouteCap ?? basis.RouteCap,
+        RouteJoin = RouteJoin ?? basis.RouteJoin,
         ProgressWidthPixels = ProgressWidthPixels ?? basis.ProgressWidthPixels,
         Icon = Icon ?? basis.Icon,
         ActivitySizePixels = ActivitySizePixels ?? basis.ActivitySizePixels,
