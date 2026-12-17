@@ -491,15 +491,17 @@ Verification so far (REQ-013) — [File → Save](README.md#save-a-project) init
 ### REQ-029 --- Timestamp handling
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-021
 
 **Requirement:** Normalize valid timestamps to UTC; detect missing or nonmonotonic values.
 
 **Acceptance criteria:**
 
-- [ ] Distance mode remains usable with absent timestamps; time mode explains invalid data.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Distance mode remains usable with absent timestamps; time mode explains invalid data.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Recording timestamps](README.md#recording-timestamps) checks UTC order across all original samples and explains missing, equal or backward times in the project summary. [GPX tests](tests/VanstersMapStudio.Tests/GpxImportTests.cs) covered offsets, zone-free and fractional times, stationary samples, track and segment boundaries, missing values, save/reopen and distance interpolation with unusable timing. Release built without warnings and all 264 tests passed. Timeline mapping and pause compression remain under REQ-070.
 
 ### REQ-030 --- Elevation statistics
 

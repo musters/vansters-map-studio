@@ -70,6 +70,12 @@ For recordings with points, the summary shows the count and first location of em
 
 The checks use the same WGS84 surface distances as the project summary. Sparse sampling can trigger a warning even on a valid route. Compare the indicated points with your recording before using the route. The app repeats these checks when you reopen a project with its verified GPX.
 
+### Recording timestamps
+
+The project summary checks whether GPS times can support time-based progress. A recording needs at least two samples, a timestamp on every sample and strictly increasing UTC times across the entire recording, including track and segment boundaries. A stationary point is valid when time advances. Two timestamps with different offsets can represent the same instant.
+
+Missing, repeated or backward times leave distance measurement and interpolation available. The summary identifies the first affected track, segment and point for each problem, or reports that the recording has no timestamps. The app preserves sample order and never guesses missing times. A malformed timestamp still fails GPX import. Time-based playback controls are planned under REQ-070.
+
 ### Segment gaps
 
 Each GPX track segment starts a separate path. The [route geometry](src/VanstersMapStudio.Core/RouteGeometry.cs) supplies the renderer with independent strokes and pairs only adjacent samples within the same segment for distance calculations. Empty segments and isolated points contribute no line or travel distance. Collapsing repeated positions affects display only.

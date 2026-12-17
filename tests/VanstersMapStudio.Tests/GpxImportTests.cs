@@ -57,6 +57,76 @@ public sealed class GpxImportTests : IDisposable, IPreviewService, IExportServic
     }
 
     [Fact]
+    public void TimestampOrderUsesUtcAcrossTracksAndIncludesStationarySamples()
+    {
+        var recording = Parse(Tracks("""
+            <trk><trkseg>
+              <trkpt lat='0' lon='0'><time>2026-01-02T01:00:00+02:00</time></trkpt>
+              <trkpt lat='0' lon='0'><time>2026-01-01T23:00:00.125</time></trkpt>
+            </trkseg><trkseg/></trk>
+            <trk><trkseg><trkpt lat='0' lon='1'><time>2026-01-01T18:00:01-05:00</time></trkpt></trkseg></trk>
+            """));
+        Assert.True(recording.Review.Timestamps.CanUseTime);
+        Assert.Equal(3, recording.Review.Timestamps.SampleCount);
+        Assert.Equal(1, recording.Review.RepeatedPositions);
+        var start = new DateTimeOffset(2026, 1, 1, 23, 0, 0, TimeSpan.Zero);
+        var times = recording.Segments.SelectMany(s => s.Samples).Select(p => p.TimeUtc!.Value).ToArray();
+        Assert.All(times, time => Assert.Equal(TimeSpan.Zero, time.Offset));
+        Assert.Equal(new[] { start, start.AddMilliseconds(125), start.AddSeconds(1) }, times);
+    }
+
+    [Fact]
+    public void ReviewReportsEachTimingProblemInOriginalSampleOrder()
+    {
+        var recording = Parse(Tracks("""
+            <trk><trkseg>
+              <trkpt lat='0' lon='0'><time>2026-01-01T12:00:00Z</time></trkpt>
+              <trkpt lat='0' lon='0'/>
+            </trkseg><trkseg><trkpt lat='0' lon='1'><time>2026-01-01T07:00:00-05:00</time></trkpt></trkseg></trk>
+            <trk><trkseg/><trkseg><trkpt lat='0' lon='1'><time>2026-01-01T11:59:59Z</time></trkpt></trkseg></trk>
+            """));
+        var review = recording.Review.Timestamps;
+        Assert.False(review.CanUseTime);
+        Assert.Equal(1, review.MissingCount);
+        Assert.Equal(new SampleLocation(1, 1, 2), review.FirstMissing);
+        Assert.Equal(new SampleLocation(1, 2, 1), review.FirstEqual);
+        Assert.Equal(new SampleLocation(2, 2, 1), review.FirstBackward);
+    }
+
+    [Theory]
+    [InlineData("", "", "no timestamps", false)]
+    [InlineData("12:00:00Z", "", "Missing timestamps (1)", false)]
+    [InlineData("12:00:00Z", "14:00:00+02:00", "Repeated timestamp", false)]
+    [InlineData("12:00:00Z", "11:59:59Z", "Time goes backward", false)]
+    [InlineData("12:00:00Z", "12:00:01Z", "increase in UTC", true)]
+    public async Task TimeEligibilitySurvivesReopeningWithoutAffectingDistance(
+        string first, string second, string explanation, bool eligible)
+    {
+        static string Time(string clock) => clock.Length == 0 ? "" : $"<time>2026-01-01T{clock}</time>";
+        string input = Path.Combine(_folder.FullName, "time.gpx");
+        string destination = Path.Combine(_folder.FullName, "time.vmsproj");
+        await File.WriteAllTextAsync(input, Tracks($"""
+            <trk><trkseg>
+              <trkpt lat='0' lon='0'>{Time(first)}</trkpt>
+              <trkpt lat='0' lon='0.001'>{Time(second)}</trkpt>
+            </trkseg></trk>
+            """));
+        using var shell = CompositionRoot.CreateDefault().CreateMainWindowViewModel();
+        Assert.True(shell.CreateProject(new() { Name = "Trip", Title = "Trip", Region = "North" }, () => false));
+        Assert.True(await shell.SaveProjectAsync(destination));
+        Assert.True(await shell.ImportRecordingAsync(input), shell.SaveStatus);
+        Assert.Contains(explanation, shell.ProcessingSummary);
+        Assert.True(await shell.SaveProjectAsync(destination));
+        Assert.True(await shell.OpenProjectAsync(destination, () => false), shell.OpenError);
+        Assert.Contains(explanation, shell.ProcessingSummary);
+        var recording = shell.Project!.Recording!;
+        Assert.Equal(eligible, recording.Review.Timestamps.CanUseTime);
+        Assert.Equal(111.319491, recording.Distances.TotalMetres, 6);
+        Assert.Equal(0.5, recording.Distances.PositionAt(recording.Distances.TotalMetres / 2)!.Value.Fraction);
+        Assert.False(shell.HasUnsavedProject);
+    }
+
+    [Fact]
     public void RejectsDoctypesInvalidFieldsTrailingXmlAndLimits()
     {
         string[] invalid =

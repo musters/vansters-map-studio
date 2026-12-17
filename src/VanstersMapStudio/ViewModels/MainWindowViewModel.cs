@@ -118,7 +118,30 @@ public sealed class MainWindowViewModel(
         string distance = $"Surface distance  •  {recording.Distances.TotalMetres:N2} m";
         if (!recording.Distances.HasTravel)
             distance += "\nNo travel distance. Marker movement needs two distinct positions in the same segment.";
-        ProcessingSummary = $"Display points  •  {recording.SampleCount - hidden:N0} of {recording.SampleCount:N0} recorded\n{distance}";
+        ProcessingSummary = $"Display points  •  {recording.SampleCount - hidden:N0} of {recording.SampleCount:N0} recorded\n{distance}" +
+            $"\n{DescribeTimestamps(recording.Review.Timestamps)}";
+    }
+
+    private static string DescribeTimestamps(TimestampReview review)
+    {
+        if (review.CanUseTime) return "GPS timestamps increase in UTC.";
+        const string unavailable = "Time-based progress unavailable.";
+        if (review.MissingCount == review.SampleCount)
+            return $"{unavailable} The recording has no timestamps.";
+        if (review.SampleCount < 2)
+            return $"{unavailable} At least two timed samples are needed.";
+
+        static string Location(SampleLocation sample) =>
+            $"track {sample.Track}, segment {sample.Segment}, point {sample.Point}";
+
+        string message = unavailable;
+        if (review.FirstMissing is { } missing)
+            message += $"\nMissing timestamps ({review.MissingCount:N0}). First at {Location(missing)}.";
+        if (review.FirstEqual is { } equal)
+            message += $"\nRepeated timestamp at {Location(equal)}.";
+        if (review.FirstBackward is { } backward)
+            message += $"\nTime goes backward at {Location(backward)}.";
+        return message;
     }
 
     private void OnProcessingChanged(object? sender, EventArgs args)
