@@ -66,6 +66,9 @@ public sealed class Direct2DFrameRenderer : IFrameRenderer
                         case RouteStroke route:
                             DrawRoute(route);
                             break;
+                        case ActivityMarker marker:
+                            DrawMarker(d2d, target.Handle, Project(marker.Position), marker);
+                            break;
                         case MapText label:
                             if (string.IsNullOrWhiteSpace(label.FontFamily) || label.FontFamily.Contains('\0')
                                 || string.IsNullOrEmpty(label.Text) || !float.IsFinite(label.FontSizePixels)

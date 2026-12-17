@@ -97,6 +97,18 @@ public sealed class RouteStrokeTests
                 Assert.False(shell.HasUnsavedProject);
                 Assert.Same(initial, view.Image);
             }
+            view.Icon = ActivityIcon.Canoe;
+            view.MarkerSizeText = "NaN";
+            await view.ApplyMarkerAsync();
+            Assert.NotNull(view.MarkerError);
+            Assert.False(shell.HasUnsavedProject);
+            view.MarkerSizeText = "36";
+            await view.ApplyMarkerAsync();
+            Assert.Null(view.MarkerError);
+            Assert.True(shell.HasUnsavedProject);
+            Assert.Equal(camera, view.Camera);
+            view.OrientMarker = true;
+            await view.ApplyMarkerAsync();
             view.WidthText = "16";
             view.Cap = StrokeCap.Round;
             view.Join = StrokeJoin.Bevel;
@@ -111,6 +123,9 @@ public sealed class RouteStrokeTests
             Assert.Equal(16, style.RouteWidthPixels);
             Assert.Equal(StrokeCap.Round, style.RouteCap);
             Assert.Equal(StrokeJoin.Bevel, style.RouteJoin);
+            Assert.Equal(ActivityIcon.Canoe, style.Icon);
+            Assert.Equal(36, style.ActivitySizePixels);
+            Assert.True(style.OrientMarker);
             Assert.Equal(17, style.StarSizePixels);
 
             using var reader = CompositionRoot.CreateDefault().CreateMainWindowViewModel();
@@ -119,6 +134,11 @@ public sealed class RouteStrokeTests
             await snapshot.ResizeAsync(Size);
             await snapshot.LoadAsync();
             Assert.False(snapshot.CanEditStroke);
+            snapshot.Icon = ActivityIcon.Vehicle;
+            Assert.True(snapshot.OrientMarker);
+            snapshot.OrientMarker = false;
+            snapshot.MarkerSizeText = "22";
+            await snapshot.ApplyMarkerAsync();
             snapshot.WidthText = "12";
             await snapshot.ApplyStrokeAsync();
             Assert.Equal(style, reader.Project!.Theme.Current);

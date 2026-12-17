@@ -829,28 +829,32 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 ### REQ-053 --- Activity marker
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-052
 
 **Requirement:** Render a configurable hiking, canoe or vehicle icon at the current position. Custom icon import follows in REQ-055.
 
 **Acceptance criteria:**
 
-- [ ] Marker follows exact progress endpoint and maintains screen-space size.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Marker follows exact progress endpoint and maintains screen-space size.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Activity marker tests](tests/VanstersMapStudio.Tests/ActivityMarkerTests.cs) verified endpoint alignment at the start, finish, partial progress and segment gaps. Direct2D rendered three distinct icons at 24 and 48 px with identical pixels across three zoom levels. The [viewport test](tests/VanstersMapStudio.Tests/ViewportTests.cs) exercised the [marker controls](README.md#configure-the-activity-marker). [Project tests](tests/VanstersMapStudio.Tests/RouteStrokeTests.cs) checked invalid input, read-only protection and save/reopen. Release built without warnings and all 308 tests passed.
 
 ### REQ-054 --- Marker orientation
 
 **Priority:** P1\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-053
 
 **Requirement:** Optionally orient marker to route tangent with stable behavior at stationary points.
 
 **Acceptance criteria:**
 
-- [ ] Heading changes smoothly; disabled mode remains upright.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Heading changes smoothly; disabled mode remains upright.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Orientation tests](tests/VanstersMapStudio.Tests/MarkerOrientationTests.cs) checked smooth turns through angle wraparound, repeated positions, gaps, upright mode and native pixel rotation about the badge centre. [Viewport](tests/VanstersMapStudio.Tests/ViewportTests.cs), [project](tests/VanstersMapStudio.Tests/RouteStrokeTests.cs) and [theme tests](tests/VanstersMapStudio.Tests/ThemeTests.cs) covered [Follow direction](README.md#configure-the-activity-marker), read-only protection, save/reopen and explicit upright overrides. Release built without warnings and all 312 tests passed.
 
 ### REQ-055 --- Custom icon import
 

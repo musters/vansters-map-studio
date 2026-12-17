@@ -33,6 +33,8 @@ public sealed record MapTheme : IJsonOnDeserialized, IJsonOnSerializing
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public StrokeJoin RouteJoin { get; init; }
     public required float ProgressWidthPixels { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool OrientMarker { get; init; }
     public required ActivityIcon Icon { get; init; }
     public required float ActivitySizePixels { get; init; }
     public required float StarSizePixels { get; init; }
@@ -98,6 +100,8 @@ public sealed record ThemeOverrides
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public StrokeJoin? RouteJoin { get; init; }
     public float? ProgressWidthPixels { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? OrientMarker { get; init; }
     public ActivityIcon? Icon { get; init; }
     public float? ActivitySizePixels { get; init; }
     public float? StarSizePixels { get; init; }
@@ -118,6 +122,7 @@ public sealed record ThemeOverrides
         RouteCap = RouteCap ?? basis.RouteCap,
         RouteJoin = RouteJoin ?? basis.RouteJoin,
         ProgressWidthPixels = ProgressWidthPixels ?? basis.ProgressWidthPixels,
+        OrientMarker = OrientMarker ?? basis.OrientMarker,
         Icon = Icon ?? basis.Icon,
         ActivitySizePixels = ActivitySizePixels ?? basis.ActivitySizePixels,
         StarSizePixels = StarSizePixels ?? basis.StarSizePixels

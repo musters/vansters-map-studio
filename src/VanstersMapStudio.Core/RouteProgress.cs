@@ -28,10 +28,70 @@ public sealed class RouteProgress
     }
 
     public ImmutableArray<DrawItem> Travelled(double metres, MapTheme theme, CancellationToken token = default)
+        => BuildForeground(metres, theme, false, token);
+
+    public ImmutableArray<DrawItem> WithActivityMarker(double metres, MapTheme theme, CancellationToken token = default)
+        => BuildForeground(metres, theme, true, token);
+
+    private ImmutableArray<DrawItem> BuildForeground(double metres, MapTheme theme, bool includeMarker, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        if (Distances.PositionAt(metres) is not { } position || position.DistanceMetres == 0) return [];
+        if (Distances.PositionAt(metres) is not { } position) return [];
+        var endpoint = position.Project(_projection);
         var strokes = ImmutableArray.CreateBuilder<DrawItem>();
+        if (position.DistanceMetres > 0)
+            AddTravelled(strokes, position, endpoint, theme, token);
+        if (includeMarker)
+            strokes.Add(new ActivityMarker(endpoint, theme.Icon, theme.ActivitySizePixels, theme.Activity)
+            {
+                RotationRadians = theme.OrientMarker ? Heading(position) : 0
+            });
+        return strokes.ToImmutable();
+    }
+
+    // Distance-based blending makes scrubbing and out-of-order frame renders deterministic.
+    private double Heading(RoutePosition position)
+    {
+        const double maxBlendMetres = 10;
+        var leg = position.Leg;
+        var distances = Distances.CumulativeMetres[leg.SegmentIndex];
+        double start = distances[leg.StartIndex], end = distances[leg.StartIndex + 1];
+        double blend = Math.Min(maxBlendMetres, (end - start) / 2);
+        double angle = Direction(leg);
+        double travelled = position.DistanceMetres - start, remaining = end - position.DistanceMetres;
+
+        // PositionAt skips repeated samples. Never borrow direction across a recording gap.
+        if (start > distances[0] && travelled < blend)
+        {
+            var previous = Distances.PositionAt(start)!.Value.Leg;
+            return angle - HalfTurn(Direction(previous), angle, travelled / blend);
+        }
+        if (end < distances[^1] && remaining < blend)
+        {
+            var next = Distances.PositionAt(Math.BitIncrement(end))!.Value.Leg;
+            return angle + HalfTurn(angle, Direction(next), remaining / blend);
+        }
+        return angle;
+
+        double Direction(RouteLeg segment)
+        {
+            var from = _projection.Project(segment.From);
+            var to = _projection.Project(segment.To);
+            return Math.Atan2(from.Northing - to.Northing, to.Easting - from.Easting);
+        }
+
+        // Both sides meet at the same bisector, including turns through +/- pi.
+        static double HalfTurn(double from, double to, double fractionAway)
+        {
+            double turn = Math.IEEERemainder(to - from, Math.Tau);
+            double t = 1 - fractionAway;
+            return turn * 0.5 * t * t * (3 - 2 * t);
+        }
+    }
+
+    private void AddTravelled(ImmutableArray<DrawItem>.Builder strokes, RoutePosition position,
+        MapPoint endpoint, MapTheme theme, CancellationToken token)
+    {
         foreach (var part in _parts)
         {
             token.ThrowIfCancellationRequested();
@@ -41,11 +101,10 @@ public sealed class RouteProgress
             {
                 int start = position.Leg.StartIndex;
                 int vertex = part.DisplayIndices.IsEmpty ? start : part.DisplayIndices[start];
-                tip = new StrokeTip(vertex, position.Project(_projection));
+                tip = new StrokeTip(vertex, endpoint);
             }
             strokes.Add(new RouteStroke(part.Points, theme.Progress, theme.ProgressWidthPixels,
                 theme.RouteCap, theme.RouteJoin) { Tip = tip });
         }
-        return strokes.ToImmutable();
     }
 }

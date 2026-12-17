@@ -1,7 +1,7 @@
 <Window x:Class="VanstersMapStudio.Views.MapViewportWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Route map — Vansters Map Studio" Width="960" Height="680" MinWidth="440" MinHeight="360"
+        Title="Route map — Vansters Map Studio" Width="960" Height="680" MinWidth="440" MinHeight="410"
         WindowStartupLocation="CenterOwner" UseLayoutRounding="True"
         Loaded="LoadMap" PreviewKeyDown="Navigate" DpiChanged="DisplayChanged">
     <DockPanel>
@@ -27,6 +27,20 @@
                 <Button x:Name="ApplyStrokeButton" Content="_Apply stroke" Click="ApplyStroke" Padding="10,4" Margin="10,0,0,0"/>
             </WrapPanel>
             <TextBlock Text="{Binding StrokeError}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="12,0,12,10">
+            <WrapPanel x:Name="MarkerEditor" IsEnabled="{Binding CanEditStroke}">
+                <Label Content="_Icon" Target="{Binding ElementName=IconInput}"/>
+                <ComboBox x:Name="IconInput" ItemsSource="{Binding Icons}" SelectedItem="{Binding Icon}" MinWidth="86"/>
+                <Label Content="_Size (px)" Target="{Binding ElementName=MarkerSizeInput}" Margin="8,0,0,0"/>
+                <TextBox x:Name="MarkerSizeInput" Width="60" VerticalContentAlignment="Center"
+                         Text="{Binding MarkerSizeText, UpdateSourceTrigger=PropertyChanged}"/>
+                <CheckBox x:Name="OrientMarkerInput" Content="Follow _direction" Margin="10,0,0,0"
+                          VerticalAlignment="Center" IsChecked="{Binding OrientMarker}"
+                          ToolTip="Rotate the icon along the route and smooth turns at corners"/>
+                <Button x:Name="ApplyMarkerButton" Content="Apply _marker" Click="ApplyMarker" Padding="10,4" Margin="10,0,0,0"/>
+            </WrapPanel>
+            <TextBlock Text="{Binding MarkerError}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
         </StackPanel>
         <StackPanel DockPanel.Dock="Bottom" Margin="12,8">
             <DockPanel Margin="0,0,0,6">

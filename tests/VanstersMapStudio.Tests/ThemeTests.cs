@@ -129,6 +129,16 @@ public sealed class ThemeTests
     }
 
     [Fact]
+    public void ExplicitUprightOverrideSurvivesRoundTripAndResetRestoresDirection()
+    {
+        var project = new ProjectTheme(Sample with { OrientMarker = true }, new() { OrientMarker = false });
+        var reopened = JsonSerializer.Deserialize<ProjectTheme>(JsonSerializer.Serialize(project))!;
+        Assert.False(reopened.Current.OrientMarker);
+        reopened.SetOverrides(new());
+        Assert.True(reopened.Current.OrientMarker);
+    }
+
+    [Fact]
     public void EveryStyleFieldCanBeOverriddenAndReset()
     {
         var edits = new ThemeOverrides
@@ -139,7 +149,7 @@ public sealed class ThemeTests
             TitleFont = new("Title B", 24), LabelFont = new("Label B", 16),
             RouteWidthPixels = 3, RouteCap = StrokeCap.Round, RouteJoin = StrokeJoin.Bevel,
             ProgressWidthPixels = 2, Icon = ActivityIcon.Vehicle,
-            ActivitySizePixels = 27, StarSizePixels = 18
+            ActivitySizePixels = 27, StarSizePixels = 18, OrientMarker = true
         };
         var project = new ProjectTheme(Sample, edits);
         foreach (var field in typeof(ThemeOverrides).GetProperties())

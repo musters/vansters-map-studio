@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.InteropServices;
+using VanstersMapStudio.Core;
 using VanstersMapStudio.Core.Rendering;
 
 namespace VanstersMapStudio.Rendering;
@@ -221,6 +222,85 @@ internal static unsafe class WindowsGraphics
         var draw = (delegate* unmanaged[Stdcall]<nint, nint, nint, float, nint, void>)Methods(target)[drawGeometry];
         using var style = CreateStrokeStyle(factory, stroke.Cap, stroke.Join, stroke.Tip.HasValue);
         draw(target, path.Handle, brush.Handle, stroke.WidthPixels, style?.Handle ?? 0);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private readonly record struct Ellipse(Point Center, float RadiusX, float RadiusY);
+
+    // Original pictograms in a 48-unit badge. Only the centre is transformed by the camera.
+    internal static void DrawMarker(nint factory, nint target, Point center, ActivityMarker marker)
+    {
+        if (!float.IsFinite(marker.SizePixels) || marker.SizePixels <= 0 || !Enum.IsDefined(marker.Icon))
+            throw new ArgumentException("Select a valid activity icon and positive pixel size.");
+        if (!double.IsFinite(marker.RotationRadians))
+            throw new ArgumentException("Marker rotation must be finite.");
+        if (marker.Color.A == 0) return;
+        const int drawLine = 15, fillEllipse = 21;
+        const float diameter = 48, radius = diameter / 2;
+        float scale = marker.SizePixels / diameter;
+        var color = marker.Color;
+        // Choose contrasting ink for both light and dark project themes.
+        var ink = 299 * color.R + 587 * color.G + 114 * color.B >= 128000
+            ? new Rgba(24, 30, 33, color.A) : new Rgba(255, 255, 255, color.A);
+        using var badge = Brush(target, color);
+        using var pen = Brush(target, ink);
+        using var style = CreateStrokeStyle(factory, StrokeCap.Round, StrokeJoin.Round, false)!;
+        var (sin, cos) = Math.SinCos(marker.RotationRadians);
+        Point At(float x, float y)
+        {
+            float dx = (x - radius) * scale, dy = (y - radius) * scale;
+            return new(center.X + (float)(dx * cos - dy * sin), center.Y + (float)(dx * sin + dy * cos));
+        }
+        void Dot(float x, float y, float r, nint brush)
+        {
+            var circle = new Ellipse(At(x, y), r * scale, r * scale);
+            ((delegate* unmanaged[Stdcall]<nint, Ellipse*, nint, void>)Methods(target)[fillEllipse])
+                (target, &circle, brush);
+        }
+        void Line(float x, float y, float u, float v, float width = 3)
+        {
+            ((delegate* unmanaged[Stdcall]<nint, Point, Point, nint, float, nint, void>)Methods(target)[drawLine])
+                (target, At(x, y), At(u, v), pen.Handle, width * scale, style.Handle);
+        }
+
+        Dot(radius, radius, radius, badge.Handle);
+        switch (marker.Icon)
+        {
+            case ActivityIcon.Hiking:
+                Dot(26, 10, 3.5f, pen.Handle);
+                Line(23, 17, 20, 26, 5);
+                Line(17, 16, 15, 22, 4);
+                Line(23, 17, 29, 22);
+                Line(29, 22, 34, 20);
+                Line(35, 16, 32, 37, 2);
+                Line(20, 26, 13, 37, 4);
+                Line(20, 26, 26, 30, 4);
+                Line(26, 30, 27, 38, 4);
+                break;
+            case ActivityIcon.Canoe:
+                Dot(23, 14, 3.5f, pen.Handle);
+                Line(22, 20, 21, 26, 5);
+                Line(22, 20, 29, 22);
+                Line(20, 25, 27, 25);
+                Line(7, 24, 13, 30, 4);
+                Line(13, 30, 35, 30, 5);
+                Line(35, 30, 41, 24, 4);
+                Line(10, 26, 38, 26, 2);
+                Line(33, 16, 21, 35, 2);
+                Line(21, 35, 19, 38, 4);
+                break;
+            case ActivityIcon.Vehicle:
+                Line(11, 23, 16, 15);
+                Line(16, 15, 29, 15);
+                Line(29, 15, 35, 23);
+                Line(23, 15, 23, 23);
+                Line(11, 26, 37, 26, 8);
+                Dot(15, 32, 4, pen.Handle);
+                Dot(33, 32, 4, pen.Handle);
+                Dot(15, 32, 1.5f, badge.Handle);
+                Dot(33, 32, 1.5f, badge.Handle);
+                break;
+        }
     }
 
     internal static void Text(nint factory, nint target, Point origin, FrameSize size, MapText label)

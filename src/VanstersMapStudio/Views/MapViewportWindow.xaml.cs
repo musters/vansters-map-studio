@@ -80,8 +80,11 @@ public partial class MapViewportWindow : Window
         if (IsLoaded && _model.StrokeError == null) Surface.Focus();
     }
 
+    private async void ApplyMarker(object sender, RoutedEventArgs e) => await _model.ApplyMarkerAsync();
+
     private void Navigate(object sender, KeyEventArgs e)
     {
+        if (MarkerEditor.IsKeyboardFocusWithin && (e.Key != Key.Escape || IconInput.IsDropDownOpen)) return;
         if (ProgressSlider.IsKeyboardFocusWithin && e.Key != Key.Escape) return;
         if (StyleEditor.IsKeyboardFocusWithin && (e.Key != Key.Escape || CapInput.IsDropDownOpen || JoinInput.IsDropDownOpen))
             return;

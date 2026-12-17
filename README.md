@@ -119,11 +119,21 @@ With the slider focused, use the arrow keys to adjust progress or press **Home**
 
 You can preview progress in read-only projects. Moving the slider leaves the project unchanged. Reopening the map resets progress to 0%.
 
+### Configure the activity marker
+
+In **Open map**, choose **Hiking**, **Canoe** or **Vehicle** under **Icon**, enter a positive diameter in **Size (px)** and choose **Apply marker**. The default theme uses a gold 48 px badge. Its diameter stays constant as you zoom. Changing the icon leaves the project's activity type unchanged.
+
+Move **Progress** to see the marker travel from the start to the finish. Its centre follows the red stroke tip and jumps across recording gaps. The icon stays upright by default, including in older projects.
+
+To rotate the icon along the route, select **Follow direction** and choose **Apply marker**. The icon turns gradually over up to 10 metres on either side of a corner, limited to half of each adjoining leg. Repeated GPS positions do not change its heading. After a gap, the icon uses the direction of the new segment.
+
+Close the map and press **Ctrl+S** to save applied changes. Read-only maps show the saved marker and allow progress preview.
+
 ### Layer order
 
 The viewport and export renderer use the same [drawing order](src/VanstersMapStudio.Core/Rendering/LayerOrder.cs). From back to front, the default is background → terrain → water → roads → reference route → recorded route → markers → labels → attribution.
 
-Each scene can reorder the middle layers in code. Background stays first and attribution stays last. Within a layer, items draw in insertion order, with frame-specific items after static ones. This lets progress cover the recorded route while labels remain visible above it. The current viewport displays the recorded route on the project background. Additional layer controls and export dialogs are planned.
+Each scene can reorder the middle layers in code. Background stays first and attribution stays last. Within a layer, items draw in insertion order, with frame-specific items after static ones. This lets progress cover the recorded route while labels remain visible above it. The current viewport displays the recorded route, progress and activity marker on the project background. Additional layer controls and export dialogs are planned.
 
 ### Surface distance
 

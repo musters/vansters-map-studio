@@ -51,6 +51,35 @@ public sealed class MapViewportViewModel(RouteGeometry route, ProjectTheme proje
     private string? _strokeError;
     public string? StrokeError { get => _strokeError; private set => SetProperty(ref _strokeError, value); }
 
+    public ActivityIcon[] Icons { get; } = Enum.GetValues<ActivityIcon>();
+    public ActivityIcon Icon { get; set; } = projectTheme.Current.Icon;
+    public bool OrientMarker { get; set; } = projectTheme.Current.OrientMarker;
+    public string MarkerSizeText { get; set; } = projectTheme.Current.ActivitySizePixels.ToString(CultureInfo.CurrentCulture);
+    private string? _markerError;
+    public string? MarkerError { get => _markerError; private set => SetProperty(ref _markerError, value); }
+
+    public Task ApplyMarkerAsync()
+    {
+        if (!CanEditStroke || _scene == null || _lifetime.IsCancellationRequested) return Task.CompletedTask;
+        if (!Enum.IsDefined(Icon) ||
+            !float.TryParse(MarkerSizeText, NumberStyles.Float, CultureInfo.CurrentCulture, out float size) ||
+            !float.IsFinite(size) || size <= 0)
+        {
+            MarkerError = "Select an icon and enter a positive marker size in pixels.";
+            return Task.CompletedTask;
+        }
+        MarkerError = null;
+        var current = projectTheme.Current;
+        if (Icon == current.Icon && size == current.ActivitySizePixels && OrientMarker == current.OrientMarker) return Task.CompletedTask;
+        projectTheme.SetOverrides(projectTheme.Overrides with
+        {
+            OrientMarker = OrientMarker == projectTheme.Defaults.OrientMarker ? null : OrientMarker,
+            Icon = Icon == projectTheme.Defaults.Icon ? null : Icon,
+            ActivitySizePixels = size == projectTheme.Defaults.ActivitySizePixels ? null : size
+        });
+        return RefreshAsync();
+    }
+
     public async Task ApplyStrokeAsync()
     {
         if (!CanEditStroke || _scene == null || _lifetime.IsCancellationRequested) return;
@@ -185,11 +214,11 @@ public sealed class MapViewportViewModel(RouteGeometry route, ProjectTheme proje
             {
                 var bitmap = await Task.Run(() =>
                 {
-                    var state = new FrameState(0, progress.Travelled(metres, theme, token));
+                    var state = new FrameState(0, progress.WithActivityMarker(metres, theme, token));
                     return PreviewBitmap.Render(renderer, scene, camera, size, state, token);
                 }, token);
                 if (token.IsCancellationRequested) return;
-                if (size != Size || !ReferenceEquals(scene, _scene)) continue;
+                if (size != Size || !ReferenceEquals(scene, _scene) || theme != projectTheme.Current) continue;
                 Image = bitmap;
                 Status = $"EPSG {_bounds!.Projection.TargetEpsg}   •   {camera.MetresPerPixel:G4} m/px";
             }
