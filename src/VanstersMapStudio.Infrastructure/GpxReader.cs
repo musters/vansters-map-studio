@@ -79,7 +79,10 @@ internal static class GpxReader
         if (count == 0)
             throw new InvalidDataException("No recorded track points found. Select a track export with trkseg and trkpt elements.");
         var recorded = segments.ToImmutable();
-        return new RecordedGpx(version, tracks, recorded, geometry.ToImmutable(), count, RouteReview.Inspect(recorded, token));
+        var original = geometry.ToImmutable();
+        var distances = RouteDistances.Measure(original, token);
+        return new RecordedGpx(version, tracks, recorded, original, count,
+            RouteReview.Inspect(recorded, distances, token), distances);
     }
 
     // Only immediate GPX children count. Never interpret extension payloads as tracks.

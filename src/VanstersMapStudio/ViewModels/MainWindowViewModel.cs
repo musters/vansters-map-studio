@@ -115,7 +115,8 @@ public sealed class MainWindowViewModel(
             return;
         }
         int hidden = Project.Processing.CollapseRepeatedPositions ? recording.Review.RepeatedPositions : 0;
-        ProcessingSummary = $"Display points  •  {recording.SampleCount - hidden:N0} of {recording.SampleCount:N0} recorded";
+        ProcessingSummary = $"Display points  •  {recording.SampleCount - hidden:N0} of {recording.SampleCount:N0} recorded" +
+            $"\nSurface distance  •  {recording.Distances.TotalMetres:N2} m";
     }
 
     private void OnProcessingChanged(object? sender, EventArgs args)

@@ -68,13 +68,19 @@ For recordings with points, the summary shows the count and first location of em
 - The estimated separation exceeds 1 km.
 - The estimated separation exceeds 100 m and the timestamps imply a speed above 60 m/s (216 km/h). This check requires two timestamps with positive elapsed time.
 
-The checks use approximate spherical distances. Sparse sampling can trigger a warning even on a valid route. Compare the indicated points with your recording before using the route. The app repeats these checks when you reopen a project with its verified GPX.
+The checks use the same WGS84 surface distances as the project summary. Sparse sampling can trigger a warning even on a valid route. Compare the indicated points with your recording before using the route. The app repeats these checks when you reopen a project with its verified GPX.
 
 ### Segment gaps
 
 Each GPX track segment starts a separate path. The [route geometry](src/VanstersMapStudio.Core/RouteGeometry.cs) supplies the renderer with independent strokes and pairs only adjacent samples within the same segment for distance calculations. Empty segments and isolated points contribute no line or travel distance. Collapsing repeated positions affects display only.
 
-The [segment gap tests](tests/VanstersMapStudio.Tests/SegmentGapTests.cs) verify this behavior in offscreen Direct2D frames. The desktop preview and cumulative distance display are still planned.
+The [segment gap tests](tests/VanstersMapStudio.Tests/SegmentGapTests.cs) verify this behavior in offscreen Direct2D frames. The desktop preview is still planned.
+
+### Surface distance
+
+The project summary shows the total WGS84 surface distance in metres for a verified GPX recording. Import and reopen calculate the running total at each original sample. Consecutive duplicate positions add exactly zero. The first sample after a gap keeps the previous total. Elevation, timestamps and display processing do not affect this measurement. A large jump within a segment still counts even when the app flags it for review.
+
+The [accuracy notes](docs/accuracy.md#geographic-controls) describe the method and reference checks. The displayed precision does not indicate the accuracy of the GPS recording.
 
 ### Route processing
 

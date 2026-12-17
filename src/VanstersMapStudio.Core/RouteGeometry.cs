@@ -30,12 +30,18 @@ public sealed class RouteGeometry
         for (int segmentIndex = 0; segmentIndex < _segments.Length; segmentIndex++)
         {
             token.ThrowIfCancellationRequested();
-            var segment = _segments[segmentIndex];
-            for (int i = 1; i < segment.Length; i++)
-            {
-                token.ThrowIfCancellationRequested();
-                yield return new RouteLeg(segmentIndex, i - 1, segment[i - 1], segment[i]);
-            }
+            foreach (var leg in SegmentLegs(_segments[segmentIndex], segmentIndex, token))
+                yield return leg;
+        }
+    }
+
+    internal static IEnumerable<RouteLeg> SegmentLegs(ImmutableArray<Wgs84Point> segment, int segmentIndex,
+        CancellationToken token)
+    {
+        for (int i = 1; i < segment.Length; i++)
+        {
+            token.ThrowIfCancellationRequested();
+            yield return new RouteLeg(segmentIndex, i - 1, segment[i - 1], segment[i]);
         }
     }
 

@@ -21,8 +21,8 @@ public interface ICoordinateTransform
 public sealed class Wgs84Utm : ICoordinateTransform
 {
     private const double Radians = Math.PI / 180;
-    private const double SemiMajorAxis = 6_378_137;
-    private const double Flattening = 1 / 298.257223563;
+    private const double SemiMajorAxis = Wgs84Geodesic.SemiMajorAxis;
+    private const double Flattening = Wgs84Geodesic.Flattening;
     private const double CentralScale = 0.9996;
     private const double FalseEasting = 500_000;
     private const double SouthernOffset = 10_000_000;

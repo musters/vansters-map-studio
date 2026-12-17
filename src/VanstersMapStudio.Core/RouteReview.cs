@@ -12,19 +12,19 @@ public sealed record JumpLocation(SegmentLocation Location, int EndPoint);
 public sealed record RouteReview(int EmptySegments, SegmentLocation? FirstEmpty,
     int SuspiciousJumps, JumpLocation? FirstJump, int RepeatedPositions)
 {
-    private const double MeanEarthRadiusMetres = 6_371_008.8;
-    private const double DegreesToRadians = Math.PI / 180;
     private const double LongStepMetres = 1_000;
     private const double MinimumTimedStepMetres = 100;
     private const double MaximumMetresPerSecond = 60;
 
-    public static RouteReview Inspect(ImmutableArray<RecordedSegment> segments, CancellationToken token)
+    public static RouteReview Inspect(ImmutableArray<RecordedSegment> segments, RouteDistances distances, CancellationToken token)
     {
         int empty = 0, jumps = 0, repeated = 0, previousTrack = -1, segmentNumber = 0;
         SegmentLocation? firstEmpty = null;
         JumpLocation? firstJump = null;
-        foreach (var segment in segments)
+        for (int index = 0; index < segments.Length; index++)
         {
+            var segment = segments[index];
+            var metres = distances.CumulativeMetres[index];
             token.ThrowIfCancellationRequested();
             int track = segment.TrackIndex;
             segmentNumber = track == previousTrack ? segmentNumber + 1 : 1;
@@ -42,7 +42,7 @@ public sealed record RouteReview(int EmptySegments, SegmentLocation? FirstEmpty,
                     repeated++;
                     continue;
                 }
-                if (!IsSuspicious(segment.Samples[i - 1], segment.Samples[i])) continue;
+                if (!IsSuspicious(segment.Samples[i - 1], segment.Samples[i], metres[i] - metres[i - 1])) continue;
                 jumps++;
                 firstJump ??= new JumpLocation(new SegmentLocation(track + 1, segmentNumber), i + 1);
             }
@@ -50,17 +50,8 @@ public sealed record RouteReview(int EmptySegments, SegmentLocation? FirstEmpty,
         return new RouteReview(empty, firstEmpty, jumps, firstJump, repeated);
     }
 
-    private static bool IsSuspicious(RecordedSample from, RecordedSample to)
+    private static bool IsSuspicious(RecordedSample from, RecordedSample to, double metres)
     {
-        // Spherical separation is only a screening estimate. Haversine handles
-        // adjacent points on opposite sides of the antimeridian.
-        var a = from.Position;
-        var b = to.Position;
-        double lat = Math.Sin((b.Latitude - a.Latitude) * DegreesToRadians / 2);
-        double lon = Math.Sin((b.Longitude - a.Longitude) * DegreesToRadians / 2);
-        double h = lat * lat + Math.Cos(a.Latitude * DegreesToRadians) *
-            Math.Cos(b.Latitude * DegreesToRadians) * lon * lon;
-        double metres = 2 * MeanEarthRadiusMetres * Math.Asin(Math.Sqrt(Math.Clamp(h, 0, 1)));
         if (metres > LongStepMetres) return true;
         if (metres <= MinimumTimedStepMetres || from.TimeUtc is not { } start || to.TimeUtc is not { } end)
             return false;

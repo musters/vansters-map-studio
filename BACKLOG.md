@@ -461,15 +461,17 @@ Verification so far (REQ-013) — [File → Save](README.md#save-a-project) init
 ### REQ-027 --- Distance calculation
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-026, REQ-006
 
 **Requirement:** Compute cumulative geodesic distance in metres using WGS84-compatible algorithm.
 
 **Acceptance criteria:**
 
-- [ ] Known distance fixtures meet documented tolerance; duplicate points add zero.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Known distance fixtures meet documented tolerance; duplicate points add zero.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Cumulative distance tests](tests/VanstersMapStudio.Tests/RouteDistanceTests.cs) checked both reference pairs in both directions. Worst absolute error was 0.00035613 m on the long pair against the [0.01 m limit](docs/accuracy.md#geographic-controls). Duplicate positions added exactly zero. Tests covered poles, antimeridian crossings, antipodes, disconnected segments, display processing, cancellation and reopening. Release built without warnings and all 251 tests passed.
 
 ### REQ-028 --- Route interpolation
 

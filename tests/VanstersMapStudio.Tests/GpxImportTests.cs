@@ -226,6 +226,9 @@ public sealed class GpxImportTests : IDisposable, IPreviewService, IExportServic
         var project = shell.Project!;
         var recording = project.Recording!;
         var raw = recording.Segments[0].Samples;
+        Assert.Equal(0, recording.Distances.CumulativeMetres[0][1]);
+        double total = recording.Distances.TotalMetres;
+        Assert.Contains($"{total:N2} m", shell.ProcessingSummary);
         var managed = Path.Combine(_folder.FullName, Assert.Single(project.Assets.Values).RelativePath);
         byte[] original = await File.ReadAllBytesAsync(input);
         Assert.True(shell.CanCollapsePositions);
@@ -235,6 +238,7 @@ public sealed class GpxImportTests : IDisposable, IPreviewService, IExportServic
         shell.CollapsePositions();
         Assert.True(shell.HasUnsavedProject);
         Assert.Contains("4 of 5", shell.ProcessingSummary);
+        Assert.Contains($"{total:N2} m", shell.ProcessingSummary);
         Assert.Equal(new[] { raw[0].Position, raw[2].Position, raw[3].Position }, project.DisplaySegment(0));
         Assert.Equal(raw[0].Position, Assert.Single(project.DisplaySegment(1)));
         Assert.Empty(project.DisplaySegment(2));
@@ -272,6 +276,7 @@ public sealed class GpxImportTests : IDisposable, IPreviewService, IExportServic
         shell.ResetProcessing();
         Assert.False(shell.CanResetProcessing);
         Assert.Contains("5 of 5", shell.ProcessingSummary);
+        Assert.Equal(total, reopened.Recording.Distances.TotalMetres);
         Assert.Equal(12, reopened.Theme.Current.RouteWidthPixels);
         for (int i = 0; i < recording.Geometry.Length; i++)
             Assert.Equal(recording.Geometry[i].ToArray(), reopened.DisplaySegment(i));

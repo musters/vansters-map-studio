@@ -49,10 +49,9 @@ public sealed class SegmentGapTests : IDisposable
         Assert.Equal(2, legs.Length);
         Assert.Equal(0, legs[0].SegmentIndex);
         Assert.Equal(reopened.RouteSegments.Length - 1, legs[1].SegmentIndex);
-        // Along the equator, one degree spans a known fraction of the WGS84 circumference.
-        const double metresPerDegree = 6_378_137 * Math.PI / 180;
-        double travelled = legs.Sum(leg => Math.Abs(leg.To.Longitude - leg.From.Longitude) * metresPerDegree);
-        Assert.Equal(111.319490793, travelled, 6);
+        var distances = reopened.Recording!.Distances;
+        Assert.Equal(111.319490793, distances.TotalMetres, 6);
+        Assert.Equal(distances.CumulativeMetres[0][1], distances.CumulativeMetres[^1][0]);
 
         var strokes = route.CreateStrokes(_projection, Ink, 4);
         Assert.Equal(2, strokes.Length);

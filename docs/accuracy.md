@@ -28,6 +28,10 @@ Use longitude then latitude in decimal degrees. Distance is surface distance on 
 | −81, 0 | −80.99, 0 | 1,113.194907932736 |
 | 174.81, −41.32 | −5.50, 40.96 | 19,959,679.267 |
 
+[Wgs84Geodesic](../src/VanstersMapStudio.Core/Geography/Wgs84Geodesic.cs) uses [Vincenty's inverse equations](https://www.ngs.noaa.gov/PUBS_LIB/inverse.pdf) with a bounded iteration for short legs and bisection for long arcs. For opposite reduced latitudes near antipodes, it solves for the azimuth on a half turn of the auxiliary sphere. No spherical distance fallback is used.
+
+[REQ-027 tests](../tests/VanstersMapStudio.Tests/RouteDistanceTests.cs) checked both directions. The equatorial error was below 0.000001 m. The largest absolute difference from the published values was 0.00035613 m on the second pair, in both directions. These measurements describe the reference fixtures only.
+
 Use the second pair to stress geodesic inversion only. It is outside the supported extent for a single local UTM map.
 
 For projection, test both directions independently with the printed coordinates. Feed the reference metres directly into the inverse transform. A forward/inverse round trip alone can hide matching errors.
