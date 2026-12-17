@@ -114,6 +114,9 @@ public sealed class Direct2DFrameRenderer : IFrameRenderer
                     case ActivityMarker marker:
                         DrawMarker(d2d, target.Handle, Project(marker.Position), marker);
                         break;
+                    case LandmarkStar star:
+                        DrawStar(d2d, target.Handle, Project(star.Position), star);
+                        break;
                     case MapText label:
                         labels.Add(Text(write, label.Text, label.Font, cancellationToken,
                             target.Handle, Project(label.TopLeft), label.Color, label.HaloPixels, size));

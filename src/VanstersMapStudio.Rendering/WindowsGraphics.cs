@@ -241,24 +241,56 @@ internal static unsafe partial class WindowsGraphics
         return new Owned(hr, handle);
     }
 
-    internal static void Stroke(nint factory, nint target, ReadOnlySpan<Point> points, RouteStroke stroke)
+    private static Owned CreatePath(nint factory)
     {
-        const int createPath = 10, open = 17, beginFigure = 5, addLines = 6, endFigure = 8, close = 9;
-        const int drawGeometry = 22;
-        const uint hollow = 1, openFigure = 0;
+        const int createPath = 10;
         nint handle;
         int hr = ((delegate* unmanaged[Stdcall]<nint, nint*, int>)Methods(factory)[createPath])(factory, &handle);
-        using var path = new Owned(hr, handle);
-        hr = ((delegate* unmanaged[Stdcall]<nint, nint*, int>)Methods(path.Handle)[open])(path.Handle, &handle);
+        return new Owned(hr, handle);
+    }
+
+    private static void WriteFigure(nint path, ReadOnlySpan<Point> points, bool solid)
+    {
+        const int open = 17, beginFigure = 5, addLines = 6, endFigure = 8, close = 9;
+        const uint filled = 0, hollow = 1, openFigure = 0, closedFigure = 1;
+        nint handle;
+        int hr = ((delegate* unmanaged[Stdcall]<nint, nint*, int>)Methods(path)[open])(path, &handle);
         using (var sink = new Owned(hr, handle))
         {
             var methods = Methods(sink.Handle);
-            ((delegate* unmanaged[Stdcall]<nint, Point, uint, void>)methods[beginFigure])(sink.Handle, points[0], hollow);
+            ((delegate* unmanaged[Stdcall]<nint, Point, uint, void>)methods[beginFigure])(sink.Handle, points[0], solid ? filled : hollow);
             fixed (Point* rest = points[1..])
                 ((delegate* unmanaged[Stdcall]<nint, Point*, uint, void>)methods[addLines])(sink.Handle, rest, (uint)points.Length - 1);
-            ((delegate* unmanaged[Stdcall]<nint, uint, void>)methods[endFigure])(sink.Handle, openFigure);
+            ((delegate* unmanaged[Stdcall]<nint, uint, void>)methods[endFigure])(sink.Handle, solid ? closedFigure : openFigure);
             Check(((delegate* unmanaged[Stdcall]<nint, int>)methods[close])(sink.Handle));
         }
+    }
+
+    internal static void DrawStar(nint factory, nint target, Point center, LandmarkStar star)
+    {
+        const int fillGeometry = 23, tips = 5;
+        const float innerRatio = 0.4f;
+        if (!float.IsFinite(star.SizePixels) || star.SizePixels <= 0)
+            throw new ArgumentOutOfRangeException(nameof(star));
+        Span<Point> vertices = stackalloc Point[2 * tips];
+        for (int i = 0; i < vertices.Length; i++)
+        {
+            float radius = star.SizePixels / 2 * (i % 2 == 0 ? 1 : innerRatio);
+            var (sin, cos) = MathF.SinCos(i * MathF.PI / tips);
+            vertices[i] = new(center.X + radius * sin, center.Y - radius * cos);
+        }
+        using var path = CreatePath(factory);
+        WriteFigure(path.Handle, vertices, solid: true);
+        using var brush = Brush(target, star.Color);
+        ((delegate* unmanaged[Stdcall]<nint, nint, nint, nint, void>)Methods(target)[fillGeometry])(
+            target, path.Handle, brush.Handle, 0);
+    }
+
+    internal static void Stroke(nint factory, nint target, ReadOnlySpan<Point> points, RouteStroke stroke)
+    {
+        const int drawGeometry = 22;
+        using var path = CreatePath(factory);
+        WriteFigure(path.Handle, points, solid: false);
         using var brush = Brush(target, stroke.Color);
         var draw = (delegate* unmanaged[Stdcall]<nint, nint, nint, float, nint, void>)Methods(target)[drawGeometry];
         using var style = CreateStrokeStyle(factory, stroke.Cap, stroke.Join, stroke.Tip.HasValue);

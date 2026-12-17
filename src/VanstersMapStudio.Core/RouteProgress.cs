@@ -16,15 +16,24 @@ public sealed class RouteProgress
     public RouteDistances Distances { get; }
     public ImmutableArray<DrawItem> BaseStrokes { get; }
 
-    internal RouteProgress(ProjectProjection projection, RouteDistances distances, ImmutableArray<Part> parts, MapTheme theme)
+    internal RouteProgress(ProjectProjection projection, RouteDistances distances, ImmutableArray<Part> parts,
+        MapTheme theme, CancellationToken token)
     {
         _projection = projection;
         Distances = distances;
         _parts = parts;
-        var strokes = ImmutableArray.CreateBuilder<DrawItem>(parts.Length);
-        foreach (var part in parts)
+        BaseStrokes = CreateBaseStrokes(theme, token);
+    }
+
+    internal ImmutableArray<DrawItem> CreateBaseStrokes(MapTheme theme, CancellationToken token)
+    {
+        var strokes = ImmutableArray.CreateBuilder<DrawItem>(_parts.Length);
+        foreach (var part in _parts)
+        {
+            token.ThrowIfCancellationRequested();
             strokes.Add(new RouteStroke(part.Points, theme.Route, theme.RouteWidthPixels, theme.RouteCap, theme.RouteJoin));
-        BaseStrokes = strokes.MoveToImmutable();
+        }
+        return strokes.MoveToImmutable();
     }
 
     public ImmutableArray<DrawItem> Travelled(double metres, MapTheme theme, CancellationToken token = default)

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Immutable;
 using System.Globalization;
-using System.Threading;
 using VanstersMapStudio.Core;
 using VanstersMapStudio.Core.Rendering;
 using VanstersMapStudio.Mvvm;
@@ -100,7 +99,6 @@ public sealed partial class MapViewportViewModel
         void Change(LayerSettings settings)
         {
             project.SetLayers(settings);
-            _scene = _scene! with { Display = settings };
             if (Size != default) _ = RefreshAsync();
         }
 
@@ -111,26 +109,5 @@ public sealed partial class MapViewportViewModel
                 ProjectTheme.SetOverrides(write(ProjectTheme.Overrides, color == read(ProjectTheme.Defaults) ? null : color));
                 if (Size != default) _ = RefreshAsync();
             });
-    }
-
-    // Work on the render thread. Copy stroke records only on style changes and
-    // keep the projected vertices shared with the progress geometry.
-    private static FrameScene StyleScene(FrameScene scene, MapTheme theme, CancellationToken token)
-    {
-        if (scene.Background != theme.Background) scene = scene with { Background = theme.Background };
-        ImmutableArray<DrawItem>.Builder? items = null;
-        for (int i = 0; i < scene.Layers.Length; i++)
-        {
-            token.ThrowIfCancellationRequested();
-            if (scene.Layers[i] is not RouteStroke { Layer: MapLayer.RecordedRoute } stroke ||
-                (stroke.Color == theme.Route && stroke.WidthPixels == theme.RouteWidthPixels &&
-                 stroke.Cap == theme.RouteCap && stroke.Join == theme.RouteJoin)) continue;
-            items ??= scene.Layers.ToBuilder();
-            items[i] = stroke with
-            {
-                Color = theme.Route, WidthPixels = theme.RouteWidthPixels, Cap = theme.RouteCap, Join = theme.RouteJoin
-            };
-        }
-        return items == null ? scene : scene with { Layers = items.MoveToImmutable() };
     }
 }

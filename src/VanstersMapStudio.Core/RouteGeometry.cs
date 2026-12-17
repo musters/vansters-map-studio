@@ -103,7 +103,7 @@ public sealed class RouteGeometry
             }
             parts.Add(new RouteProgress.Part(index, points, displayIndices));
         }
-        return new RouteProgress(projection, distances, parts.ToImmutable(), theme);
+        return new RouteProgress(projection, distances, parts.ToImmutable(), theme, token);
     }
 
     public ImmutableArray<RouteStroke> CreateStrokes(ProjectProjection projection, MapTheme theme,

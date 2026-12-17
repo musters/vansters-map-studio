@@ -14,7 +14,12 @@ public sealed class MapLabelLayout
     private const int HeadingGap = 6;
     private sealed record Entry(string Role, MapText Label, PixelPoint Offset, MapPoint? Anchor);
     private readonly ImmutableArray<Entry> _entries;
-    private MapLabelLayout(ImmutableArray<Entry> entries) => _entries = entries;
+    public int HaloPixels { get; }
+    private MapLabelLayout(ImmutableArray<Entry> entries, int haloPixels)
+    {
+        _entries = entries;
+        HaloPixels = haloPixels;
+    }
     public string Role(int index) => _entries[index].Role;
 
     public static MapLabelLayout Prepare(MapLabels labels, MapTheme theme, ProjectProjection projection,
@@ -31,7 +36,7 @@ public sealed class MapLabelLayout
             var place = labels.Places[i];
             Add($"Place {i + 1}", place.Text, theme.LabelFont, projection.Project(place.Location));
         }
-        return new MapLabelLayout(entries.ToImmutable());
+        return new MapLabelLayout(entries.ToImmutable(), labels.HaloPixels);
 
         void Add(string role, string text, ThemeFont font, MapPoint? anchor)
         {

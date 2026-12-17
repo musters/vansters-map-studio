@@ -611,6 +611,12 @@ Verification so far (REQ-013) — [File → Save](README.md#save-a-project) init
 - [ ] Intro and minimap export successfully offline with no map dataset.
 - [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
+**Verification so far (REQ-037)** — The viewport uses the shared [route-only map](src/VanstersMapStudio.Core/Rendering/RouteOnlyMap.cs). [Tests](tests/VanstersMapStudio.Tests/RouteOnlyMapTests.cs) rendered synthetic routes and supplied landmarks without map assets or source records. Preview and decoded PNG checks covered opaque 1280×720 and transparent 960×720 frames. Tests also covered zoom, styling, layer visibility, invalid input and cancellation. Release built without warnings and all 355 tests passed with no skips.
+
+**Visual checks** — Inspected two offscreen 960×540 frames. The activity icon stayed readable while passing a star, both stars appeared once it moved on and both names fit inside the frame.
+
+**Remaining** — Connect project landmarks after REQ-061 and reveal timing under REQ-064. Verify offline intro and minimap exports through the shared export safeguards when REQ-089 and REQ-092 are available.
+
 ### REQ-038 --- Map source registry
 
 **Priority:** P0\

@@ -20,7 +20,6 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
     private ProjectTheme ProjectTheme => project.Theme;
     private const double MaximumZoom = 4096;
     private const double MinimumZoom = 1d / 16;
-    private RouteProgress? _routeProgress;
     private double _progressPercent;
     public double ProgressPercent
     {
@@ -34,7 +33,7 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
     }
     private readonly CancellationTokenSource _lifetime = new();
     private RouteBounds? _bounds;
-    private FrameScene? _scene;
+    private RouteOnlyMap? _scene;
     private const string LabelsUnavailable = "Map labels unavailable. Check the text and installed fonts in Labels and margins.";
     private bool _fitted = true;
     private bool _pending;
@@ -170,14 +169,12 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
         try
         {
             var theme = ProjectTheme.Current;
-            var (bounds, progress) = await Task.Run(() =>
+            var display = project.Layers;
+            var (bounds, map) = await Task.Run(() =>
             {
                 var extent = _route.GetBounds(token: token)
                     ?? throw new ArgumentException("No route locations are available.");
-                var prepared = _route.PrepareProgress(extent.Projection, theme, token);
-                if (prepared.BaseStrokes.IsEmpty)
-                    throw new ArgumentException("The map needs two distinct positions in the same segment.");
-                return (extent, prepared);
+                return (extent, RouteOnlyMap.Prepare(_route, extent.Projection, theme, display, token));
             }, token);
             if (token.IsCancellationRequested) return;
             if (icons?.Selected is Guid id)
@@ -205,8 +202,7 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
             }
             if (token.IsCancellationRequested) return;
             _bounds = bounds;
-            _routeProgress = progress;
-            _scene = new FrameScene(theme.Background, progress.BaseStrokes) { Display = project.Layers };
+            _scene = map;
             CanEditStroke = !readOnly;
             await FitAsync();
         }
@@ -276,7 +272,8 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
                 var (bitmap, warning, renderedScene) = await RenderAsync(layout, theme, Margins, token);
                 if (token.IsCancellationRequested) return;
                 if (size != Size || camera != Camera || !ReferenceEquals(scene, _scene) || layout != _layout ||
-                    theme != ProjectTheme.Current || icon != _customImage || progress != ProgressPercent) continue;
+                    theme != ProjectTheme.Current || renderedScene.Scene.Display != project.Layers ||
+                    icon != _customImage || progress != ProgressPercent) continue;
                 _scene = renderedScene;
                 Publish(bitmap, warning);
             }
@@ -289,23 +286,21 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
         }
     }
 
-    private Task<(BitmapSource Image, string? Warning, FrameScene Scene)> RenderAsync(MapLabelLayout? layout, MapTheme theme,
+    private Task<(BitmapSource Image, string? Warning, RouteOnlyMap Scene)> RenderAsync(MapLabelLayout? layout, MapTheme theme,
         SafeMargins margins, CancellationToken token)
     {
         var scene = _scene!;
         var camera = Camera;
         var size = Size;
-        var progress = _routeProgress!;
+        var display = project.Layers;
         var icon = _customImage;
-        double metres = ProgressPercent / 100 * progress.Distances.TotalMetres;
+        double metres = ProgressPercent / 100 * scene.TotalMetres;
         return Task.Run(() =>
         {
-            var styled = StyleScene(scene, theme, token);
-            var items = progress.WithActivityMarker(metres, theme, token, icon);
-            if (layout != null && styled.Display.Labels.Draw)
-                items = items.AddRange(layout.At(camera, size, margins, token, theme.Text));
-            var image = PreviewBitmap.Render(renderer, styled, camera, size, new FrameState(0, items), out var fonts, token);
-            string? warning = !styled.Display.Labels.Draw ? null :
+            var styled = scene.WithStyle(theme, display, token);
+            var state = styled.At(0, metres, camera, size, layout, margins, [], icon, token);
+            var image = PreviewBitmap.Render(renderer, styled.Scene, camera, size, state, out var fonts, token);
+            string? warning = !display.Labels.Draw ? null :
                 layout == null ? LabelsUnavailable : DescribeLabels(layout, fonts, margins.Title(size));
             return (image, warning, styled);
         }, token);

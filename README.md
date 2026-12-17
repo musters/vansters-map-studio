@@ -92,6 +92,8 @@ The camera preserves the frame aspect ratio and reserves 5% of the shorter frame
 
 After importing or reopening a recorded route, choose **Open map** in the project summary. The window displays the route against the project background. It needs a usable recording with travel inside a segment. If the route spans unsupported UTM zones, the window explains the problem. No online tiles or video tools are required.
 
+The [route-only map](src/VanstersMapStudio.Core/Rendering/RouteOnlyMap.cs) works offline without a basemap. Use **Layers** to change the background color or hide the fill for a transparent preview. The renderer can also draw supplied landmark coordinates as stars with names. The current editor supports place names. Creating route landmarks and exporting intros and minimaps are planned separately.
+
 | Action | Mouse | Keyboard |
 | --- | --- | --- |
 | Pan | Drag the map | Arrow keys |
