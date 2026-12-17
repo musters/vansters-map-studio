@@ -22,6 +22,7 @@ internal sealed record ProjectDocument(
 {
     internal const int CurrentVersion = 2;
     public decimal IntroSeconds { get; init; } = IntroTiming.DefaultSeconds;
+    public ExportPreset Preset { get; init; } = ExportPreset.Default;
     public LayerSettings Layers { get; init; } = LayerSettings.Default;
     public SafeMargins Margins { get; init; } = SafeMargins.Default;
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -34,14 +35,17 @@ internal sealed record ProjectDocument(
     public RouteProcessingSettings? Processing { get; init; }
     internal bool WasMigrated { get; init; }
 
-    internal static ProjectDocument Capture(AdventureProject project) => new(
+    internal static ProjectDocument Capture(AdventureProject project) => Capture(project, project.Output);
+
+    private static ProjectDocument Capture(AdventureProject project, ProjectOutput output) => new(
         CurrentVersion, project.Name, project.Activity, project.Title, project.Region, project.Date,
         project.Grid, project.RouteSegments, new ProjectTheme(project.Theme.Defaults, project.Theme.Overrides),
         project.Sources.Records, [.. project.Assets.Values.OrderBy(asset => asset.Id)],
         project.CommercialUse.Approvals, project.ProjectId)
         {
             Margins = project.Margins,
-            IntroSeconds = project.Intro.Seconds,
+            IntroSeconds = output.Timing.Seconds,
+            Preset = output.Preset,
             Layers = project.Layers,
             Labels = project.Labels == MapLabels.Default(project.Title, project.Region) ? null : project.Labels,
             IconAssetId = project.IconAssetId,

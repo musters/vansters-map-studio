@@ -1291,6 +1291,12 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 - [ ] Presets survive save/reopen. Document a single frame-count rounding rule and test integer and rational rates, first and last frame indices and actual duration. Preview, preflight, export and validation agree.
 - [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
+**Verification so far (REQ-085)** — The [project summary](README.md#configure-export-presets) applies duration, resolution, rational FPS, H.264 mode and independent minimap dimensions together. [Preset tests](tests/VanstersMapStudio.Tests/ExportPresetTests.cs) covered integer and fractional rates, frame counts and indices, playback duration, both modes, read-only sessions, older projects, invalid edits and save/reopen. [Encoder tests](tests/VanstersMapStudio.Tests/EncoderTests.cs) sent three synthetic frames at 30000/1001 fps through the installed FFmpeg in HD quality mode and UHD target bitrate mode. Release built without warnings. All 381 tests passed with no skips.
+
+**Visual checks** — Inspected the compiled WPF summary offscreen at widths of 850 and 440 pixels. Quality and bitrate fields switched with the mode. The UHD example showed 450 frames indexed 0–449, 15.015 seconds of playback and a separate 1052×789 minimap.
+
+**Remaining** — Verify agreement with timed preview, preflight, user-facing exports and decoded file validation once those workflows are available. Compare representative map quality and size before finalizing the provisional defaults.
+
 ### REQ-086 --- Deterministic frame evaluation
 
 **Priority:** P0\

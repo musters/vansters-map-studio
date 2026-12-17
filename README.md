@@ -43,11 +43,27 @@ Select **Create project** to open the summary with zero route segments and a fre
 
 ### Set the intro duration
 
-In the project summary, enter **Intro duration (seconds)** and choose **Apply duration**. Enter a positive number with up to three decimal places using your local decimal separator. Press **Ctrl+S** to save the applied value. Unapplied text does not change the project. New projects and older files without a duration start at 15 seconds. Read-only projects show the saved timing.
+In the project summary, enter **Intro duration (seconds)** and choose **Apply duration and presets**. Enter a positive number with up to three decimal places using your local decimal separator. Press **Ctrl+S** to save the applied settings. Unapplied text does not change the project. New projects and older files without a duration start at 15 seconds. Read-only projects show the saved timing.
 
-The summary uses a provisional 30 fps. At 15 seconds the intro has 450 frames indexed 0–449. At 10 seconds it has 300 frames indexed 0–299. Configurable frame rates will come with export presets.
+At the initial 30 fps, a 15-second intro has 450 frames indexed 0–449. A 10-second intro has 300 frames indexed 0–299.
 
 The [timing model](src/VanstersMapStudio.Core/IntroTiming.cs) multiplies the requested seconds by the frame rate numerator, divides by its denominator and rounds to the nearest whole frame. An exact half rounds up. The count must fit a positive 32-bit integer. Frame indices start at zero and end one below the count. Playback duration equals the frame count divided by the rate. For example, 10.05 seconds at 30 fps gives 302 frames and about 10.066667 seconds of playback. The project keeps the requested seconds so changing rates can use the original duration.
+
+### Configure export presets
+
+Use the project summary to choose the following settings. You can edit them without FFmpeg or a recording. New projects and older files without presets start with HD, 30 fps, quality factor 23 and a 960×720 minimap. These are provisional starting values.
+
+| Setting | Choices |
+| --- | --- |
+| Intro preset | HD at 1920×1080 or UHD at 3840×2160 |
+| Frames per second | Choose 24, 25, 30, 50, 60 or a listed fraction. You can also type a positive whole number or a fraction such as `30000/1001`. Match the Resolve timeline rate. |
+| Quality | Enter a whole constant rate factor (CRF) from 0 to 51. Lower numbers favor quality. File size depends on the scene. |
+| Bitrate | Enter a positive whole target in decimal Mb/s. Try 8 or 16 for HD and 20, 40 or 60 for UHD. Low rates can blur labels and fine strokes. |
+| Minimap width and height | Enter positive whole pixels independently of the intro size. Odd dimensions such as 1052×789 are allowed. |
+
+Choose **Apply duration and presets** to validate all fields together. Check the applied dimensions, rate, frame range and playback duration, then press **Ctrl+S**. Only the selected H.264 mode and its value are saved. An invalid edit leaves the previous settings intact. At 30000/1001 fps, 15 requested seconds round to 450 frames lasting 15.015 seconds. The [same timing calculation](#set-the-intro-duration) supplies the project summary and the encoder input.
+
+Applying presets does not write media. Timeline playback, resource preflight, export commands and final file validation are planned separately.
 
 ## Save a project
 
@@ -55,7 +71,7 @@ Choose **File → Save** or press **Ctrl+S**. For the first save, select a dedic
 
 Keep the entire project folder together when moving it, including the `Assets` directory when present.
 
-The version 2 JSON document stores a persistent project ID, adventure details, intro duration, the optional UTM grid, original route segments, optional route processing settings, theme defaults and overrides, sources, asset records and commercial-use approvals. Asset paths are relative to the document folder. The writer checks managed files against their recorded sizes and SHA-256 hashes. It checks the project size limit and rejects a repeat save if the destination contents differ from the last successful open or save.
+The version 2 JSON document stores a persistent project ID, adventure details, intro duration, export presets, the optional UTM grid, original route segments, optional route processing settings, theme defaults and overrides, sources, asset records and commercial-use approvals. Asset paths are relative to the document folder. The writer checks managed files against their recorded sizes and SHA-256 hashes. It checks the project size limit and rejects a repeat save if the destination contents differ from the last successful open or save.
 
 ## Import a recorded GPX
 

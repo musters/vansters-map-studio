@@ -14,13 +14,16 @@ public sealed class AdventureProject
     public AdventureActivity Activity { get; }
     public string Title { get; }
     public string Region { get; }
-    public IntroTiming Intro { get; private set; } = IntroTiming.Default;
+    public ProjectOutput Output { get; private set; } = new(IntroTiming.DefaultSeconds, ExportPreset.Default);
+    public IntroTiming Intro => Output.Timing;
     public event EventHandler? IntroChanged;
 
-    public void SetIntroDuration(decimal seconds)
+    public void SetIntroDuration(decimal seconds) => SetOutput(seconds, Output.Preset);
+
+    public void SetOutput(decimal seconds, ExportPreset preset)
     {
-        if (Intro.Seconds == seconds) return;
-        Intro = new IntroTiming(seconds, Intro.RateNumerator, Intro.RateDenominator);
+        if (Intro.Seconds == seconds && Output.Preset == preset) return;
+        Output = new ProjectOutput(seconds, preset);
         IntroChanged?.Invoke(this, EventArgs.Empty);
     }
 

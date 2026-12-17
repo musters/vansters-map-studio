@@ -97,9 +97,9 @@
                     <Separator Margin="0,16"/>
                     <TextBlock x:Name="ProjectActivity" Text="{Binding ActivityName, StringFormat='Activity  •  {0}'}"/>
                     <TextBlock x:Name="ProjectThemeName" Text="{Binding Project.Theme.Current.Name, StringFormat='Theme  •  {0}'}" Margin="0,5"/>
-                    <WrapPanel Margin="0,6,0,4">
-                        <WrapPanel.Style>
-                            <Style TargetType="WrapPanel">
+                    <StackPanel Margin="0,6,0,4">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
                                 <Setter Property="IsEnabled" Value="{Binding DurationEditable}"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsSaving}" Value="True">
@@ -113,15 +113,78 @@
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
-                        </WrapPanel.Style>
-                        <Label Content="Intro _duration (seconds)" Target="{Binding ElementName=DurationInput}" Padding="0,5,8,5"/>
-                        <TextBox x:Name="DurationInput" Width="90" VerticalContentAlignment="Center"
-                                 Text="{Binding DurationText, UpdateSourceTrigger=PropertyChanged}"
-                                 ToolTip="Enter seconds with up to three decimal places. New projects start at 15 seconds."/>
-                        <Button x:Name="ApplyDurationButton" Content="Apply duration" Click="ApplyDuration"
-                                Margin="8,0,0,0" Padding="10,4" ToolTip="Apply the duration before saving your project"/>
-                    </WrapPanel>
+                        </StackPanel.Style>
+                        <WrapPanel>
+                            <Label Content="Intro _duration (seconds)" Target="{Binding ElementName=DurationInput}" Padding="0,5,8,5"/>
+                            <TextBox x:Name="DurationInput" Width="90" VerticalContentAlignment="Center"
+                                     Text="{Binding DurationText, UpdateSourceTrigger=PropertyChanged}"
+                                     ToolTip="Enter seconds with up to three decimal places. New projects start at 15 seconds."/>
+                        </WrapPanel>
+                        <WrapPanel DataContext="{Binding PresetEditor}" Margin="0,6,0,0">
+                            <StackPanel Margin="0,0,12,6">
+                                <Label Content="Intro _preset" Target="{Binding ElementName=IntroResolutionInput}"/>
+                                <ComboBox x:Name="IntroResolutionInput" ItemsSource="{Binding Resolutions}" MinWidth="158"
+                                          SelectedValuePath="Key" DisplayMemberPath="Value" SelectedValue="{Binding Resolution}"/>
+                            </StackPanel>
+                            <StackPanel Margin="0,0,12,6">
+                                <Label Content="Frames per second" Target="{Binding ElementName=RateInput}"/>
+                                <ComboBox x:Name="RateInput" ItemsSource="{Binding Rates}" IsEditable="True" IsTextSearchEnabled="False"
+                                          Width="120" Text="{Binding Rate, UpdateSourceTrigger=PropertyChanged}"
+                                          ToolTip="Choose a rate or type a positive whole number or fraction such as 30000/1001."/>
+                            </StackPanel>
+                            <StackPanel Margin="0,0,12,6">
+                                <Label Content="H.264 mode" Target="{Binding ElementName=ModeInput}"/>
+                                <ComboBox x:Name="ModeInput" ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" Width="100"/>
+                            </StackPanel>
+                            <Grid Margin="0,0,0,6">
+                                <StackPanel>
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedItem, ElementName=ModeInput}" Value="Bitrate">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <Label Content="Quality (CRF)" Target="{Binding ElementName=QualityInput}"/>
+                                    <TextBox x:Name="QualityInput" Text="{Binding Quality, UpdateSourceTrigger=PropertyChanged}"
+                                             Width="117" VerticalContentAlignment="Center" MinHeight="23"
+                                             ToolTip="Enter 0–51. Lower values favor quality and usually increase file size."/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedItem, ElementName=ModeInput}" Value="Bitrate">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <Label Content="Target (Mb/s)" Target="{Binding ElementName=BitrateInput}"/>
+                                    <ComboBox x:Name="BitrateInput" Width="117" ItemsSource="{Binding Bitrates}"
+                                              IsEditable="True" IsTextSearchEnabled="False"
+                                              Text="{Binding Bitrate, UpdateSourceTrigger=PropertyChanged}"
+                                              ToolTip="Try 8 or 16 for HD and 20, 40 or 60 for UHD. Low rates can blur fine labels."/>
+                                </StackPanel>
+                            </Grid>
+                        </WrapPanel>
+                        <WrapPanel Margin="0,2,0,6">
+                            <Label Content="Minimap width (px)" Target="{Binding ElementName=MinimapWidthInput}"/>
+                            <TextBox x:Name="MinimapWidthInput" Width="72" VerticalContentAlignment="Center"
+                                     Text="{Binding PresetEditor.MinimapWidth, UpdateSourceTrigger=PropertyChanged}"/>
+                            <Label Content="Height (px)" Target="{Binding ElementName=MinimapHeightInput}"/>
+                            <TextBox x:Name="MinimapHeightInput" Width="72" VerticalContentAlignment="Center"
+                                     Text="{Binding PresetEditor.MinimapHeight, UpdateSourceTrigger=PropertyChanged}"/>
+                        </WrapPanel>
+                        <Button x:Name="ApplyOutputButton" Content="Apply duration and presets" Click="ApplyOutput"
+                                HorizontalAlignment="Left" Padding="10,4" ToolTip="Apply these settings before saving your project."/>
+                    </StackPanel>
                     <TextBlock x:Name="DurationSummary" Text="{Binding DurationSummary}" TextWrapping="Wrap"
+                               AutomationProperties.LiveSetting="Polite"/>
+                    <TextBlock x:Name="PresetSummary" Text="{Binding PresetSummary}" TextWrapping="Wrap"
                                AutomationProperties.LiveSetting="Polite"/>
                     <TextBlock Text="{Binding DurationError}" TextWrapping="Wrap" FontWeight="SemiBold"
                                AutomationProperties.LiveSetting="Polite"/>

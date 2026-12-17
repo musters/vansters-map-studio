@@ -87,8 +87,16 @@ public sealed class FFmpegEncoder : IVideoEncoder
             "-nostdin", "-hide_banner", "-loglevel", "error", "-n", "-xerror",
             "-f", "rawvideo", "-pixel_format", "bgra", "-video_size", size, "-framerate", rate,
             "-i", "pipe:0", "-an", "-vf", SdrFilter, "-c:v", "libx264", "-pix_fmt", "yuv420p",
-            "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-            "-progress", "pipe:1", "-f", "mp4", stage })
+            "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709" })
+            start.ArgumentList.Add(argument);
+        if (video.Control is { } control)
+        {
+            bool quality = control.Mode == RateMode.Quality;
+            start.ArgumentList.Add(quality ? "-crf" : "-b:v");
+            start.ArgumentList.Add(control.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+                (quality ? "" : "M"));
+        }
+        foreach (string argument in new[] { "-progress", "pipe:1", "-f", "mp4", stage })
             start.ArgumentList.Add(argument);
         start.Environment.Remove("FFREPORT");
         _configureTestProcess?.Invoke(start);

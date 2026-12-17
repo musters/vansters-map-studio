@@ -97,11 +97,33 @@ public class StartupTests
                     Assert.Equal("15", duration.Text);
                     Assert.Contains("450 frames, indexed 0–449", Text("DurationSummary"));
                     duration.SetCurrentValue(TextBox.TextProperty, "10");
-                    Assert.IsType<Button>(window.FindName("ApplyDurationButton"))
+                    Assert.IsType<Button>(window.FindName("ApplyOutputButton"))
                         .RaiseEvent(new System.Windows.RoutedEventArgs(Button.ClickEvent));
                     window.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
                     Assert.Equal(10m, model.Project!.Intro.Seconds);
                     Assert.Contains("300 frames, indexed 0–299", Text("DurationSummary"));
+                    var resolution = Assert.IsType<ComboBox>(window.FindName("IntroResolutionInput"));
+                    var fps = Assert.IsType<ComboBox>(window.FindName("RateInput"));
+                    var mode = Assert.IsType<ComboBox>(window.FindName("ModeInput"));
+                    var bitrate = Assert.IsType<ComboBox>(window.FindName("BitrateInput"));
+                    Assert.Equal(Core.IntroResolution.HD, resolution.SelectedValue);
+                    Assert.Equal("30", fps.Text);
+                    Assert.Equal(Core.RateMode.Quality, mode.SelectedItem);
+                    resolution.SetCurrentValue(ComboBox.SelectedValueProperty, Core.IntroResolution.UHD);
+                    fps.SetCurrentValue(ComboBox.TextProperty, "30000/1001");
+                    mode.SetCurrentValue(ComboBox.SelectedItemProperty, Core.RateMode.Bitrate);
+                    window.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+                    Assert.Equal(System.Windows.Visibility.Visible, ((StackPanel)bitrate.Parent).Visibility);
+                    bitrate.SetCurrentValue(ComboBox.TextProperty, "40");
+                    Assert.IsType<TextBox>(window.FindName("MinimapHeightInput")).Text = "789";
+                    Assert.IsType<Button>(window.FindName("ApplyOutputButton"))
+                        .RaiseEvent(new System.Windows.RoutedEventArgs(Button.ClickEvent));
+                    window.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+                    Assert.Null(model.DurationError);
+                    Assert.Contains("30000/1001 fps", Text("DurationSummary"));
+                    Assert.Contains("3840×2160", Text("PresetSummary"));
+                    Assert.Contains("40 Mb/s", Text("PresetSummary"));
+                    Assert.Contains("960×789", Text("PresetSummary"));
                     Assert.StartsWith("*", window.Title);
                     var open = Assert.IsType<MenuItem>(window.FindName("OpenMenu"));
                     Assert.Same(System.Windows.Input.ApplicationCommands.Open, open.Command);

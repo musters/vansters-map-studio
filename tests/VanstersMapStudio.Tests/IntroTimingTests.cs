@@ -70,17 +70,17 @@ public sealed class IntroTimingTests
                 "10,00000000000000000000000000000000000000001" })
             {
                 shell.DurationText = invalid;
-                shell.ApplyDuration();
+                shell.ApplyOutput();
                 Assert.NotNull(shell.DurationError);
                 Assert.Same(original, shell.Project.Intro);
                 Assert.False(shell.HasUnsavedProject);
             }
             shell.DurationText = "15,0";
-            shell.ApplyDuration();
+            shell.ApplyOutput();
             Assert.Null(shell.DurationError);
             Assert.False(shell.HasUnsavedProject);
             shell.DurationText = "10,05";
-            shell.ApplyDuration();
+            shell.ApplyOutput();
             Assert.True(shell.HasUnsavedProject);
             Assert.Equal(302, shell.Project.Intro.FrameCount);
             Assert.Contains("10,066667", shell.DurationSummary);
@@ -100,7 +100,7 @@ public sealed class IntroTimingTests
             Assert.True(await reader.OpenProjectAsync(path, () => false, confirmReadOnly: () => true));
             Assert.False(reader.DurationEditable);
             reader.DurationText = "12";
-            reader.ApplyDuration();
+            reader.ApplyOutput();
             Assert.Equal(10.05m, reader.Project!.Intro.Seconds);
             Assert.False(reader.HasUnsavedProject);
 

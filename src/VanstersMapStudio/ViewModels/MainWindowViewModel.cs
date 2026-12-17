@@ -63,7 +63,7 @@ public sealed class MainWindowViewModel(
         project.MarginsChanged += ProjectEdited;
         project.IntroChanged += OnIntroChanged;
         DurationEditable = !IsReadOnly;
-        ShowIntro(project.Intro);
+        ShowOutput(project.Output);
         project.LayersChanged += ProjectEdited;
         ReviewFonts(project);
         project.Sources.Changed += ProjectEdited;
@@ -127,28 +127,36 @@ public sealed class MainWindowViewModel(
     public string DurationText { get; set => SetProperty(ref field, value); } = "";
     public string DurationSummary { get; private set => SetProperty(ref field, value); } = "";
     public string? DurationError { get; private set => SetProperty(ref field, value); }
+    public ExportPresetViewModel? PresetEditor { get; private set => SetProperty(ref field, value); }
+    public string PresetSummary { get; private set => SetProperty(ref field, value); } = "";
 
     private void OnIntroChanged(object? sender, EventArgs args)
     {
-        ShowIntro(Project!.Intro);
+        ShowOutput(Project!.Output);
         ProjectEdited(sender, args);
     }
 
-    private void ShowIntro(IntroTiming intro)
+    private void ShowOutput(ProjectOutput output)
     {
+        var intro = output.Timing;
+        var preset = output.Preset;
+        PresetEditor = new ExportPresetViewModel(preset);
+        string control = preset.Control.Mode == RateMode.Quality
+            ? $"CRF {preset.Control.Value}" : $"Target {preset.Control.Value} Mb/s";
+        PresetSummary = $"Intro {preset.IntroSize.Width}×{preset.IntroSize.Height}  •  {control}  •  " +
+            $"Minimap {preset.MinimapWidth}×{preset.MinimapHeight} px";
         DurationText = intro.Seconds.ToString("0.###", CultureInfo.CurrentCulture);
         DurationError = null;
-        string rate = intro.RateDenominator == 1 ? intro.RateNumerator.ToString(CultureInfo.CurrentCulture) :
-            $"{intro.RateNumerator}/{intro.RateDenominator}";
+        string rate = ExportPresetViewModel.Format(intro.RateNumerator, intro.RateDenominator);
         string frames = intro.FrameCount == 1 ? "1 frame, index 0" : $"{intro.FrameCount} frames, indexed 0–{intro.LastFrameIndex}";
-        DurationSummary = $"Applied  {DurationText} s at {rate} fps (provisional)  •  {frames}";
+        DurationSummary = $"Applied  {DurationText} s at {rate} fps  •  {frames}";
         if (intro.ActualSeconds != intro.Seconds)
             DurationSummary += $"  •  Playback ≈ {intro.ActualSeconds:0.######} s";
     }
 
-    public void ApplyDuration()
+    public void ApplyOutput()
     {
-        if (Project == null || IsReadOnly || IsBusy) return;
+        if (Project == null || PresetEditor == null || IsReadOnly || IsBusy) return;
         var culture = CultureInfo.CurrentCulture;
         string text = DurationText.Trim();
         string separator = culture.NumberFormat.NumberDecimalSeparator;
@@ -161,13 +169,15 @@ public sealed class MainWindowViewModel(
         }
         try
         {
-            if (Project.Intro.Seconds == seconds) ShowIntro(Project.Intro);
-            else Project.SetIntroDuration(seconds);
+            var original = Project.Output;
+            Project.SetOutput(seconds, PresetEditor.Build());
+            if (Project.Output == original) ShowOutput(original);
         }
         catch (ArgumentOutOfRangeException)
         {
             DurationError = $"Choose a duration that gives between 1 and {int.MaxValue:N0} frames.";
         }
+        catch (ArgumentException error) { DurationError = error.Message; }
     }
 
     private const int DiskFull = unchecked((int)0x80070070);

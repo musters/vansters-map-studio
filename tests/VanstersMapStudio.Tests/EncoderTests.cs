@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using VanstersMapStudio.Core;
 using VanstersMapStudio.Core.Rendering;
 using VanstersMapStudio.Export;
 using Xunit;
@@ -130,6 +131,42 @@ public sealed partial class EncoderTests(Xunit.Abstractions.ITestOutputHelper re
         {
             if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable(ToolVariable)))
                 Skip = $"Set {ToolVariable} to a local FFmpeg executable with libx264.";
+        }
+    }
+
+    [InstalledEncoderFact(Timeout = 30000)]
+    public async Task AppliedPresetsDriveBothRealEncoderModesAndOnlyTheRoundedFrames()
+    {
+        var path = Environment.GetEnvironmentVariable(ToolVariable)!;
+        foreach (var resolution in new[] { IntroResolution.HD, IntroResolution.UHD })
+        {
+            bool quality = resolution == IntroResolution.HD;
+            var preset = new ExportPreset(resolution, 30000, 1001, 960, 720,
+                quality ? new(RateMode.Quality, 18) : new(RateMode.Bitrate, 40));
+            var output = new ProjectOutput(0.1m, preset);
+            var video = output.Video;
+            var encoder = new FFmpegEncoder(path, start =>
+            {
+                var args = start.ArgumentList;
+                Assert.Contains(quality ? "1920x1080" : "3840x2160", args);
+                Assert.Contains("30000/1001", args);
+                Assert.DoesNotContain(quality ? "-b:v" : "-crf", args);
+                string option = quality ? "-crf" : "-b:v";
+                Assert.Contains(option, args);
+                Assert.Equal(quality ? "18" : "40M", args[args.IndexOf(option) + 1]);
+            });
+            var pixels = new byte[video.Size.ByteCount];
+            for (int i = 3; i < pixels.Length; i += FrameSize.BytesPerPixel) pixels[i] = 255;
+            int next = 0;
+            var destination = Path.Combine(_directory.FullName, $"{resolution}.mp4");
+            await encoder.EncodeAsync(video, (index, _) =>
+            {
+                Assert.Equal(next++, index);
+                return new(pixels);
+            }, destination);
+            Assert.Equal(3, next);
+            Assert.Equal(output.Timing.LastFrameIndex, next - 1);
+            Assert.True(new FileInfo(destination).Length > 0);
         }
     }
 

@@ -4,7 +4,10 @@ using System.Threading.Tasks;
 
 namespace VanstersMapStudio.Core.Rendering;
 
-public readonly record struct VideoSpec(FrameSize Size, int FrameCount, int RateNumerator, int RateDenominator);
+public readonly record struct VideoSpec(FrameSize Size, int FrameCount, int RateNumerator, int RateDenominator)
+{
+    public VideoRateControl? Control { get; init; }
+}
 
 // Supply one opaque, packed sRGB BGRA frame at a time. The source may reuse its
 // buffer when the next zero-based index is requested.
