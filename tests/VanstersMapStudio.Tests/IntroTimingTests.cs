@@ -44,6 +44,20 @@ public sealed class IntroTimingTests
     }
 
     [Fact]
+    public void FrameStartsUseTheUnroundedRationalRateAndExcludeTheEndBoundary()
+    {
+        var timing = new IntroTiming(15, 30000, 1001);
+        Assert.Equal(0m, timing.FrameStartSeconds(0));
+        Assert.Equal(7.5075m, timing.FrameStartSeconds(225));
+        Assert.Equal(449m * 1001 / 30000, timing.FrameStartSeconds(timing.LastFrameIndex));
+        Assert.True(timing.FrameStartSeconds(timing.LastFrameIndex) < timing.ActualSeconds);
+        Assert.Throws<ArgumentOutOfRangeException>(() => timing.FrameStartSeconds(-1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => timing.FrameStartSeconds(timing.FrameCount));
+        var longClip = new IntroTiming(3000000000m, 1, 2);
+        Assert.Equal(2999999998m, longClip.FrameStartSeconds(longClip.LastFrameIndex));
+    }
+
+    [Fact]
     public void RejectsNonpositiveRatesAndUnrepresentableDurations()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => new IntroTiming(15, 0));

@@ -82,6 +82,7 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
     private void LeaveCameraPreview()
     {
         SetProperty(ref _showIntroCamera, false, nameof(ShowIntroCamera));
+        ResetSeekInput();
         DisplayProgress(_manualPercent);
         if (HasIntroCamera) CameraPhase = "Intro preview off";
     }
@@ -91,9 +92,42 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
         get;
         set
         {
-            if (SetProperty(ref field, Math.Clamp(value, 0, LastIntroFrame)) && ShowIntroCamera)
-                _ = PreviewCameraAsync();
+            bool changed = SetProperty(ref field, Math.Clamp(value, 0, LastIntroFrame));
+            ResetSeekInput();
+            if (!changed) return;
+            FrameTime = $"{_output.Timing.FrameStartSeconds(field):F3} s";
+            if (ShowIntroCamera) _ = PreviewCameraAsync();
         }
+    }
+
+    public string FrameTime { get; private set => SetProperty(ref field, value); } = $"{0:F3} s";
+    public string SeekText
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value)) SeekError = null;
+        }
+    } = "0";
+    public string? SeekError { get; private set => SetProperty(ref field, value); }
+
+    private void ResetSeekInput()
+    {
+        SeekText = IntroFrame.ToString(CultureInfo.CurrentCulture);
+        SeekError = null;
+    }
+
+    public Task SeekAsync()
+    {
+        if (!ShowIntroCamera) return Task.CompletedTask;
+        if (!int.TryParse(SeekText.Trim(), NumberStyles.None, CultureInfo.CurrentCulture, out int index) ||
+            index > LastIntroFrame)
+        {
+            SeekError = $"Enter a frame from 0 to {LastIntroFrame}";
+            return Task.CompletedTask;
+        }
+        IntroFrame = index;
+        return _rendering;
     }
 
     private Task PreviewCameraAsync()
@@ -101,7 +135,7 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
         if (_bounds == null || Size == default || _output.Schedule is not { } schedule) return Task.CompletedTask;
         var phase = schedule.AtFrame(IntroFrame).Phase;
         string name = phase == IntroPhase.FinalHold ? "Final hold" : phase.ToString();
-        CameraPhase = $"{name} · frame {IntroFrame}";
+        CameraPhase = $"{name} · {IntroFrame} / {LastIntroFrame}";
         Camera = schedule.CameraAt(IntroFrame, _bounds, Size);
         DisplayProgress(schedule.ProgressAt(IntroFrame) * 100);
         return RefreshAsync();

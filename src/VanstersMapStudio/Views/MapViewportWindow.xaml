@@ -110,12 +110,40 @@
                 <CheckBox x:Name="CameraToggle" Content="Intro preview" IsChecked="{Binding ShowIntroCamera}"
                           IsEnabled="{Binding HasIntroCamera}" VerticalAlignment="Center" Margin="0,0,10,0"
                           ToolTip="Preview camera and route progress together. Switch off to restore manual progress."/>
-                <TextBlock Text="{Binding CameraPhase}" DockPanel.Dock="Right" Width="158" TextAlignment="Right"
-                           VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                <TextBlock DockPanel.Dock="Right" Width="178" TextAlignment="Right" TextTrimming="CharacterEllipsis"
+                           ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}"
+                           VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Text" Value="{Binding SeekError}"/>
+                            <Setter Property="Foreground" Value="Firebrick"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SeekError}" Value="{x:Null}">
+                                    <Setter Property="Text" Value="{Binding CameraPhase}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
                 <Slider x:Name="CameraSlider" Minimum="0" Maximum="{Binding LastIntroFrame}" SmallChange="1"
-                        IsEnabled="{Binding ShowIntroCamera}" ToolTip="Seek in either direction. Each frame sets the camera and travelled distance independently."
+                        IsEnabled="{Binding ShowIntroCamera}" ToolTip="Drag to seek. Home and End jump to the first and last frames. Arrow keys move one frame."
                         LargeChange="10" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True"
                         AutomationProperties.Name="Intro preview frame" Value="{Binding IntroFrame, UpdateSourceTrigger=PropertyChanged}"/>
+            </DockPanel>
+            <DockPanel x:Name="SeekPanel" IsEnabled="{Binding ShowIntroCamera}" Margin="0,0,0,6">
+                <Button x:Name="FirstFrameButton" Content="First" Click="SeekFirst" Padding="8,3"
+                        ToolTip="Seek to frame 0"/>
+                <Button x:Name="LastFrameButton" Content="Last" Click="SeekLast" Padding="8,3" Margin="4,0,8,0"
+                        ToolTip="Seek to the last frame"/>
+                <Label Content="Frame" Target="{Binding ElementName=FrameInput}"/>
+                <TextBox x:Name="FrameInput" Text="{Binding SeekText, UpdateSourceTrigger=PropertyChanged}"
+                         Width="82" VerticalContentAlignment="Center" ToolTip="Enter a zero-based frame number and press Enter"/>
+                <Button x:Name="SeekButton" Content="Go" Click="SeekFrame" Padding="8,3" Margin="4,0,8,0"
+                        AutomationProperties.Name="Go to frame"/>
+                <TextBlock x:Name="FrameTime" Text="{Binding FrameTime}" VerticalAlignment="Center" TextAlignment="Right"
+                           TextTrimming="CharacterEllipsis" AutomationProperties.Name="Frame start time"
+                           ToolTip="Frame start in seconds at the project frame rate"/>
             </DockPanel>
             <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontWeight="SemiBold"
                        AutomationProperties.LiveSetting="Polite"/>

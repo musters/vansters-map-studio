@@ -102,8 +102,21 @@ public partial class MapViewportWindow : Window
 
     private async void ApplyMarker(object sender, RoutedEventArgs e) => await _model.ApplyMarkerAsync();
 
+    private void SeekFirst(object sender, RoutedEventArgs e) => _model.IntroFrame = 0;
+    private void SeekLast(object sender, RoutedEventArgs e) => _model.IntroFrame = _model.LastIntroFrame;
+    private void SeekFrame(object sender, RoutedEventArgs e) => _ = _model.SeekAsync();
+
     private void Navigate(object sender, KeyEventArgs e)
     {
+        if (SeekPanel.IsKeyboardFocusWithin && e.Key != Key.Escape)
+        {
+            if (FrameInput.IsKeyboardFocusWithin && e.Key == Key.Enter)
+            {
+                e.Handled = true;
+                _ = _model.SeekAsync();
+            }
+            return;
+        }
         if (LayerPanel.IsKeyboardFocusWithin && e.Key != Key.Escape) return;
         if (MarkerEditor.IsKeyboardFocusWithin && (e.Key != Key.Escape || IconInput.IsDropDownOpen)) return;
         if ((ProgressSlider.IsKeyboardFocusWithin || CameraSlider.IsKeyboardFocusWithin) && e.Key != Key.Escape) return;

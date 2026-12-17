@@ -122,6 +122,37 @@ public sealed class ViewportTests
     }
 
     [Fact]
+    public async Task ReadOnlySeekUsesFractionalRatesAndRejectsInvalidInputWithoutMoving()
+    {
+        var trip = Trip();
+        trip.SetOutput(15, new ExportPreset(IntroResolution.HD, 30000, 1001, 960, 720, ExportPreset.Default.Control));
+        var output = trip.Output;
+        using var model = new MapViewportViewModel(trip, new Direct2DFrameRenderer(), readOnly: true);
+        await model.ResizeAsync(new(320, 240));
+        model.ShowIntroCamera = true;
+        await model.LoadAsync();
+        model.SeekText = " 300 ";
+        await model.SeekAsync();
+        Assert.Equal(300, model.IntroFrame);
+        Assert.Equal($"{10.010m:F3} s", model.FrameTime);
+        var frame = model.Image;
+        Assert.NotNull(frame);
+        foreach (string invalid in new[] { "", "-1", "3.5", "450", "2147483648" })
+        {
+            model.SeekText = invalid;
+            await model.SeekAsync();
+            Assert.Contains("0 to 449", model.SeekError);
+            Assert.Equal(300, model.IntroFrame);
+            Assert.Same(frame, model.Image);
+        }
+        model.SeekText = "0300";
+        await model.SeekAsync();
+        Assert.Null(model.SeekError);
+        Assert.Equal("300", model.SeekText);
+        Assert.Same(output, trip.Output);
+    }
+
+    [Fact]
     public void CompiledWindowRendersNavigatesResizesAndFits()
     {
         Exception? failure = null;
@@ -162,7 +193,11 @@ public sealed class ViewportTests
                         Assert.False(cameraSlider.IsEnabled);
                         Assert.Equal(449, cameraSlider.Maximum);
                         var manualProgress = Assert.IsType<Slider>(window.FindName("ProgressSlider"));
+                        var input = Assert.IsType<TextBox>(window.FindName("FrameInput"));
+                        var time = Assert.IsType<TextBlock>(window.FindName("FrameTime"));
+                        Assert.False(input.IsEnabled);
                         cameraToggle.IsChecked = true;
+                        Assert.True(input.IsEnabled);
                         Assert.False(manualProgress.IsEnabled);
                         Assert.True(cameraSlider.IsEnabled);
                         Assert.Equal(initialSize, Layout());
@@ -176,7 +211,33 @@ public sealed class ViewportTests
                         Assert.Equal(100, manualProgress.Value);
                         Assert.Equal(fit, model.Camera);
                         Assert.Contains("Final hold", model.CameraPhase);
+                        var renderer = new Direct2DFrameRenderer();
+                        var route = new RouteGeometry(trip);
+                        var bounds = route.GetBounds()!;
+                        var theme = trip.Theme.Current;
+                        var snapshot = new IntroSnapshot(trip.Output,
+                            RouteOnlyMap.Prepare(route, bounds.Projection, theme, trip.Layers), bounds,
+                            MapLabelLayout.Prepare(trip.Labels, theme, bounds.Projection, renderer), trip.Margins);
+                        void Click(string name) => Assert.IsType<Button>(window.FindName(name))
+                            .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        foreach (int index in new[] { 449, 0, 228 })
+                        {
+                            if (index == 228) input.Text = "228";
+                            Click(index switch { 0 => "FirstFrameButton", 449 => "LastFrameButton", _ => "SeekButton" });
+                            Assert.Equal(index, model.IntroFrame);
+                            Assert.Equal(index, cameraSlider.Value);
+                            Assert.Equal($"{index}", input.Text);
+                            Assert.Equal($"{index / 30m:F3} s", time.Text);
+                            await model.SeekAsync();
+                            var expected = snapshot.EvaluatePreview(index, model.Size);
+                            var pixels = new byte[model.Size.ByteCount];
+                            renderer.Render(expected.Scene, expected.Camera, expected.Size, expected.State, pixels);
+                            var actual = new byte[pixels.Length];
+                            model.Image!.CopyPixels(actual, model.Size.Stride, 0);
+                            Assert.True(Accuracy.ChannelsMatch(pixels, actual, Accuracy.RenderChannel));
+                        }
                         await model.PanAsync(5, 0);
+                        Assert.False(input.IsEnabled);
                         Assert.True(manualProgress.IsEnabled);
                         Assert.Equal(0, manualProgress.Value);
                         Assert.False(cameraToggle.IsChecked);

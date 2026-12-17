@@ -64,7 +64,17 @@ Automatic timing scales the 15-second boundaries in proportion to the requested 
 
 The [phase schedule](src/VanstersMapStudio.Core/IntroSchedule.cs) rounds each start to the nearest frame, with exact halves rounding up. A boundary frame belongs to the new phase. Automatic timing reserves at least one frame for each phase. Custom edits that leave an empty phase fail without changing the applied settings. Clips shorter than four frames retain their output settings but cannot preview four phases.
 
-Choose **Open map → Intro preview** and drag the frame slider or use its arrow keys. The wide view shows twice the fitted span. The camera eases in and out during the approach.
+The wide view shows twice the fitted span. The camera eases in and out during the approach.
+
+### Scrub the intro timeline
+
+Choose **Open map → Intro preview**. The slider marks the current frame. The phase name is followed by the current and last frame numbers. The preview stays on the selected frame until you move it.
+
+- Drag or click the slider. With the slider focused, use the arrow keys to move one frame or **Home** and **End** to jump to the endpoints.
+- Choose **First** or **Last** to jump directly to either endpoint.
+- Enter a whole number in **Frame** and press **Enter** or choose **Go**. An invalid entry shows the allowed range and leaves the preview unchanged.
+
+The time shows when the frame starts, rounded to milliseconds using the project frame rate. At 30 fps, a 15-second intro runs from frame 0 at 0.000 s to frame 449 at 14.967 s. The last frame ends at 15.000 s. Seeking works in read-only projects and leaves the project unchanged.
 
 You can jump directly to any frame or step backward. Each frame uses its index to set the camera, marker, progress stroke and label positions. With the same project settings, assets and viewport size, returning to a frame reproduces the same view. See [how repeatability is checked](docs/accuracy.md#intro-frame-repeatability).
 

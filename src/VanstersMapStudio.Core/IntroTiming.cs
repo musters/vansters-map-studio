@@ -16,6 +16,12 @@ public sealed class IntroTiming
     public int LastFrameIndex => FrameCount - 1;
     public decimal ActualSeconds => (decimal)FrameCount * RateDenominator / RateNumerator;
 
+    public decimal FrameStartSeconds(int index)
+    {
+        if (index < 0 || index >= FrameCount) throw new ArgumentOutOfRangeException(nameof(index));
+        return (decimal)index * RateDenominator / RateNumerator;
+    }
+
     public IntroTiming(decimal seconds, int rateNumerator = DefaultFramesPerSecond, int rateDenominator = 1)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(rateNumerator);

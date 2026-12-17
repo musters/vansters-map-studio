@@ -1129,15 +1129,19 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 ### REQ-073 --- Timeline scrubbing
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-086
 
 **Requirement:** Provide playhead, frame/time display and seek controls.
 
 **Acceptance criteria:**
 
-- [ ] First, last and arbitrary frames render correctly while paused.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] First, last and arbitrary frames render correctly while paused.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Timeline scrubbing](README.md#scrub-the-intro-timeline) supports slider, keyboard, endpoint buttons and direct frame entry. [Viewport tests](tests/VanstersMapStudio.Tests/ViewportTests.cs) compared the paused WPF preview at frames 449, 0 and 228 against separately rendered Direct2D frames. They also covered rapid seeks, read-only projects and invalid input. [Timing tests](tests/VanstersMapStudio.Tests/IntroTimingTests.cs) checked fractional rates, the final frame start and large indices. Release built without warnings. All 404 tests passed with no skips.
+
+**Visual checks** — Inspected the compiled WPF viewport offscreen with a synthetic route. At 940×638 the playhead showed Travel at frame 228 of 0–449 and 7.600 s. At 424×448 all seek controls fit and the final hold showed frame 449 at 14.967 s. Map labels overlapped at the smaller size and the viewport warned of possible clipping. Label collision handling remains under REQ-066.
 
 ### REQ-074 --- Playback controls
 
