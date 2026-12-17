@@ -59,6 +59,17 @@ The importer preserves track order, segment boundaries, longitude, latitude, opt
 
 The original file stays untouched. Import creates a copy in `Assets/Tracks` before you save the project, so discarding the edits can leave an unreferenced copy there. Keep this folder with the project. Version 2 projects with a recording store its asset ID alongside the route coordinates. Opening verifies the managed GPX before reading track details. If it is missing or changed, you can still inspect the saved geometry. Restore the original copy and reopen to recover the details.
 
+### Route validation
+
+Import stops if a track point has a missing, malformed or nonfinite coordinate, a latitude outside −90° to 90°, or a longitude outside −180° to 180°. The error identifies the track, segment, point and affected coordinate. Numbering starts at 1. A recording with no track points cannot be imported.
+
+For recordings with points, the summary shows the count and first location of empty segments and possible GPS jumps. These warnings preserve every sample and segment. The app checks adjacent points within each segment and flags either of these conditions.
+
+- The estimated separation exceeds 1 km.
+- The estimated separation exceeds 100 m and the timestamps imply a speed above 60 m/s (216 km/h). This check requires two timestamps with positive elapsed time.
+
+The checks use approximate spherical distances. Sparse sampling can trigger a warning even on a valid route. Compare the indicated points with your recording before using the route. The app repeats these checks when you reopen a project with its verified GPX.
+
 ## Unsaved changes
 
 An asterisk in the title bar marks a new project or unsaved edits. Changes to recordings, the theme, registered sources, managed assets and commercial-use approvals count as project edits.

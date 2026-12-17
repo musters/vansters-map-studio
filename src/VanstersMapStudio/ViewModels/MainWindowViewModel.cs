@@ -46,6 +46,7 @@ public sealed class MainWindowViewModel(
         DetachProject();
         Project = project;
         SegmentCount = project.RouteSegments.Length;
+        RouteWarning = DescribeReview(project.Recording?.Review);
         project.Theme.Changed += ProjectEdited;
         project.Sources.Changed += ProjectEdited;
         project.CommercialUse.Changed += ProjectEdited;
@@ -96,6 +97,21 @@ public sealed class MainWindowViewModel(
 
     private bool _isOpening;
     public bool IsOpening { get => _isOpening; private set => SetProperty(ref _isOpening, value); }
+    private string? _routeWarning;
+    public string? RouteWarning { get => _routeWarning; private set => SetProperty(ref _routeWarning, value); }
+
+    private static string? DescribeReview(RouteReview? review)
+    {
+        if (review == null || (review.FirstEmpty == null && review.FirstJump == null)) return null;
+        string message = "Check the recording. All samples were kept.";
+        if (review.FirstEmpty is { } empty)
+            message += $"\nEmpty segments ({review.EmptySegments:N0}). First at track {empty.Track}, segment {empty.Segment}.";
+        if (review.FirstJump is { } jump)
+            message += $"\nPossible jumps ({review.SuspiciousJumps:N0}). First at track {jump.Location.Track}, " +
+                $"segment {jump.Location.Segment}, points {jump.EndPoint - 1}–{jump.EndPoint}.";
+        return message;
+    }
+
     private int _segmentCount;
     public int SegmentCount { get => _segmentCount; private set => SetProperty(ref _segmentCount, value); }
     private bool _isImporting;
@@ -116,6 +132,7 @@ public sealed class MainWindowViewModel(
             // The managed copy is committed. Apply it even if cancellation arrives after publication.
             Project.ImportRecording(result);
             SegmentCount = result.Recording.Segments.Length;
+            RouteWarning = DescribeReview(result.Recording.Review);
             SaveStatus = $"Imported {result.Recording.SampleCount:N0} points in {SegmentCount:N0} segments. Save the project to keep this route.";
             return true;
         }

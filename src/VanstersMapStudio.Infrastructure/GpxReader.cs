@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.IO;
 using System.Threading;
 using System.Xml;
@@ -50,16 +51,18 @@ internal static class GpxReader
         {
             if (element != "trk") continue;
             int track = tracks++;
+            int segmentNumber = 0;
             foreach (string child in Children(xml, ns, token))
             {
                 if (child != "trkseg") continue;
+                segmentNumber++;
                 var samples = ImmutableArray.CreateBuilder<RecordedSample>();
                 var points = ImmutableArray.CreateBuilder<Wgs84Point>();
                 foreach (string item in Children(xml, ns, token))
                 {
                     if (item != "trkpt") continue;
                     limits.AddSamples(count, 1);
-                    var sample = ReadSample(xml, ns, field, token);
+                    var sample = ReadSample(xml, ns, field, track + 1, segmentNumber, samples.Count + 1, token);
                     samples.Add(sample);
                     points.Add(sample.Position);
                     count++;
@@ -71,9 +74,12 @@ internal static class GpxReader
             }
         }
         while (xml.Read()) token.ThrowIfCancellationRequested();
+        if (count == 0 && segments.Count > 0)
+            throw new InvalidDataException($"All {segments.Count:N0} recorded segments are empty. Select a GPX with track points.");
         if (count == 0)
             throw new InvalidDataException("No recorded track points found. Select a track export with trkseg and trkpt elements.");
-        return new RecordedGpx(version, tracks, segments.ToImmutable(), geometry.ToImmutable(), count);
+        var recorded = segments.ToImmutable();
+        return new RecordedGpx(version, tracks, recorded, geometry.ToImmutable(), count, RouteReview.Inspect(recorded, token));
     }
 
     // Only immediate GPX children count. Never interpret extension payloads as tracks.
@@ -92,12 +98,20 @@ internal static class GpxReader
         }
     }
 
-    private static RecordedSample ReadSample(XmlReader xml, string ns, char[] field, CancellationToken token)
+    private static RecordedSample ReadSample(XmlReader xml, string ns, char[] field,
+        int track, int segment, int point, CancellationToken token)
     {
-        double lon = Number(xml.GetAttribute("lon"));
-        double lat = Number(xml.GetAttribute("lat"));
-        if (lon is < -180 or > 180 || lat is < -90 or > 90)
-            throw new InvalidDataException("A track point is outside WGS84 longitude or latitude bounds.");
+        double Coordinate(string attribute, string axis, int limit)
+        {
+            if (double.TryParse(xml.GetAttribute(attribute), NumberStyles.Float, CultureInfo.InvariantCulture, out double value)
+                && double.IsFinite(value) && Math.Abs(value) <= limit)
+                return value;
+            throw new InvalidDataException($"Track {track}, segment {segment}, point {point} has missing or invalid {axis}. " +
+                $"Expected a finite value from -{limit} to {limit} degrees. Check the source GPX.");
+        }
+
+        double lon = Coordinate("lon", "longitude", 180);
+        double lat = Coordinate("lat", "latitude", 90);
         double? elevation = null;
         DateTimeOffset? time = null;
         foreach (string name in Children(xml, ns, token))

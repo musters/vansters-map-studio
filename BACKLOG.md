@@ -416,15 +416,17 @@ Verification so far (REQ-013) — [File → Save](README.md#save-a-project) init
 ### REQ-024 --- Route validation
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-021
 
 **Requirement:** Reject nonfinite or out-of-range coordinates; flag empty segments and suspicious jumps.
 
 **Acceptance criteria:**
 
-- [ ] Invalid points produce diagnostics; source file remains unchanged.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Invalid points produce diagnostics; source file remains unchanged.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Route validation](README.md#route-validation) identifies invalid GPX coordinates by track, segment, point and axis. [Synthetic GPX tests](tests/VanstersMapStudio.Tests/GpxImportTests.cs) covered nonfinite, missing and out-of-range coordinates, source and project preservation, empty segments, timed and untimed jumps, segment boundaries, antimeridian crossings and warnings on reopen. Release built without warnings and all 241 tests passed.
 
 ### REQ-025 --- Preserve original data
 

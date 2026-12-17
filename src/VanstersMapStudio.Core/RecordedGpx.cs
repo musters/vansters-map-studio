@@ -9,7 +9,7 @@ namespace VanstersMapStudio.Core;
 public readonly record struct RecordedSample(Wgs84Point Position, double? ElevationMetres, DateTimeOffset? TimeUtc);
 public sealed record RecordedSegment(int TrackIndex, ImmutableArray<RecordedSample> Samples);
 public sealed record RecordedGpx(string Version, int TrackCount, ImmutableArray<RecordedSegment> Segments,
-    ImmutableArray<ImmutableArray<Wgs84Point>> Geometry, int SampleCount);
+    ImmutableArray<ImmutableArray<Wgs84Point>> Geometry, int SampleCount, RouteReview Review);
 public sealed record RecordingImport(RecordedGpx Recording, MapSource Source, ProjectAsset Asset);
 
 public interface IRecordingImporter

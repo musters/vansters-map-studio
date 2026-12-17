@@ -95,6 +95,18 @@
                     <TextBlock x:Name="ProjectActivity" Text="{Binding ActivityName, StringFormat='Activity  •  {0}'}"/>
                     <TextBlock x:Name="ProjectThemeName" Text="{Binding Project.Theme.Current.Name, StringFormat='Theme  •  {0}'}" Margin="0,5"/>
                     <TextBlock x:Name="ProjectRoute" Text="{Binding SegmentCount, StringFormat='Route segments  •  {0}'}"/>
+                    <TextBlock x:Name="RouteWarning" Text="{Binding RouteWarning}" TextWrapping="Wrap"
+                               Margin="0,12,0,0" AutomationProperties.LiveSetting="Polite">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding RouteWarning}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                     <StackPanel Margin="0,16,0,0">
                         <StackPanel.Style>
                             <Style TargetType="StackPanel">
