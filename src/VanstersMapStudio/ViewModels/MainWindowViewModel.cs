@@ -40,6 +40,7 @@ public sealed class MainWindowViewModel(
         Project.Theme.Changed -= ThemeEdited;
         Project.LabelsChanged -= ThemeEdited;
         Project.MarginsChanged -= ProjectEdited;
+        Project.LayersChanged -= ProjectEdited;
         FontReview?.Dispose();
         FontReview = null;
         Project.Sources.Changed -= ProjectEdited;
@@ -58,6 +59,7 @@ public sealed class MainWindowViewModel(
         project.Theme.Changed += ThemeEdited;
         project.LabelsChanged += ThemeEdited;
         project.MarginsChanged += ProjectEdited;
+        project.LayersChanged += ProjectEdited;
         ReviewFonts(project);
         project.Sources.Changed += ProjectEdited;
         project.CommercialUse.Changed += ProjectEdited;

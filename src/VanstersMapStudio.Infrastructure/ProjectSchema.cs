@@ -21,6 +21,7 @@ internal sealed record ProjectDocument(
     ImmutableArray<CommercialUseApproval> Approvals, Guid ProjectId = default)
 {
     internal const int CurrentVersion = 2;
+    public LayerSettings Layers { get; init; } = LayerSettings.Default;
     public SafeMargins Margins { get; init; } = SafeMargins.Default;
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public MapLabels? Labels { get; init; }
@@ -39,6 +40,7 @@ internal sealed record ProjectDocument(
         project.CommercialUse.Approvals, project.ProjectId)
         {
             Margins = project.Margins,
+            Layers = project.Layers,
             Labels = project.Labels == MapLabels.Default(project.Title, project.Region) ? null : project.Labels,
             IconAssetId = project.IconAssetId,
             RecordingAssetId = project.RecordingAssetId,

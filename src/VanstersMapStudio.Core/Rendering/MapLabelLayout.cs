@@ -51,7 +51,7 @@ public sealed class MapLabelLayout
         At(camera, size, SafeMargins.Default, token);
 
     public ImmutableArray<DrawItem> At(FrameCamera camera, FrameSize size, SafeMargins margins,
-        CancellationToken token = default)
+        CancellationToken token = default, Rgba? textColor = null)
     {
         token.ThrowIfCancellationRequested();
         var transform = new FrameTransform(camera, size);
@@ -65,7 +65,7 @@ public sealed class MapLabelLayout
                 new PixelPoint(Math.Max(MinimumHeadingInset, title.Left + clearance),
                     Math.Max(MinimumHeadingInset, title.Top + clearance));
             var pixel = new PixelPoint(origin.X + entry.Offset.X, origin.Y + entry.Offset.Y);
-            items.Add(entry.Label with { TopLeft = transform.ScreenToWorld(pixel) });
+            items.Add(entry.Label with { TopLeft = transform.ScreenToWorld(pixel), Color = textColor ?? entry.Label.Color });
         }
         return items.MoveToImmutable();
     }

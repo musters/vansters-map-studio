@@ -147,6 +147,7 @@ public sealed class ViewportTests
                         await dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                         Assert.False(Assert.IsType<Button>(window.FindName("ImportIconButton")).IsEnabled);
                         Assert.True(Assert.IsType<Button>(window.FindName("LabelsButton")).IsEnabled);
+                        await LayerControlTests.CheckPanelAsync(window, model, trip);
                         var labels = new MapLabelsWindow(model);
                         try
                         {
@@ -217,6 +218,7 @@ public sealed class ViewportTests
                         Assert.True(apply.IsEnabled);
                         Assert.Equal("8", width.Text);
                         width.Text = "10";
+                        Assert.IsType<TextBox>(window.FindName("ProgressWidthInput")).Text = "6";
                         cap.SelectedItem = StrokeCap.Square;
                         join.SelectedItem = StrokeJoin.Round;
                         var rendered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -228,6 +230,7 @@ public sealed class ViewportTests
                         apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                         await rendered.Task.WaitAsync(TimeSpan.FromSeconds(5));
                         Assert.Equal(10, trip.Theme.Current.RouteWidthPixels);
+                        Assert.Equal(6, trip.Theme.Current.ProgressWidthPixels);
                         Assert.Equal(StrokeCap.Square, trip.Theme.Current.RouteCap);
                         Assert.Equal(StrokeJoin.Round, trip.Theme.Current.RouteJoin);
                         Assert.Equal(fit, model.Camera);

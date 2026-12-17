@@ -36,10 +36,12 @@ public sealed class LayerOrder
     // A fixed number of passes avoids sorting or copying the scene per frame.
     // Preserve insertion order, placing progress above its base stroke within a layer.
     internal IEnumerable<DrawItem> Compose(ImmutableArray<DrawItem> scene, ImmutableArray<DrawItem> frame,
-        CancellationToken token)
+        LayerSettings display, CancellationToken token)
     {
         foreach (var layer in Layers)
         {
+            token.ThrowIfCancellationRequested();
+            if (!display[layer].Draw) continue;
             foreach (var item in scene)
             {
                 token.ThrowIfCancellationRequested();

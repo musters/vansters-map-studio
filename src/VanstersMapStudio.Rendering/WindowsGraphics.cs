@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using System.Runtime.InteropServices;
 using VanstersMapStudio.Core;
 using VanstersMapStudio.Core.Rendering;
@@ -126,6 +127,43 @@ internal static unsafe partial class WindowsGraphics
         ((delegate* unmanaged[Stdcall]<nint, void>)methods[beginDraw])(target);
         ((delegate* unmanaged[Stdcall]<nint, uint, void>)methods[setTextAntialiasMode])(target, grayscale);
         ((delegate* unmanaged[Stdcall]<nint, Color*, void>)methods[clear])(target, &color);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private readonly record struct LayerParameters(Rect Bounds, nint Mask, uint MaskAntialiasMode,
+        Matrix3x2 MaskTransform, float Opacity, nint OpacityBrush, uint Options);
+
+    internal static Owned CreateLayer(nint target)
+    {
+        const int createLayer = 13;
+        nint handle;
+        var create = (delegate* unmanaged[Stdcall]<nint, nint, nint*, int>)Methods(target)[createLayer];
+        int hr = create(target, 0, &handle);
+        return new Owned(hr, handle);
+    }
+
+    internal static void PushLayer(nint target, nint layer, FrameSize size, int opacityPercent)
+    {
+        const int pushLayer = 40;
+        var parameters = new LayerParameters(new(0, 0, size.Width, size.Height), 0, 0,
+            Matrix3x2.Identity, opacityPercent / 100f, 0, 0);
+        ((delegate* unmanaged[Stdcall]<nint, LayerParameters*, nint, void>)Methods(target)[pushLayer])(
+            target, &parameters, layer);
+    }
+
+    internal static void PopLayer(nint target)
+    {
+        const int popLayer = 41;
+        ((delegate* unmanaged[Stdcall]<nint, void>)Methods(target)[popLayer])(target);
+    }
+
+    internal static void FillBackground(nint target, FrameSize size, Rgba color)
+    {
+        const int fillRectangle = 17;
+        var bounds = new Rect(0, 0, size.Width, size.Height);
+        using var brush = Brush(target, color);
+        ((delegate* unmanaged[Stdcall]<nint, Rect*, nint, void>)Methods(target)[fillRectangle])(
+            target, &bounds, brush.Handle);
     }
 
     internal static int End(nint target)

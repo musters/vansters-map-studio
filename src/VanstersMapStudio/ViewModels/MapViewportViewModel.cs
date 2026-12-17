@@ -35,6 +35,7 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
     private readonly CancellationTokenSource _lifetime = new();
     private RouteBounds? _bounds;
     private FrameScene? _scene;
+    private const string LabelsUnavailable = "Map labels unavailable. Check the text and installed fonts in Labels and margins.";
     private bool _fitted = true;
     private bool _pending;
     private Task _rendering = Task.CompletedTask;
@@ -48,6 +49,7 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
     public StrokeCap[] Caps { get; } = Enum.GetValues<StrokeCap>();
     public StrokeJoin[] Joins { get; } = Enum.GetValues<StrokeJoin>();
     public string WidthText { get; set; } = project.Theme.Current.RouteWidthPixels.ToString(CultureInfo.CurrentCulture);
+    public string ProgressWidthText { get; set; } = project.Theme.Current.ProgressWidthPixels.ToString(CultureInfo.CurrentCulture);
     public StrokeCap Cap { get; set; } = project.Theme.Current.RouteCap;
     public StrokeJoin Join { get; set; } = project.Theme.Current.RouteJoin;
     private bool _canEditStroke;
@@ -135,49 +137,31 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
     {
         if (!CanEditStroke || _scene == null || _lifetime.IsCancellationRequested) return;
         if (!float.TryParse(WidthText, NumberStyles.Float, CultureInfo.CurrentCulture, out float width) ||
-            !float.IsFinite(width) || width <= 0 || !Enum.IsDefined(Cap) || !Enum.IsDefined(Join))
+            !float.TryParse(ProgressWidthText, NumberStyles.Float, CultureInfo.CurrentCulture, out float progressWidth) ||
+            !float.IsFinite(width) || width <= 0 || !float.IsFinite(progressWidth) || progressWidth <= 0 ||
+            !Enum.IsDefined(Cap) || !Enum.IsDefined(Join))
         {
-            StrokeError = "Enter a positive width in pixels and select a cap and join.";
+            StrokeError = "Enter positive widths in pixels and select a cap and join.";
             return;
         }
         StrokeError = null;
         var projectTheme = ProjectTheme;
         var current = projectTheme.Current;
-        if (width == current.RouteWidthPixels && Cap == current.RouteCap && Join == current.RouteJoin) return;
+        if (width == current.RouteWidthPixels && progressWidth == current.ProgressWidthPixels &&
+            Cap == current.RouteCap && Join == current.RouteJoin) return;
 
         var defaults = projectTheme.Defaults;
         var edits = projectTheme.Overrides with
         {
             RouteWidthPixels = width == defaults.RouteWidthPixels ? null : width,
+            ProgressWidthPixels = progressWidth == defaults.ProgressWidthPixels ? null : progressWidth,
             RouteCap = Cap == defaults.RouteCap ? null : Cap,
             RouteJoin = Join == defaults.RouteJoin ? null : Join
         };
         projectTheme.SetOverrides(edits);
-        var scene = _scene;
-        var cap = Cap;
-        var join = Join;
-        var token = _lifetime.Token;
         CanEditStroke = false;
-        try
-        {
-            // Reuse all projected points and preserve unrelated layers and the current camera.
-            var updated = await Task.Run(() =>
-            {
-                var items = scene.Layers.ToBuilder();
-                for (int i = 0; i < items.Count; i++)
-                {
-                    token.ThrowIfCancellationRequested();
-                    if (items[i] is RouteStroke { Layer: MapLayer.RecordedRoute } stroke)
-                        items[i] = stroke with { WidthPixels = width, Cap = cap, Join = join };
-                }
-                return scene with { Layers = items.MoveToImmutable() };
-            }, token);
-            if (token.IsCancellationRequested) return;
-            _scene = updated;
-            await RefreshAsync();
-        }
-        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
-        finally { CanEditStroke = !token.IsCancellationRequested; }
+        try { await RefreshAsync(); }
+        finally { CanEditStroke = !_lifetime.IsCancellationRequested; }
     }
 
     public async Task LoadAsync()
@@ -217,12 +201,12 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
             catch (Exception error) when (IsLabelFailure(error))
             {
                 _layout = null;
-                LabelWarning = "Map labels unavailable. Check the text and installed fonts in Labels and margins.";
+                LabelWarning = project.Layers.Labels.Draw ? LabelsUnavailable : null;
             }
             if (token.IsCancellationRequested) return;
             _bounds = bounds;
             _routeProgress = progress;
-            _scene = new FrameScene(theme.Background, progress.BaseStrokes);
+            _scene = new FrameScene(theme.Background, progress.BaseStrokes) { Display = project.Layers };
             CanEditStroke = !readOnly;
             await FitAsync();
         }
@@ -283,16 +267,18 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
             var size = Size;
             var camera = Camera;
             var scene = _scene!;
+            double progress = ProgressPercent;
             var theme = ProjectTheme.Current;
             var layout = _layout;
             var icon = _customImage;
             try
             {
-                var (bitmap, warning) = await RenderAsync(layout, theme, Margins, token);
+                var (bitmap, warning, renderedScene) = await RenderAsync(layout, theme, Margins, token);
                 if (token.IsCancellationRequested) return;
                 if (size != Size || camera != Camera || !ReferenceEquals(scene, _scene) || layout != _layout ||
-                    theme != ProjectTheme.Current || icon != _customImage) continue;
-                Publish(bitmap, layout == null ? LabelWarning : warning);
+                    theme != ProjectTheme.Current || icon != _customImage || progress != ProgressPercent) continue;
+                _scene = renderedScene;
+                Publish(bitmap, warning);
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
             catch (Exception error) when (error is COMException or ArgumentException or InvalidOperationException
@@ -303,7 +289,7 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
         }
     }
 
-    private Task<(BitmapSource Image, string? Warning)> RenderAsync(MapLabelLayout? layout, MapTheme theme,
+    private Task<(BitmapSource Image, string? Warning, FrameScene Scene)> RenderAsync(MapLabelLayout? layout, MapTheme theme,
         SafeMargins margins, CancellationToken token)
     {
         var scene = _scene!;
@@ -314,10 +300,14 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
         double metres = ProgressPercent / 100 * progress.Distances.TotalMetres;
         return Task.Run(() =>
         {
+            var styled = StyleScene(scene, theme, token);
             var items = progress.WithActivityMarker(metres, theme, token, icon);
-            if (layout != null) items = items.AddRange(layout.At(camera, size, margins, token));
-            var image = PreviewBitmap.Render(renderer, scene, camera, size, new FrameState(0, items), out var fonts, token);
-            return (image, layout == null ? null : DescribeLabels(layout, fonts, margins.Title(size)));
+            if (layout != null && styled.Display.Labels.Draw)
+                items = items.AddRange(layout.At(camera, size, margins, token, theme.Text));
+            var image = PreviewBitmap.Render(renderer, styled, camera, size, new FrameState(0, items), out var fonts, token);
+            string? warning = !styled.Display.Labels.Draw ? null :
+                layout == null ? LabelsUnavailable : DescribeLabels(layout, fonts, margins.Title(size));
+            return (image, warning, styled);
         }, token);
     }
 

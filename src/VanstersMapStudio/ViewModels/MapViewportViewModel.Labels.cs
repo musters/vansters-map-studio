@@ -53,6 +53,7 @@ public sealed partial class MapViewportViewModel
             project.SetMargins(margins);
             Margins = margins;
             _layout = layout;
+            _scene = candidate.Scene;
             Publish(candidate.Image, candidate.Warning);
             return true;
         }

@@ -104,6 +104,7 @@ public partial class MapViewportWindow : Window
 
     private void Navigate(object sender, KeyEventArgs e)
     {
+        if (LayerPanel.IsKeyboardFocusWithin && e.Key != Key.Escape) return;
         if (MarkerEditor.IsKeyboardFocusWithin && (e.Key != Key.Escape || IconInput.IsDropDownOpen)) return;
         if (ProgressSlider.IsKeyboardFocusWithin && e.Key != Key.Escape) return;
         if (StyleEditor.IsKeyboardFocusWithin && (e.Key != Key.Escape || CapInput.IsDropDownOpen || JoinInput.IsDropDownOpen))

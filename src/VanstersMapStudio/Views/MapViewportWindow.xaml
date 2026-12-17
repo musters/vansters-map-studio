@@ -6,6 +6,17 @@
         WindowStartupLocation="CenterOwner" UseLayoutRounding="True"
         Loaded="LoadMap" PreviewKeyDown="Navigate" DpiChanged="DisplayChanged">
     <DockPanel>
+        <DockPanel.Resources>
+            <Style x:Key="EditError" TargetType="TextBlock">
+                <Setter Property="TextWrapping" Value="Wrap"/>
+                <Setter Property="AutomationProperties.LiveSetting" Value="Polite"/>
+                <Style.Triggers>
+                    <Trigger Property="Text" Value="">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+        </DockPanel.Resources>
         <DockPanel DockPanel.Dock="Top" Margin="12,10" LastChildFill="False">
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
                 <CheckBox x:Name="GuideToggle" Content="_Guides" IsChecked="{Binding ShowGuides}"
@@ -36,13 +47,18 @@
                 <Label Content="_Width (px)" Target="{Binding ElementName=WidthInput}"/>
                 <TextBox x:Name="WidthInput" Width="66" VerticalContentAlignment="Center" Margin="0,0,8,0"
                          Text="{Binding WidthText, UpdateSourceTrigger=PropertyChanged}"/>
-                <Label Content="_Cap" Target="{Binding ElementName=CapInput}"/>
-                <ComboBox x:Name="CapInput" ItemsSource="{Binding Caps}" SelectedItem="{Binding Cap}" MinWidth="86"/>
+                <Label Content="Progress width (px)" Target="{Binding ElementName=ProgressWidthInput}"/>
+                <TextBox x:Name="ProgressWidthInput" Width="60" VerticalContentAlignment="Center" Margin="0,0,8,0"
+                         Text="{Binding ProgressWidthText, UpdateSourceTrigger=PropertyChanged}"/>
+                <StackPanel Orientation="Horizontal">
+                    <Label Content="_Cap" Target="{Binding ElementName=CapInput}"/>
+                    <ComboBox x:Name="CapInput" ItemsSource="{Binding Caps}" SelectedItem="{Binding Cap}" MinWidth="86"/>
+                </StackPanel>
                 <Label Content="_Join" Target="{Binding ElementName=JoinInput}" Margin="8,0,0,0"/>
                 <ComboBox x:Name="JoinInput" ItemsSource="{Binding Joins}" SelectedItem="{Binding Join}" MinWidth="86"/>
                 <Button x:Name="ApplyStrokeButton" Content="_Apply stroke" Click="ApplyStroke" Padding="10,4" Margin="10,0,0,0"/>
             </WrapPanel>
-            <TextBlock Text="{Binding StrokeError}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+            <TextBlock Text="{Binding StrokeError}" Style="{StaticResource EditError}"/>
         </StackPanel>
         <StackPanel DockPanel.Dock="Top" Margin="12,0,12,10">
             <WrapPanel x:Name="MarkerEditor" IsEnabled="{Binding CanEditStroke}">
@@ -66,10 +82,12 @@
                 <TextBlock Text="{Binding IconStatus}" VerticalAlignment="Center" TextWrapping="Wrap"
                            MaxHeight="48" ToolTip="{Binding IconStatus}" AutomationProperties.LiveSetting="Polite"/>
             </DockPanel>
-            <TextBlock Text="{Binding MarkerError}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+            <TextBlock Text="{Binding MarkerError}" Style="{StaticResource EditError}"/>
         </StackPanel>
         <StackPanel DockPanel.Dock="Bottom" Margin="12,8">
             <DockPanel Margin="0,0,0,6">
+                <ToggleButton x:Name="LayerToggle" Content="La_yers" Padding="10,4" Margin="0,0,8,0"
+                              ToolTip="Show visibility, opacity and color controls (Alt+Y)"/>
                 <Label Content="_Progress" Target="{Binding ElementName=ProgressSlider}"/>
                 <TextBlock DockPanel.Dock="Right" Width="64" TextAlignment="Right" VerticalAlignment="Center"
                            Text="{Binding ProgressPercent, StringFormat={}{0:0.#}%}"/>
@@ -85,10 +103,69 @@
                            Text="{Binding LabelWarning, TargetNullValue='Drag or use arrows to pan. Scroll to zoom at the pointer. Home fits the route. Esc closes.'}"/>
             </ScrollViewer>
         </StackPanel>
-        <Grid x:Name="Surface" Background="#202625" ClipToBounds="True" Cursor="Hand"
+        <ScrollViewer x:Name="LayerPanel" DockPanel.Dock="Right" Width="216" VerticalScrollBarVisibility="Auto">
+            <ScrollViewer.Style>
+                <Style TargetType="ScrollViewer">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsChecked, ElementName=LayerToggle}" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ScrollViewer.Style>
+            <StackPanel Margin="12,0,10,4">
+                <ItemsControl x:Name="LayerList" ItemsSource="{Binding LayerRows}" IsEnabled="{Binding CanEditStroke}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,2,0,8">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Opacity, StringFormat={}{0}%}"/>
+                                    <CheckBox Content="{Binding Name}" FontWeight="SemiBold" IsChecked="{Binding Visible}"
+                                              ToolTip="Show or hide this layer without changing its opacity"/>
+                                </DockPanel>
+                                <Slider Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
+                                        IsMoveToPointEnabled="True" SmallChange="1" LargeChange="10" Margin="0,3"
+                                        AutomationProperties.Name="{Binding Name, StringFormat={}{0} opacity}"
+                                        ToolTip="Opacity from 0 to 100%" Value="{Binding Opacity, UpdateSourceTrigger=PropertyChanged}"/>
+                                <ItemsControl ItemsSource="{Binding Colors}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,1">
+                                                <DockPanel>
+                                                    <TextBlock Text="{Binding Name}" Width="66" VerticalAlignment="Center"/>
+                                                    <Border Background="{Binding Swatch}" Width="20" Height="20" Margin="0,0,6,0"
+                                                            BorderThickness="1" BorderBrush="Gray"/>
+                                                    <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" Padding="2"
+                                                             AutomationProperties.Name="{Binding Name, StringFormat={}{0} color}"
+                                                             ToolTip="Enter six hexadecimal digits, for example #F7D36B"/>
+                                                </DockPanel>
+                                                <TextBlock Text="{Binding Error}" Style="{StaticResource EditError}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock TextWrapping="Wrap" Text="{Binding LayerHelp}"/>
+            </StackPanel>
+        </ScrollViewer>
+        <Grid x:Name="Surface" ClipToBounds="True" Cursor="Hand"
               Focusable="True" AutomationProperties.Name="Route map"
               SizeChanged="SurfaceChanged" MouseWheel="Wheel" MouseLeftButtonDown="BeginDrag"
               MouseLeftButtonUp="EndDrag" MouseMove="Drag" LostMouseCapture="StopDrag">
+            <Grid.Background>
+                <DrawingBrush TileMode="Tile" Viewport="0,0,20,20" ViewportUnits="Absolute">
+                    <DrawingBrush.Drawing>
+                        <DrawingGroup>
+                            <GeometryDrawing Brush="#DADADA" Geometry="M0,0 H20 V20 H0 Z"/>
+                            <GeometryDrawing Brush="#BEBEBE" Geometry="M0,0 H10 V10 H0 Z M10,10 H20 V20 H10 Z"/>
+                        </DrawingGroup>
+                    </DrawingBrush.Drawing>
+                </DrawingBrush>
+            </Grid.Background>
             <Image Source="{Binding Image}" Stretch="Fill" IsHitTestVisible="False"/>
             <views:SafeAreaGuides x:Name="GuideOverlay" Margins="{Binding Margins}" IsHitTestVisible="False">
                 <views:SafeAreaGuides.Style>

@@ -124,7 +124,7 @@ Check the messages below the map for [font substitutions](#check-map-fonts), uns
 
 Select **Open map** in a writable project. The full route starts in gray with an 8 px stroke, flat ends and miter joins in the default theme. The width stays constant in rendered pixels as you zoom.
 
-- **Width (px)** accepts a positive number, including fractional pixels.
+- **Width (px)** sets the full route width. **Progress width (px)** sets the travelled stroke width. Both accept positive numbers, including fractional pixels.
 - **Cap** controls both ends of each segment. Flat stops at the endpoint, Square extends past it and Round adds a semicircle.
 - **Join** controls corners. Miter makes a pointed corner, Bevel cuts it off and Round curves it.
 
@@ -159,11 +159,24 @@ Import immediately previews the new icon. **Size (px)** controls its longest sid
 
 The project retains original files and source records when switching icons. Keep **Assets** with the project. If an icon fails verification, the preview warns you and displays the built-in marker. Restore changed or missing managed files before saving.
 
+### Edit map layers
+
+In **Open map**, choose **Layers** (Alt+Y). Use the checkbox to show or hide a layer and the slider to set its opacity from 0% to 100%. Hiding a layer keeps its opacity setting. The checkerboard shows transparent areas in the preview. Setting opacity to zero leaves the layer selected for source review.
+
+| Layer | Color and style |
+| --- | --- |
+| Labels | Set the text color. Use **Labels and margins** for text, fonts and halo. |
+| Markers | Set the built-in badge color. Custom artwork keeps its original colors. Opacity affects either kind of marker. |
+| Recorded route | Set separate colors for the full route and progress. The two strokes fade together. The marker can remain visible when the route is hidden. |
+| Background | Set the fill color or clear the checkbox for transparency. |
+
+Enter a six-digit color such as `#F7D36B`. Valid changes appear immediately and preserve the original color’s alpha. Incomplete or invalid entries leave the last valid color in place. Close the map and press **Ctrl+S** to save the project. Read-only projects let you inspect the settings.
+
 ### Layer order
 
 The viewport and export renderer use the same [drawing order](src/VanstersMapStudio.Core/Rendering/LayerOrder.cs). From back to front, the default is background → terrain → water → roads → reference route → recorded route → markers → labels → attribution.
 
-Each scene can reorder the middle layers in code. Background stays first and attribution stays last. Within a layer, items draw in insertion order, with frame-specific items after static ones. This lets progress cover the recorded route while labels remain visible above it. The current viewport displays the recorded route, progress, activity marker and map labels on the project background. Additional layer controls and export dialogs are planned.
+Each scene can reorder the middle layers in code. Background stays first and attribution stays last at full opacity. Within a layer, items draw in insertion order, with frame-specific items after static ones. This lets progress cover the recorded route while labels remain visible above it. Terrain, water, roads and reference routes await their import workflows. Reference routes default to hidden in projects.
 
 ### Surface distance
 
@@ -267,7 +280,7 @@ The importer must supply the expected digest of an approved map. A mismatch canc
 
 Each adventure project has its own [source registry](src/VanstersMapStudio.Core/MapSourceRegistry.cs). A source records the provider, dataset version, licence, attribution, acquisition date, permitted use and an optional public web address. The registry stores the address without visiting it. User recordings and original artwork are local sources. Third-party data keeps its third-party status even when supplied offline.
 
-Layers can share a source ID. The registry checks visible layer references in composition order and identifies a missing link by layer name. The registry currently runs in Core. Layer import and editing are planned separately.
+Layers can share a source ID. The registry checks visible layer references in composition order and identifies a missing link by layer name. The registry currently runs in Core. Map dataset import and source editing are planned separately.
 
 ### Commercial video review
 

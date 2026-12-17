@@ -944,6 +944,12 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 - [ ] Changes appear immediately in preview and persist.
 - [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
+**Verification so far (REQ-060)** — The [Layers panel](README.md#edit-map-layers) edits visibility, opacity and colors for the background, recorded route, markers and labels. The route and progress have independent widths and colors and fade together. [Layer tests](tests/VanstersMapStudio.Tests/LayerControlTests.cs) covered compiled WPF controls, rapid edits, project saving and reopening, older and malformed files, read-only access, hidden text, custom icons, protected attribution and preview and decoded PNG pixels. Release built without warnings and all 351 tests passed with no skips.
+
+**Visual checks** — Inspected offscreen WPF previews of a synthetic route at normal and minimum window sizes. All four layer rows fit at the default size. The narrow panel scrolls and the viewport warns about clipped labels.
+
+**Remaining** — Verify controls and persistence for terrain, water, roads and reference routes as their import workflows become available. The renderer already supports visibility and opacity for supplied items in those layers. Keep required attribution protected.
+
 ## Landmarks and timeline
 
 ### REQ-061 --- Create landmark

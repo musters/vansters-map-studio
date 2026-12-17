@@ -53,6 +53,9 @@ public readonly record struct Rgba(
 public sealed record FrameScene(Rgba Background, ImmutableArray<DrawItem> Layers)
 {
     public LayerOrder Order { get; init; } = LayerOrder.Default;
+    // Standalone scenes draw all supplied items. Projects start with their reference route hidden.
+    public LayerSettings Display { get; init; } = AllVisible;
+    private static LayerSettings AllVisible { get; } = new() { ReferenceRoute = LayerDisplay.Full };
 
     public IEnumerable<DrawItem> InDrawOrder(FrameState state, CancellationToken token = default)
     {
@@ -61,7 +64,7 @@ public sealed record FrameScene(Rgba Background, ImmutableArray<DrawItem> Layers
         token.ThrowIfCancellationRequested();
         if (Layers.IsDefault || state.Foreground.IsDefault)
             throw new ArgumentException("Initialize both layer collections.");
-        return Order.Compose(Layers, state.Foreground, token);
+        return Order.Compose(Layers, state.Foreground, Display, token);
     }
 }
 

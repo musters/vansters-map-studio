@@ -45,11 +45,11 @@ public sealed class Direct2DFrameRenderer : IFrameRenderer
             using var surface = CreateSurface(wic, size);
             using var target = CreateTarget(d2d, surface.Handle);
 
-            Begin(target.Handle, scene.Background);
+            Begin(target.Handle, scene.Display.Background == LayerDisplay.Full ? scene.Background : default);
             int result;
             try
             {
-                Draw();
+                DrawLayers();
             }
             finally
             {
@@ -61,32 +61,65 @@ public sealed class Direct2DFrameRenderer : IFrameRenderer
             CopyPixels(surface.Handle, size, destination);
             return new FontManifest(labels.ToImmutable());
 
-            void Draw()
+            void DrawLayers()
             {
-                foreach (var item in items)
+                // Fade the completed layer once, including overlaps between static
+                // and animated strokes. Reuse one surface for all partial layers.
+                using var cursor = items.GetEnumerator();
+                bool more = cursor.MoveNext();
+                Owned? buffer = null;
+                try
                 {
-                    switch (item)
+                    foreach (var layer in scene.Order.Layers)
                     {
-                        case MapRaster raster:
-                            var start = Project(raster.TopLeft);
-                            var end = Project(raster.BottomRight);
-                            if (start.X >= end.X || start.Y >= end.Y)
-                                throw new ArgumentException("Raster extent must run from northwest to southeast.");
-                            Raster(target.Handle, start, end, raster);
-                            break;
-                        case RouteStroke route:
-                            DrawRoute(route);
-                            break;
-                        case ActivityMarker marker:
-                            DrawMarker(d2d, target.Handle, Project(marker.Position), marker);
-                            break;
-                        case MapText label:
-                            labels.Add(Text(write, label.Text, label.Font, cancellationToken,
-                                target.Handle, Project(label.TopLeft), label.Color, label.HaloPixels, size));
-                            break;
-                        default:
-                            throw new ArgumentException("Unknown drawing item.");
+                        var display = scene.Display[layer];
+                        if (!display.Draw) continue;
+                        bool fill = layer == MapLayer.Background && display != LayerDisplay.Full;
+                        if (!fill && (!more || cursor.Current.Layer != layer)) continue;
+                        bool fade = display.OpacityPercent < 100;
+                        if (fade)
+                        {
+                            buffer ??= CreateLayer(target.Handle);
+                            PushLayer(target.Handle, buffer.Handle, size, display.OpacityPercent);
+                        }
+                        try
+                        {
+                            if (fill) FillBackground(target.Handle, size, scene.Background);
+                            while (more && cursor.Current.Layer == layer)
+                            {
+                                Draw(cursor.Current);
+                                more = cursor.MoveNext();
+                            }
+                        }
+                        finally { if (fade) PopLayer(target.Handle); }
                     }
+                }
+                finally { buffer?.Dispose(); }
+            }
+
+            void Draw(DrawItem item)
+            {
+                switch (item)
+                {
+                    case MapRaster raster:
+                        var start = Project(raster.TopLeft);
+                        var end = Project(raster.BottomRight);
+                        if (start.X >= end.X || start.Y >= end.Y)
+                            throw new ArgumentException("Raster extent must run from northwest to southeast.");
+                        Raster(target.Handle, start, end, raster);
+                        break;
+                    case RouteStroke route:
+                        DrawRoute(route);
+                        break;
+                    case ActivityMarker marker:
+                        DrawMarker(d2d, target.Handle, Project(marker.Position), marker);
+                        break;
+                    case MapText label:
+                        labels.Add(Text(write, label.Text, label.Font, cancellationToken,
+                            target.Handle, Project(label.TopLeft), label.Color, label.HaloPixels, size));
+                        break;
+                    default:
+                        throw new ArgumentException("Unknown drawing item.");
                 }
             }
 

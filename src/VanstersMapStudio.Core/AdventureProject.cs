@@ -14,6 +14,17 @@ public sealed class AdventureProject
     public AdventureActivity Activity { get; }
     public string Title { get; }
     public string Region { get; }
+    public LayerSettings Layers { get; private set; } = LayerSettings.Default;
+    public event EventHandler? LayersChanged;
+
+    public void SetLayers(LayerSettings layers)
+    {
+        ArgumentNullException.ThrowIfNull(layers);
+        if (Layers == layers) return;
+        Layers = layers;
+        LayersChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     public SafeMargins Margins { get; private set; } = SafeMargins.Default;
     public event EventHandler? MarginsChanged;
 
