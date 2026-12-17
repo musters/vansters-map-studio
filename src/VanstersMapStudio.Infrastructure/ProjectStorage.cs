@@ -214,6 +214,12 @@ public sealed class ProjectStorage : IProjectStorage
             project.RegisterAsset(asset);
         if (document.RecordingAssetId is Guid recordingId)
             project.AttachRecording(recordingId, null);
+        if (document.Processing != null)
+        {
+            if (document.RecordingAssetId == null)
+                throw new InvalidDataException("Route processing requires a recorded GPX reference.");
+            project.SetProcessing(document.Processing);
+        }
         return project;
     }
 

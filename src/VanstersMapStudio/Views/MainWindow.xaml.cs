@@ -15,8 +15,10 @@ public partial class MainWindow : Window
     public MainWindow(MainWindowViewModel viewModel)
     {
         ArgumentNullException.ThrowIfNull(viewModel);
+        // XAML buttons query their routed commands during initialization.
+        _model = viewModel;
         InitializeComponent();
-        DataContext = _model = viewModel;
+        DataContext = _model;
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -33,6 +35,14 @@ public partial class MainWindow : Window
         if (_model.SettingsWarning is string warning)
             MessageBox.Show(this, warning, "Settings", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
+
+    public static RoutedUICommand CollapsePositions { get; } = new("Collapse repeated positions", nameof(CollapsePositions), typeof(MainWindow));
+    public static RoutedUICommand ResetProcessing { get; } = new("Reset processing", nameof(ResetProcessing), typeof(MainWindow));
+
+    private void CanCollapse(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = _model.CanCollapsePositions;
+    private void CanReset(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = _model.CanResetProcessing;
+    private void Collapse(object sender, ExecutedRoutedEventArgs e) => _model.CollapsePositions();
+    private void Reset(object sender, ExecutedRoutedEventArgs e) => _model.ResetProcessing();
 
     public static RoutedUICommand ImportGpx { get; } = new("Import recorded GPX", nameof(ImportGpx), typeof(MainWindow));
     private CancellationTokenSource? _importing;

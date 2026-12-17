@@ -47,7 +47,7 @@ Choose **File → Save** or press **Ctrl+S**. For the first save, select a dedic
 
 Keep the entire project folder together when moving it, including the `Assets` directory when present.
 
-The version 2 JSON document stores a persistent project ID, adventure details, the optional UTM grid, route segments, theme defaults and overrides, sources, asset records and commercial-use approvals. Asset paths are relative to the document folder. The writer checks managed files against their recorded sizes and SHA-256 hashes. It checks the project size limit and rejects a repeat save if the destination contents differ from the last successful open or save.
+The version 2 JSON document stores a persistent project ID, adventure details, the optional UTM grid, original route segments, optional route processing settings, theme defaults and overrides, sources, asset records and commercial-use approvals. Asset paths are relative to the document folder. The writer checks managed files against their recorded sizes and SHA-256 hashes. It checks the project size limit and rejects a repeat save if the destination contents differ from the last successful open or save.
 
 ## Import a recorded GPX
 
@@ -70,9 +70,15 @@ For recordings with points, the summary shows the count and first location of em
 
 The checks use approximate spherical distances. Sparse sampling can trigger a warning even on a valid route. Compare the indicated points with your recording before using the route. The app repeats these checks when you reopen a project with its verified GPX.
 
+### Route processing
+
+The project summary shows the number of display points alongside the recorded sample count. By default, every sample contributes a point. In a writable project with a verified recording, choose **Collapse repeated positions** to display consecutive identical coordinates once within each segment. The button is available only when there are repeats. A later return to the same location still counts as a separate point.
+
+Choose **Reset processing** to restore the exact original positions, order and segment boundaries. Both actions leave timestamps, elevations, validation results, theme edits and the GPX files intact. Press **Ctrl+S** to keep your choice. The project stores the display setting separately from the original geometry. Older builds that reject unfamiliar project fields may require you to reset processing and save before opening the file.
+
 ## Unsaved changes
 
-An asterisk in the title bar marks a new project or unsaved edits. Changes to recordings, the theme, registered sources, managed assets and commercial-use approvals count as project edits.
+An asterisk in the title bar marks a new project or unsaved edits. Changes to recordings, route processing, the theme, registered sources, managed assets and commercial-use approvals count as project edits.
 
 When you close the window, create a new project or open another file, the app asks whether to save any unsaved changes.
 

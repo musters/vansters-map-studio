@@ -39,6 +39,7 @@ public sealed class MainWindowViewModel(
         Project.Sources.Changed -= ProjectEdited;
         Project.CommercialUse.Changed -= ProjectEdited;
         Project.AssetRegistered -= ProjectEdited;
+        Project.ProcessingChanged -= OnProcessingChanged;
     }
 
     private void Activate(AdventureProject project)
@@ -51,6 +52,8 @@ public sealed class MainWindowViewModel(
         project.Sources.Changed += ProjectEdited;
         project.CommercialUse.Changed += ProjectEdited;
         project.AssetRegistered += ProjectEdited;
+        project.ProcessingChanged += OnProcessingChanged;
+        UpdateProcessingSummary();
         HasUnsavedProject = _saved == null;
     }
 
@@ -97,6 +100,47 @@ public sealed class MainWindowViewModel(
 
     private bool _isOpening;
     public bool IsOpening { get => _isOpening; private set => SetProperty(ref _isOpening, value); }
+    private string? _processingSummary;
+    public string? ProcessingSummary
+    {
+        get => _processingSummary;
+        private set => SetProperty(ref _processingSummary, value);
+    }
+
+    private void UpdateProcessingSummary()
+    {
+        if (Project?.Recording is not { } recording)
+        {
+            ProcessingSummary = null;
+            return;
+        }
+        int hidden = Project.Processing.CollapseRepeatedPositions ? recording.Review.RepeatedPositions : 0;
+        ProcessingSummary = $"Display points  •  {recording.SampleCount - hidden:N0} of {recording.SampleCount:N0} recorded";
+    }
+
+    private void OnProcessingChanged(object? sender, EventArgs args)
+    {
+        UpdateProcessingSummary();
+        ProjectEdited(sender, args);
+    }
+
+    public bool CanResetProcessing => !IsBusy && !IsReadOnly && Project?.Recording != null &&
+        Project.Processing != RouteProcessingSettings.Original;
+
+    public bool CanCollapsePositions => !IsBusy && !IsReadOnly && Project?.Recording?.Review.RepeatedPositions > 0 &&
+        !Project.Processing.CollapseRepeatedPositions;
+
+    public void CollapsePositions()
+    {
+        if (CanCollapsePositions)
+            Project!.SetProcessing(Project.Processing with { CollapseRepeatedPositions = true });
+    }
+
+    public void ResetProcessing()
+    {
+        if (CanResetProcessing) Project!.ResetProcessing();
+    }
+
     private string? _routeWarning;
     public string? RouteWarning { get => _routeWarning; private set => SetProperty(ref _routeWarning, value); }
 
@@ -131,6 +175,7 @@ public sealed class MainWindowViewModel(
                 new ResourceLimits(settings.Current), token);
             // The managed copy is committed. Apply it even if cancellation arrives after publication.
             Project.ImportRecording(result);
+            UpdateProcessingSummary();
             SegmentCount = result.Recording.Segments.Length;
             RouteWarning = DescribeReview(result.Recording.Review);
             SaveStatus = $"Imported {result.Recording.SampleCount:N0} points in {SegmentCount:N0} segments. Save the project to keep this route.";

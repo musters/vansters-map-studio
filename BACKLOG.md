@@ -431,15 +431,17 @@ Verification so far (REQ-013) — [File → Save](README.md#save-a-project) init
 ### REQ-025 --- Preserve original data
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-021
 
 **Requirement:** Keep raw imported samples immutable; store processing settings separately.
 
 **Acceptance criteria:**
 
-- [ ] Reset processing restores original geometry exactly.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Reset processing restores original geometry exactly.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Route processing](README.md#route-processing) keeps immutable recorded samples and saves display settings separately from original geometry. [GPX tests](tests/VanstersMapStudio.Tests/GpxImportTests.cs) verified exact reset after saving and reopening, repeated positions with distinct timestamps and elevations, empty segments, read-only protection, dirty state, independent theme edits and byte-identical source and managed GPX files. Both commands ran through the compiled WPF window. Release built without warnings and all 243 tests passed.
 
 ### REQ-026 --- Segment gaps
 

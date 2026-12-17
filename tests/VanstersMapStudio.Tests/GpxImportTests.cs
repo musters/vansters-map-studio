@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using VanstersMapStudio.Core;
 using VanstersMapStudio.Infrastructure;
 using VanstersMapStudio.ViewModels;
+using VanstersMapStudio.Views;
 using Xunit;
 
 namespace VanstersMapStudio.Tests;
@@ -159,6 +160,118 @@ public sealed class GpxImportTests : IDisposable, IPreviewService, IExportServic
         Assert.Contains(shell.SaveStatus.Split('(')[^1].TrimEnd(')'), log);
         Assert.DoesNotContain("private-route", log);
         Assert.DoesNotContain("lat=", log);
+    }
+
+    [Fact]
+    public async Task ProcessingCommandsFollowTheActiveRecording()
+    {
+        string input = Path.Combine(_folder.FullName, "repeat.gpx");
+        await File.WriteAllTextAsync(input, Tracks("<trk><trkseg><trkpt lat='0' lon='1'/><trkpt lat='0' lon='1'/></trkseg></trk>"));
+        using var shell = CompositionRoot.CreateDefault().CreateMainWindowViewModel();
+        Assert.True(shell.CreateProject(new() { Name = "Trip", Title = "Trip", Region = "North" }, () => false));
+        Assert.True(await shell.SaveProjectAsync(Path.Combine(_folder.FullName, "repeat.vmsproj")));
+        Assert.True(await shell.ImportRecordingAsync(input));
+        Assert.True(await shell.SaveProjectAsync(shell.ProjectPath!));
+
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                var window = new MainWindow(shell);
+                try
+                {
+                    Assert.True(MainWindow.CollapsePositions.CanExecute(null, window));
+                    Assert.False(MainWindow.ResetProcessing.CanExecute(null, window));
+                    MainWindow.CollapsePositions.Execute(null, window);
+                    Assert.True(shell.HasUnsavedProject);
+                    Assert.Single(shell.Project!.DisplaySegment(0));
+                    Assert.False(MainWindow.CollapsePositions.CanExecute(null, window));
+                    Assert.True(MainWindow.ResetProcessing.CanExecute(null, window));
+                    MainWindow.ResetProcessing.Execute(null, window);
+                    Assert.Equal(2, shell.Project.DisplaySegment(0).Count());
+                    Assert.False(MainWindow.ResetProcessing.CanExecute(null, window));
+                    Assert.True(shell.CreateProject(new() { Name = "New", Title = "Lake", Region = "North" }, () => true));
+                    Assert.Null(shell.ProcessingSummary);
+                    Assert.False(MainWindow.CollapsePositions.CanExecute(null, window));
+                }
+                finally { window.Close(); }
+            }
+            catch (Exception error) { failure = error; }
+        }) { IsBackground = true };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        Assert.True(thread.Join(TimeSpan.FromSeconds(10)));
+        Assert.Null(failure);
+    }
+
+    [Fact]
+    public async Task ProcessingRoundTripAndResetPreserveOriginalSamplesAndSegmentBoundaries()
+    {
+        string input = Path.Combine(_folder.FullName, "pauses.gpx");
+        string destination = Path.Combine(_folder.FullName, "project.vmsproj");
+        string xml = Tracks("""
+            <trk><trkseg>
+              <trkpt lat='47.12345678901234' lon='-79'><ele>100</ele><time>2026-01-01T01:00:00Z</time></trkpt>
+              <trkpt lat='47.12345678901234' lon='-79'><ele>101</ele><time>2026-01-01T01:00:02Z</time></trkpt>
+              <trkpt lat='47' lon='-80'/><trkpt lat='47.12345678901234' lon='-79'/>
+            </trkseg><trkseg><trkpt lat='47.12345678901234' lon='-79'/></trkseg><trkseg/></trk>
+            """);
+        await File.WriteAllTextAsync(input, xml);
+        using var shell = CompositionRoot.CreateDefault().CreateMainWindowViewModel();
+        Assert.True(shell.CreateProject(new() { Name = "Trip", Title = "Trip", Region = "North" }, () => false));
+        Assert.True(await shell.SaveProjectAsync(destination));
+        Assert.True(await shell.ImportRecordingAsync(input), shell.SaveStatus);
+        Assert.True(await shell.SaveProjectAsync(destination));
+        var project = shell.Project!;
+        var recording = project.Recording!;
+        var raw = recording.Segments[0].Samples;
+        var managed = Path.Combine(_folder.FullName, Assert.Single(project.Assets.Values).RelativePath);
+        byte[] original = await File.ReadAllBytesAsync(input);
+        Assert.True(shell.CanCollapsePositions);
+        shell.ResetProcessing();
+        Assert.False(shell.HasUnsavedProject);
+
+        shell.CollapsePositions();
+        Assert.True(shell.HasUnsavedProject);
+        Assert.Contains("4 of 5", shell.ProcessingSummary);
+        Assert.Equal(new[] { raw[0].Position, raw[2].Position, raw[3].Position }, project.DisplaySegment(0));
+        Assert.Equal(raw[0].Position, Assert.Single(project.DisplaySegment(1)));
+        Assert.Empty(project.DisplaySegment(2));
+        Assert.Same(recording, project.Recording);
+        Assert.Equal(4, project.RouteSegments[0].Length);
+        Assert.True(await shell.SaveProjectAsync(destination), shell.SaveStatus);
+        using (var json = System.Text.Json.JsonDocument.Parse(await File.ReadAllTextAsync(destination)))
+        {
+            Assert.Equal(4, json.RootElement.GetProperty("RouteSegments")[0].GetArrayLength());
+            Assert.True(json.RootElement.GetProperty("Processing").GetProperty("CollapseRepeatedPositions").GetBoolean());
+        }
+
+        using (var reader = CompositionRoot.CreateDefault().CreateMainWindowViewModel())
+        {
+            Assert.True(await reader.OpenProjectAsync(destination, () => false, confirmReadOnly: () => true));
+            Assert.False(reader.CanResetProcessing);
+            reader.ResetProcessing();
+            Assert.True(reader.Project!.Processing.CollapseRepeatedPositions);
+        }
+        Assert.True(await shell.OpenProjectAsync(destination, () => false), shell.OpenError);
+        Assert.False(shell.HasUnsavedProject);
+        Assert.True(shell.CanResetProcessing);
+        var reopened = shell.Project!;
+        Assert.Equal(3, reopened.DisplaySegment(0).Count());
+        Assert.Equal(raw.ToArray(), reopened.Recording!.Segments[0].Samples.ToArray());
+        reopened.Theme.SetOverrides(new() { RouteWidthPixels = 12 });
+        shell.ResetProcessing();
+        Assert.False(shell.CanResetProcessing);
+        Assert.Contains("5 of 5", shell.ProcessingSummary);
+        Assert.Equal(12, reopened.Theme.Current.RouteWidthPixels);
+        for (int i = 0; i < recording.Geometry.Length; i++)
+            Assert.Equal(recording.Geometry[i].ToArray(), reopened.DisplaySegment(i));
+        Assert.True(await shell.SaveProjectAsync(destination));
+        Assert.True(await shell.OpenProjectAsync(destination, () => false));
+        Assert.Equal(RouteProcessingSettings.Original, shell.Project!.Processing);
+        Assert.Equal(original, await File.ReadAllBytesAsync(input));
+        Assert.Equal(original, await File.ReadAllBytesAsync(managed));
     }
 
     [Fact]

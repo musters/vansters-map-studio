@@ -20,6 +20,24 @@ public sealed class AdventureProject
     public Guid? RecordingAssetId { get; private set; }
     public RecordedGpx? Recording { get; private set; }
 
+    public RouteProcessingSettings Processing { get; private set; } = RouteProcessingSettings.Original;
+    public event EventHandler? ProcessingChanged;
+
+    public System.Collections.Generic.IEnumerable<Wgs84Point> DisplaySegment(int index) =>
+        Processing.Display(_segments[index]);
+
+    public void SetProcessing(RouteProcessingSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        if (Processing == settings) return;
+        if (RecordingAssetId == null)
+            throw new InvalidOperationException("Import a recording before processing a route.");
+        Processing = settings;
+        ProcessingChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void ResetProcessing() => SetProcessing(RouteProcessingSettings.Original);
+
     public void ImportRecording(RecordingImport import)
     {
         if (!_segments.IsEmpty || RecordingAssetId.HasValue)
@@ -32,7 +50,8 @@ public sealed class AdventureProject
 
     public void AttachRecording(Guid id, RecordedGpx? recording)
     {
-        if (!Assets.TryGetValue(id, out var asset) || asset.Kind != AssetKind.Gpx ||
+        if (Recording != null || (RecordingAssetId.HasValue && RecordingAssetId != id) ||
+            !Assets.TryGetValue(id, out var asset) || asset.Kind != AssetKind.Gpx ||
             Sources.Find(asset.SourceId)?.Origin != SourceOrigin.UserRecording || _segments.IsEmpty)
             throw new System.IO.InvalidDataException("Invalid recorded GPX reference.");
         RecordingAssetId = id;

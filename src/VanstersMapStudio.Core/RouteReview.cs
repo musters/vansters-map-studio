@@ -10,7 +10,7 @@ public sealed record JumpLocation(SegmentLocation Location, int EndPoint);
 
 // Bound diagnostic storage even if every pair of points looks suspicious.
 public sealed record RouteReview(int EmptySegments, SegmentLocation? FirstEmpty,
-    int SuspiciousJumps, JumpLocation? FirstJump)
+    int SuspiciousJumps, JumpLocation? FirstJump, int RepeatedPositions)
 {
     private const double MeanEarthRadiusMetres = 6_371_008.8;
     private const double DegreesToRadians = Math.PI / 180;
@@ -20,7 +20,7 @@ public sealed record RouteReview(int EmptySegments, SegmentLocation? FirstEmpty,
 
     public static RouteReview Inspect(ImmutableArray<RecordedSegment> segments, CancellationToken token)
     {
-        int empty = 0, jumps = 0, previousTrack = -1, segmentNumber = 0;
+        int empty = 0, jumps = 0, repeated = 0, previousTrack = -1, segmentNumber = 0;
         SegmentLocation? firstEmpty = null;
         JumpLocation? firstJump = null;
         foreach (var segment in segments)
@@ -37,12 +37,17 @@ public sealed record RouteReview(int EmptySegments, SegmentLocation? FirstEmpty,
             for (int i = 1; i < segment.Samples.Length; i++)
             {
                 token.ThrowIfCancellationRequested();
+                if (segment.Samples[i - 1].Position == segment.Samples[i].Position)
+                {
+                    repeated++;
+                    continue;
+                }
                 if (!IsSuspicious(segment.Samples[i - 1], segment.Samples[i])) continue;
                 jumps++;
                 firstJump ??= new JumpLocation(new SegmentLocation(track + 1, segmentNumber), i + 1);
             }
         }
-        return new RouteReview(empty, firstEmpty, jumps, firstJump);
+        return new RouteReview(empty, firstEmpty, jumps, firstJump, repeated);
     }
 
     private static bool IsSuspicious(RecordedSample from, RecordedSample to)

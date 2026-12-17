@@ -22,13 +22,19 @@ internal sealed record ProjectDocument(
     internal const int CurrentVersion = 2;
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Guid? RecordingAssetId { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public RouteProcessingSettings? Processing { get; init; }
     internal bool WasMigrated { get; init; }
 
     internal static ProjectDocument Capture(AdventureProject project) => new(
         CurrentVersion, project.Name, project.Activity, project.Title, project.Region, project.Date,
         project.Grid, project.RouteSegments, new ProjectTheme(project.Theme.Defaults, project.Theme.Overrides),
         project.Sources.Records, [.. project.Assets.Values.OrderBy(asset => asset.Id)],
-        project.CommercialUse.Approvals, project.ProjectId) { RecordingAssetId = project.RecordingAssetId };
+        project.CommercialUse.Approvals, project.ProjectId)
+        {
+            RecordingAssetId = project.RecordingAssetId,
+            Processing = project.Processing == RouteProcessingSettings.Original ? null : project.Processing
+        };
 }
 
 internal static class ProjectSchema
