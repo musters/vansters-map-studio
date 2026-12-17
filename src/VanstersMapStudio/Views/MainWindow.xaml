@@ -15,6 +15,7 @@
         </Style>
     </Window.Style>
     <Window.CommandBindings>
+        <CommandBinding Command="{x:Static views:MainWindow.OpenMap}" CanExecute="CanOpenMap" Executed="ShowMap"/>
         <CommandBinding Command="{x:Static views:MainWindow.CollapsePositions}" CanExecute="CanCollapse" Executed="Collapse"/>
         <CommandBinding Command="{x:Static views:MainWindow.ResetProcessing}" CanExecute="CanReset" Executed="Reset"/>
         <CommandBinding Command="{x:Static views:MainWindow.ImportGpx}" CanExecute="CanImportRecording" Executed="ImportRecording"/>
@@ -116,6 +117,9 @@
                                     Margin="0,6,0,0" Padding="10,4"/>
                         </WrapPanel>
                     </StackPanel>
+                    <Button x:Name="MapButton" Content="Open _map…" Command="{x:Static views:MainWindow.OpenMap}"
+                            Padding="14,6" Margin="0,12,0,0" HorizontalAlignment="Left"
+                            ToolTipService.ShowOnDisabled="True" ToolTip="Open a recorded route to pan, zoom and fit the map."/>
                     <TextBlock x:Name="RouteWarning" Text="{Binding RouteWarning}" TextWrapping="Wrap"
                                Margin="0,12,0,0" AutomationProperties.LiveSetting="Polite">
                         <TextBlock.Style>

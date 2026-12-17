@@ -36,6 +36,15 @@ public partial class MainWindow : Window
             MessageBox.Show(this, warning, "Settings", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
+    public static RoutedUICommand OpenMap { get; } = new("Open map", nameof(OpenMap), typeof(MainWindow));
+    private void CanOpenMap(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = _model.CanOpenMap;
+
+    private void ShowMap(object sender, ExecutedRoutedEventArgs e)
+    {
+        using var viewport = _model.CreateViewport();
+        new MapViewportWindow(viewport) { Owner = this }.ShowDialog();
+    }
+
     public static RoutedUICommand CollapsePositions { get; } = new("Collapse repeated positions", nameof(CollapsePositions), typeof(MainWindow));
     public static RoutedUICommand ResetProcessing { get; } = new("Reset processing", nameof(ResetProcessing), typeof(MainWindow));
 

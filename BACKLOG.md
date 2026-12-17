@@ -568,7 +568,7 @@ Verification so far (REQ-013) — [File → Save](README.md#save-a-project) init
 - [x] Fit view contains all selected geometry; degenerate bounds remain usable.
 - [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
-**Verification** — [Route bounds tests](tests/VanstersMapStudio.Tests/RouteBoundsTests.cs) checked route and landmark selection, UTM grid compatibility, pixel margins in minimap, 4K and portrait frames, a Direct2D stroke, empty and single-point selections, near-coincident locations, single-axis routes and cancellation. [Fit defaults](README.md#route-bounds) use 5% of the shorter frame dimension and a 100 m span for coincident points. Release built without warnings and all 272 tests passed. Interactive viewport controls follow under REQ-047.
+**Verification** — [Route bounds tests](tests/VanstersMapStudio.Tests/RouteBoundsTests.cs) checked route and landmark selection, UTM grid compatibility, pixel margins in minimap, 4K and portrait frames, a Direct2D stroke, empty and single-point selections, near-coincident locations, single-axis routes and cancellation. [Fit defaults](README.md#route-bounds) use 5% of the shorter frame dimension and a 100 m span for coincident points. Release built without warnings and all 272 tests passed. REQ-047 uses these bounds for interactive Fit.
 
 ### REQ-035 --- Route comparison
 
@@ -739,15 +739,17 @@ Verification so far (REQ-039) — [Commercial video review](README.md#commercial
 ### REQ-047 --- Map viewport
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-046, REQ-005, REQ-034
 
 **Requirement:** Implement pan, zoom and fit with consistent screen/world conversions.
 
 **Acceptance criteria:**
 
-- [ ] Zoom around cursor preserves its geographic position within tolerance.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Zoom around cursor preserves its geographic position within tolerance.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Open map](README.md#explore-the-route-map) displays a static route in a WPF window with pointer and keyboard navigation. [Viewport tests](tests/VanstersMapStudio.Tests/ViewportTests.cs) verified cursor anchoring within the 0.25 pixel and inverse geographic tolerances, drag direction, display scaling, frame limits, resize, fit, unsupported grid guidance and cancellation. The compiled WPF window rendered Direct2D frames and exercised the zoom command. Release built without warnings and all 282 tests passed.
 
 ### REQ-048 --- Layer ordering
 

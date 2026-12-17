@@ -1,0 +1,95 @@
+using System;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media;
+using VanstersMapStudio.Core.Rendering;
+using VanstersMapStudio.ViewModels;
+
+namespace VanstersMapStudio.Views;
+
+public partial class MapViewportWindow : Window
+{
+    private ViewportSurface? _surface;
+    private const double ZoomStep = 1.25;
+    private const double WheelDetent = 120;
+    private const double KeyboardPanFraction = 0.1;
+    private readonly MapViewportViewModel _model;
+    private PixelPoint? _drag;
+
+    public MapViewportWindow(MapViewportViewModel model)
+    {
+        _model = model;
+        InitializeComponent();
+        DataContext = model;
+    }
+
+    private async void LoadMap(object sender, RoutedEventArgs e)
+    {
+        Loaded -= LoadMap;
+        Surface.Focus();
+        ResizeSurface();
+        await _model.LoadAsync();
+    }
+
+    private void SurfaceChanged(object sender, SizeChangedEventArgs e) => ResizeSurface();
+    private void DisplayChanged(object sender, DpiChangedEventArgs e) => ResizeSurface();
+
+    private void ResizeSurface()
+    {
+        if (!IsLoaded || Surface.ActualWidth <= 0 || Surface.ActualHeight <= 0) return;
+        _surface = new ViewportSurface(Surface.RenderSize, VisualTreeHelper.GetDpi(Surface));
+        if (Surface.IsMouseCaptured) Surface.ReleaseMouseCapture();
+        _ = _model.ResizeAsync(_surface.Frame);
+    }
+
+    private void BeginDrag(object sender, MouseButtonEventArgs e)
+    {
+        Surface.Focus();
+        if (_surface != null && Surface.CaptureMouse()) _drag = _surface.ToPixel(e.GetPosition(Surface));
+    }
+
+    private void Drag(object sender, MouseEventArgs e)
+    {
+        if (_surface == null || _drag is not { } previous || e.LeftButton != MouseButtonState.Pressed) return;
+        var current = _surface.ToPixel(e.GetPosition(Surface));
+        _drag = current;
+        _ = _model.PanAsync(current.X - previous.X, current.Y - previous.Y);
+    }
+
+    private void EndDrag(object sender, MouseButtonEventArgs e) => Surface.ReleaseMouseCapture();
+    private void StopDrag(object sender, MouseEventArgs e) => _drag = null;
+
+    private void Wheel(object sender, MouseWheelEventArgs e)
+    {
+        if (_surface == null) return;
+        _ = _model.ZoomAsync(_surface.ToPixel(e.GetPosition(Surface)), Math.Pow(ZoomStep, e.Delta / WheelDetent));
+        e.Handled = true;
+    }
+
+    private Task ZoomCenter(double factor) =>
+        _model.ZoomAsync(new PixelPoint(_model.Size.Width / 2d, _model.Size.Height / 2d), factor);
+
+    private void ZoomIn(object sender, RoutedEventArgs e) => _ = ZoomCenter(ZoomStep);
+    private void ZoomOut(object sender, RoutedEventArgs e) => _ = ZoomCenter(1 / ZoomStep);
+    private void Fit(object sender, RoutedEventArgs e) => _ = _model.FitAsync();
+
+    private void Navigate(object sender, KeyEventArgs e)
+    {
+        double dx = _model.Size.Width * KeyboardPanFraction;
+        double dy = _model.Size.Height * KeyboardPanFraction;
+        switch (e.Key)
+        {
+            case Key.Left: _ = _model.PanAsync(dx, 0); break;
+            case Key.Right: _ = _model.PanAsync(-dx, 0); break;
+            case Key.Up: _ = _model.PanAsync(0, dy); break;
+            case Key.Down: _ = _model.PanAsync(0, -dy); break;
+            case Key.Add or Key.OemPlus: _ = ZoomCenter(ZoomStep); break;
+            case Key.Subtract or Key.OemMinus: _ = ZoomCenter(1 / ZoomStep); break;
+            case Key.Home: _ = _model.FitAsync(); break;
+            case Key.Escape: Close(); break;
+            default: return;
+        }
+        e.Handled = true;
+    }
+}

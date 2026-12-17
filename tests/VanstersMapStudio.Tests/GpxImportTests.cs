@@ -252,6 +252,7 @@ public sealed class GpxImportTests : IDisposable, IPreviewService, IExportServic
                 try
                 {
                     Assert.Contains("No travel distance", shell.ProcessingSummary);
+                    Assert.False(shell.CanOpenMap);
                     Assert.True(MainWindow.CollapsePositions.CanExecute(null, window));
                     Assert.False(MainWindow.ResetProcessing.CanExecute(null, window));
                     MainWindow.CollapsePositions.Execute(null, window);
@@ -377,6 +378,7 @@ public sealed class GpxImportTests : IDisposable, IPreviewService, IExportServic
         Assert.True(shell.HasUnsavedProject);
         Assert.False(await shell.ImportRecordingAsync(path));
         Assert.Equal(3, shell.SegmentCount);
+        Assert.True(shell.CanOpenMap);
         var warning = shell.RouteWarning;
         Assert.Contains("Possible jumps (1)", warning);
         Assert.Contains("points 1–2", warning);
@@ -395,6 +397,7 @@ public sealed class GpxImportTests : IDisposable, IPreviewService, IExportServic
         await File.WriteAllTextAsync(copy, "changed");
         Assert.True(await shell.OpenProjectAsync(destination, () => false));
         Assert.Null(shell.Project!.Recording);
+        Assert.False(shell.CanOpenMap);
         Assert.Null(shell.RouteWarning);
         Assert.Equal(3, shell.Project.RouteSegments.Length);
         Assert.Equal(AssetProblem.Changed, Assert.Single(shell.AssetIssues).Problem);

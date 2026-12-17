@@ -17,7 +17,8 @@ public class CompositionRootTests
         var shell = defaults.CreateMainWindowViewModel();
 
         Assert.True(shell.CanOpenProjects);
-        Assert.False(shell.CanRenderPreview);
+        Assert.True(shell.CanRenderPreview);
+        Assert.False(shell.CanOpenMap);
         Assert.False(shell.CanExport);
     }
 

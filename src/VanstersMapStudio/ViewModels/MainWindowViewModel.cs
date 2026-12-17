@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using VanstersMapStudio.Core;
+using VanstersMapStudio.Core.Rendering;
 using VanstersMapStudio.Mvvm;
 
 namespace VanstersMapStudio.ViewModels;
@@ -19,7 +20,8 @@ public sealed class MainWindowViewModel(
     IPreviewService preview,
     IExportService export,
     ISettingsStore settings,
-    IVideoToolProbe videoTools, IRecordingImporter? importer = null, IDiagnosticLog? diagnostics = null) : ObservableObject, IDisposable
+    IVideoToolProbe videoTools, IRecordingImporter? importer = null, IDiagnosticLog? diagnostics = null,
+    IFrameRenderer? renderer = null) : ObservableObject, IDisposable
 {
     private IDisposable? _writer;
     public bool IsReadOnly => _saved != null && _writer == null;
@@ -440,5 +442,13 @@ public sealed class MainWindowViewModel(
     public string Title => "Vansters Map Studio";
     public bool CanOpenProjects => storage.CanOpenProjects;
     public bool CanRenderPreview => preview.CanRenderPreview;
+    public bool CanOpenMap => CanRenderPreview && renderer != null && !IsBusy && SegmentCount > 0 &&
+        Project != null && (Project.RecordingAssetId == null || Project.Recording?.Distances.HasTravel == true);
+
+    public MapViewportViewModel CreateViewport()
+    {
+        if (!CanOpenMap) throw new InvalidOperationException("Open a project with a usable route.");
+        return new MapViewportViewModel(new RouteGeometry(Project!), Project!.Theme.Current, renderer!);
+    }
     public bool CanExport => export.CanExport;
 }

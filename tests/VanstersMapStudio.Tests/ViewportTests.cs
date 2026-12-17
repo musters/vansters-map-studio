@@ -1,0 +1,170 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using VanstersMapStudio.Core;
+using VanstersMapStudio.Core.Geography;
+using VanstersMapStudio.Core.Rendering;
+using VanstersMapStudio.Rendering;
+using VanstersMapStudio.Tests.Fixtures;
+using VanstersMapStudio.ViewModels;
+using VanstersMapStudio.Views;
+using Xunit;
+
+namespace VanstersMapStudio.Tests;
+
+public sealed class ViewportTests
+{
+    private static AdventureProject Trip() => new("Trip", AdventureActivity.Hiking, "Lake", "Ontario")
+    {
+        RouteSegments = [[new(-75.001, 46), new(-75, 46.001), new(-74.999, 46)]]
+    };
+
+    [Theory]
+    [InlineData(960, 720, 1.25)]
+    [InlineData(1441, 1081, 0.8)]
+    [InlineData(3840, 2160, 64)]
+    public void ZoomPreservesOffCenterGeographicAnchorAndPanFollowsPointer(int width, int height, double zoom)
+    {
+        var size = new FrameSize(width, height);
+        var bounds = new RouteGeometry(Trip()).GetBounds()!;
+        var before = new FrameTransform(bounds.Fit(size), size);
+        var cursor = new PixelPoint(width * 0.17, height * 0.72);
+        var anchor = before.ScreenToWorld(cursor);
+        var moved = before.ZoomAt(cursor, bounds.Fit(size).MetresPerPixel / zoom);
+        var after = new FrameTransform(moved, size);
+        var projected = after.WorldToScreen(anchor);
+        Assert.True(Accuracy.Within(cursor.X, projected.X, Accuracy.AlignmentPixels));
+        Assert.True(Accuracy.Within(cursor.Y, projected.Y, Accuracy.AlignmentPixels));
+        var utm = new Wgs84Utm(bounds.Projection.Grid.Zone, bounds.Projection.Grid.Hemisphere);
+        var original = utm.Unproject(anchor);
+        var current = utm.Unproject(after.ScreenToWorld(cursor));
+        Assert.True(Accuracy.Within(original.Longitude, current.Longitude, Accuracy.InverseDegrees));
+        Assert.True(Accuracy.Within(original.Latitude, current.Latitude, Accuracy.InverseDegrees));
+        var drag = new FrameTransform(after.Pan(43.5, -17.25), size).WorldToScreen(anchor);
+        Assert.True(Accuracy.Within(cursor.X + 43.5, drag.X, Accuracy.AlignmentPixels));
+        Assert.True(Accuracy.Within(cursor.Y - 17.25, drag.Y, Accuracy.AlignmentPixels));
+    }
+
+    [Theory]
+    [InlineData(801, 501, 1.25, 1001, 626)]
+    [InlineData(960, 720, 1.5, 1440, 1080)]
+    [InlineData(3840, 2160, 2, 4096, 2304)]
+    public void CursorUsesRoundedAndCappedFrameDimensions(int width, int height, double dpi, int pixelsX, int pixelsY)
+    {
+        var surface = new ViewportSurface(new Size(width, height), new DpiScale(dpi, dpi));
+        Assert.Equal(new FrameSize(pixelsX, pixelsY), surface.Frame);
+        var pointer = surface.ToPixel(new Point(width * 0.25, height * 0.75));
+        Assert.Equal(new PixelPoint(pixelsX * 0.25, pixelsY * 0.75), pointer);
+        var fit = new RouteGeometry(Trip()).GetBounds()!.Fit(surface.Frame);
+        var transform = new FrameTransform(fit, surface.Frame);
+        var world = transform.ScreenToWorld(pointer);
+        var zoom = transform.ZoomAt(pointer, fit.MetresPerPixel / 1.25);
+        var after = new FrameTransform(zoom, surface.Frame).WorldToScreen(world);
+        Assert.True(Accuracy.Within(pointer.X, after.X, Accuracy.AlignmentPixels));
+        Assert.True(Accuracy.Within(pointer.Y, after.Y, Accuracy.AlignmentPixels));
+    }
+
+    private sealed class WaitingRenderer : IFrameRenderer
+    {
+        public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Render(FrameScene scene, FrameCamera camera, FrameSize size, FrameState state,
+            Span<byte> destination, CancellationToken cancellationToken = default)
+        {
+            Started.SetResult();
+            SpinWait.SpinUntil(() => cancellationToken.IsCancellationRequested, TimeSpan.FromSeconds(5));
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+    }
+
+    [Fact]
+    public async Task ClosingCancelsRenderingAndDoesNotPublishAnotherBitmap()
+    {
+        var renderer = new WaitingRenderer();
+        var trip = Trip();
+        using var model = new MapViewportViewModel(new RouteGeometry(trip), trip.Theme.Current, renderer);
+        await model.ResizeAsync(new(320, 240));
+        var load = model.LoadAsync();
+        await renderer.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        model.Dispose();
+        await load.WaitAsync(TimeSpan.FromSeconds(3));
+        Assert.Null(model.Image);
+    }
+
+    [Fact]
+    public void RejectsInvalidCoordinatesAndScale()
+    {
+        var transform = new FrameTransform(new FrameCamera(new MapPoint(0, 0), 1), new FrameSize(100, 100));
+        Assert.Throws<ArgumentOutOfRangeException>(() => transform.ZoomAt(default, 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => transform.ZoomAt(new(double.NaN, 0), 2));
+        Assert.Throws<ArgumentOutOfRangeException>(() => transform.ScreenToWorld(new(0, double.PositiveInfinity)));
+    }
+
+    [Fact]
+    public async Task UnsupportedGridProducesGuidanceWithoutAFrame()
+    {
+        var project = new AdventureProject("Trip", AdventureActivity.Hiking, "Lake", "Ontario")
+        {
+            RouteSegments = [[new(-75, 46), new(-81, 46)]]
+        };
+        using var viewport = new MapViewportViewModel(new RouteGeometry(project), project.Theme.Current, new Direct2DFrameRenderer());
+        await viewport.ResizeAsync(new(320, 240));
+        await viewport.LoadAsync();
+        Assert.Contains("zones", viewport.Status);
+        Assert.Null(viewport.Image);
+    }
+
+    [Fact]
+    public void CompiledWindowRendersNavigatesResizesAndFits()
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            var dispatcher = Dispatcher.CurrentDispatcher;
+            dispatcher.InvokeAsync(async () =>
+            {
+                try
+                {
+                    var trip = Trip();
+                    using var model = new MapViewportViewModel(new RouteGeometry(trip), trip.Theme.Current, new Direct2DFrameRenderer());
+                    var window = new MapViewportWindow(model);
+                    try
+                    {
+                        await model.ResizeAsync(new(320, 240));
+                        await model.LoadAsync();
+                        Assert.NotNull(model.Image);
+                        Assert.True(model.Image.IsFrozen);
+                        Assert.Equal(320, model.Image.PixelWidth);
+                        Assert.Contains("32618", model.Status);
+                        var fit = model.Camera;
+                        var zoom = Assert.IsType<Button>(window.FindName("ZoomInButton"));
+                        zoom.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        Assert.True(model.Camera.MetresPerPixel < fit.MetresPerPixel);
+                        var pan = model.PanAsync(8, 12);
+                        var changed = model.Camera;
+                        Assert.NotEqual(fit.Center, changed.Center);
+                        await model.ResizeAsync(new(480, 270));
+                        await pan;
+                        Assert.Equal(changed, model.Camera);
+                        Assert.Equal(480, model.Image.PixelWidth);
+                        await model.FitAsync();
+                        Assert.Equal(new RouteGeometry(trip).GetBounds()!.Fit(model.Size), model.Camera);
+                        await model.ResizeAsync(new(320, 240));
+                        Assert.Equal(fit, model.Camera);
+                    }
+                    finally { window.Close(); }
+                }
+                catch (Exception error) { failure = error; }
+                finally { dispatcher.BeginInvokeShutdown(DispatcherPriority.Background); }
+            });
+            Dispatcher.Run();
+        }) { IsBackground = true };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        Assert.True(thread.Join(TimeSpan.FromSeconds(15)));
+        Assert.Null(failure);
+    }
+}

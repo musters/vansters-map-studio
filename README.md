@@ -2,7 +2,7 @@
 
 Vansters Map Studio is a Windows desktop app for turning recorded GPS tracks into animated route introductions and landmark minimaps for DaVinci Resolve.
 
-**Current status:** The development build supports creating, saving and reopening adventure projects, importing recorded GPX tracks and configuring local application settings. Map editing, preview and export controls are planned. You can build and run the shell without GPS data, map assets, FFmpeg or Resolve.
+**Current status:** The development build supports creating, saving and reopening adventure projects, importing recorded GPX tracks, exploring routes in an interactive map and configuring local application settings. Map editing, animation playback and export controls are planned. You can build and run the shell without GPS data, map assets, FFmpeg or Resolve.
 
 ## Build and run
 
@@ -80,13 +80,26 @@ Missing, repeated or backward times leave distance measurement and interpolation
 
 Each GPX track segment starts a separate path. The [route geometry](src/VanstersMapStudio.Core/RouteGeometry.cs) supplies the renderer with independent strokes and pairs only adjacent samples within the same segment for distance calculations. Empty segments and isolated points contribute no line or travel distance. Collapsing repeated positions affects display only.
 
-The [segment gap tests](tests/VanstersMapStudio.Tests/SegmentGapTests.cs) verify this behavior in offscreen Direct2D frames. The desktop preview is still planned.
+The [segment gap tests](tests/VanstersMapStudio.Tests/SegmentGapTests.cs) verify this behavior in offscreen Direct2D frames. The route map uses the same renderer.
 
 ### Route bounds
 
 The [camera fit calculation](src/VanstersMapStudio.Core/Rendering/RouteBounds.cs) includes visible route points and any selected landmark anchors. It uses the saved UTM grid when available. Otherwise it selects a local grid for the full selection without changing the project. An empty selection has no bounds.
 
-The camera preserves the frame aspect ratio and reserves 5% of the shorter frame dimension on each side by default. Callers can specify padding in physical pixels. For a single location, the shorter side inside the padding spans 100 metres. Bounds cover point locations. Allow extra padding for stroke widths, symbols and labels. Interactive viewport controls follow under REQ-047.
+The camera preserves the frame aspect ratio and reserves 5% of the shorter frame dimension on each side by default. Callers can specify padding in physical pixels. For a single location, the shorter side inside the padding spans 100 metres. Bounds cover point locations. Allow extra padding for stroke widths, symbols and labels. Choose **Fit route** in the map window to restore this framing.
+
+### Explore the route map
+
+After importing or reopening a recorded route, choose **Open map** in the project summary. The window displays the route against the project background. It needs a usable recording with travel inside a segment. If the route spans unsupported UTM zones, the window explains the problem. No online tiles or video tools are required.
+
+| Action | Mouse | Keyboard |
+| --- | --- | --- |
+| Pan | Drag the map | Arrow keys |
+| Zoom | Scroll at the location to keep fixed | + or − at the centre |
+| Restore the full route | **Fit route** | Home |
+| Return to the summary | Close the window | Esc |
+
+The status line shows the UTM grid's EPSG code and metres per rendered pixel. The preview follows display scaling and caps its longer side at 4,096 pixels to bound memory use. A fitted map refits on resize. After manual navigation, resizing keeps the camera centre and scale. Navigation works in read-only projects and does not change the saved project. Reopening the map starts with the full route.
 
 ### Surface distance
 
@@ -255,9 +268,9 @@ Video export will use user-installed FFmpeg for encoding and ffprobe for inspect
 
 The C# and WPF shell uses MVVM with no NuGet package references. The window in `Views` binds to `MainWindowViewModel` in `ViewModels`. Shared property notification support lives in the `Mvvm` folder in the shell. Add domain data in `Models` and application services in `Services` as features need them. Only the test project references xUnit and test tooling.
 
-At startup, the application creates one [composition root](src/VanstersMapStudio/CompositionRoot.cs). Each window receives a separate view model. Storage, preview and export capability interfaces are shared within that application instance. Their default registrations report those features as unavailable until implemented.
+At startup, the application creates one [composition root](src/VanstersMapStudio/CompositionRoot.cs). Each window receives a separate view model. Storage, preview and export capability interfaces are shared within that application instance. The default composition enables project storage and the route viewport. Export controls remain unavailable.
 
-The shell references four libraries. Core targets plain .NET 10 and has no project references. It converts between WGS84 and [a fixed local UTM grid](docs/accuracy.md#local-wgs84-transform) without a map provider. Routes, landmark anchors and rasters share [one project grid and screen transform](docs/accuracy.md#project-grid-and-layer-alignment). Infrastructure, Rendering and Export each reference only Core. These project boundaries are in place for future features. Preview and export will evaluate the same scene at a given frame. The offscreen CPU renderer uses Direct2D, Windows Imaging Component (WIC) and DirectWrite. See the [native rendering trial](docs/rendering-trial.md) for sample frames and measurements. Map preview is still in development.
+The shell references four libraries. Core targets plain .NET 10 and has no project references. It converts between WGS84 and [a fixed local UTM grid](docs/accuracy.md#local-wgs84-transform) without a map provider. Routes, landmark anchors and rasters share [one project grid and screen transform](docs/accuracy.md#project-grid-and-layer-alignment). Infrastructure, Rendering and Export each reference only Core. These project boundaries are in place for future features. Preview and export will evaluate the same scene at a given frame. The offscreen CPU renderer uses Direct2D, Windows Imaging Component (WIC) and DirectWrite. See the [native rendering trial](docs/rendering-trial.md) for sample frames and measurements. The route viewport displays static frames. Animation playback is planned.
 
 GPS processing, map assets and exports will stay on the device. Keep personal recordings and licensed maps outside the repository or in the ignored `local/` directory at its root. Use synthetic data for shared test fixtures.
 

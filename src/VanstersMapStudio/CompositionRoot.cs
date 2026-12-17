@@ -33,22 +33,22 @@ public sealed class CompositionRoot
 
     public static CompositionRoot CreateDefault()
     {
-        var unavailable = new UnavailableCapabilities();
+        var capabilities = new StudioCapabilities();
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         if (string.IsNullOrWhiteSpace(local))
             throw new InvalidOperationException("Local application data is unavailable.");
         var logs = Path.Combine(local,
             "VanstersMapStudio", "Logs");
-        return new CompositionRoot(new ProjectStorage(), unavailable, unavailable, new LocalDiagnosticLog(logs),
+        return new CompositionRoot(new ProjectStorage(), capabilities, capabilities, new LocalDiagnosticLog(logs),
             new LocalSettingsStore(Path.Combine(local, "VanstersMapStudio")), new Direct2DFrameRenderer());
     }
 
-    public MainWindowViewModel CreateMainWindowViewModel() => new(_storage, _preview, _export, _settings, _videoTools, new RecordingImporter(), Diagnostics);
+    public MainWindowViewModel CreateMainWindowViewModel() => new(_storage, _preview, _export, _settings, _videoTools, new RecordingImporter(), Diagnostics, FrameRenderer);
 
     // Replace each registration as its implementation becomes available.
-    private sealed class UnavailableCapabilities : IPreviewService, IExportService
+    private sealed class StudioCapabilities : IPreviewService, IExportService
     {
-        public bool CanRenderPreview => false;
+        public bool CanRenderPreview => true;
         public bool CanExport => false;
     }
 }
