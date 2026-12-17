@@ -558,15 +558,17 @@ Verification so far (REQ-013) — [File → Save](README.md#save-a-project) init
 ### REQ-034 --- Route bounds
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-024
 
 **Requirement:** Compute padded bounds including visible route and optionally landmarks.
 
 **Acceptance criteria:**
 
-- [ ] Fit view contains all selected geometry; degenerate bounds remain usable.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Fit view contains all selected geometry; degenerate bounds remain usable.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Route bounds tests](tests/VanstersMapStudio.Tests/RouteBoundsTests.cs) checked route and landmark selection, UTM grid compatibility, pixel margins in minimap, 4K and portrait frames, a Direct2D stroke, empty and single-point selections, near-coincident locations, single-axis routes and cancellation. [Fit defaults](README.md#route-bounds) use 5% of the shorter frame dimension and a 100 m span for coincident points. Release built without warnings and all 272 tests passed. Interactive viewport controls follow under REQ-047.
 
 ### REQ-035 --- Route comparison
 

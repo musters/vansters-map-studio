@@ -15,12 +15,42 @@ public sealed class RouteGeometry
 {
     private readonly ImmutableArray<ImmutableArray<Wgs84Point>> _segments;
     private readonly RouteProcessingSettings _processing;
+    private readonly ProjectGrid? _grid;
 
     public RouteGeometry(AdventureProject project)
     {
         ArgumentNullException.ThrowIfNull(project);
         _segments = project.RouteSegments;
         _processing = project.Processing;
+        _grid = project.Grid;
+    }
+
+    // Only supply landmark anchors selected for fitting. Single samples are
+    // locations even when their segment cannot produce a stroke.
+    public RouteBounds? GetBounds(bool routeVisible = true, ImmutableArray<Wgs84Point> landmarks = default,
+        CancellationToken token = default)
+    {
+        token.ThrowIfCancellationRequested();
+        return RouteBounds.Calculate(_grid, SelectedPoints(), token);
+
+        IEnumerable<Wgs84Point> SelectedPoints()
+        {
+            if (routeVisible)
+            {
+                foreach (var segment in _segments)
+                {
+                    token.ThrowIfCancellationRequested();
+                    foreach (var point in _processing.Display(segment, token))
+                        yield return point;
+                }
+            }
+            if (!landmarks.IsDefaultOrEmpty)
+                foreach (var point in landmarks)
+                {
+                    token.ThrowIfCancellationRequested();
+                    yield return point;
+                }
+        }
     }
 
     // Measurements always use the original sample pairs, including zero-length legs.

@@ -82,6 +82,12 @@ Each GPX track segment starts a separate path. The [route geometry](src/Vansters
 
 The [segment gap tests](tests/VanstersMapStudio.Tests/SegmentGapTests.cs) verify this behavior in offscreen Direct2D frames. The desktop preview is still planned.
 
+### Route bounds
+
+The [camera fit calculation](src/VanstersMapStudio.Core/Rendering/RouteBounds.cs) includes visible route points and any selected landmark anchors. It uses the saved UTM grid when available. Otherwise it selects a local grid for the full selection without changing the project. An empty selection has no bounds.
+
+The camera preserves the frame aspect ratio and reserves 5% of the shorter frame dimension on each side by default. Callers can specify padding in physical pixels. For a single location, the shorter side inside the padding spans 100 metres. Bounds cover point locations. Allow extra padding for stroke widths, symbols and labels. Interactive viewport controls follow under REQ-047.
+
 ### Surface distance
 
 The project summary shows the total WGS84 surface distance in metres for a verified GPX recording. Import and reopen calculate the running total at each original sample. Consecutive duplicate positions add exactly zero. The first sample after a gap keeps the previous total. Elevation, timestamps and display processing do not affect this measurement. A large jump within a segment still counts even when the app flags it for review.
