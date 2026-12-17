@@ -64,7 +64,9 @@ Automatic timing scales the 15-second boundaries in proportion to the requested 
 
 The [phase schedule](src/VanstersMapStudio.Core/IntroSchedule.cs) rounds each start to the nearest frame, with exact halves rounding up. A boundary frame belongs to the new phase. Automatic timing reserves at least one frame for each phase. Custom edits that leave an empty phase fail without changing the applied settings. Clips shorter than four frames retain their output settings but cannot preview four phases.
 
-Choose **Open map → Intro preview** and drag the frame slider or use its arrow keys. The wide view shows twice the fitted span. The camera eases in and out during the approach. Seeking directly to a frame produces the same view and route progress regardless of the previous frame.
+Choose **Open map → Intro preview** and drag the frame slider or use its arrow keys. The wide view shows twice the fitted span. The camera eases in and out during the approach.
+
+You can jump directly to any frame or step backward. Each frame uses its index to set the camera, marker, progress stroke and label positions. With the same project settings, assets and viewport size, returning to a frame reproduces the same view. See [how repeatability is checked](docs/accuracy.md#intro-frame-repeatability).
 
 ### Choose travel easing
 

@@ -113,7 +113,7 @@
                 <TextBlock Text="{Binding CameraPhase}" DockPanel.Dock="Right" Width="158" TextAlignment="Right"
                            VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
                 <Slider x:Name="CameraSlider" Minimum="0" Maximum="{Binding LastIntroFrame}" SmallChange="1"
-                        IsEnabled="{Binding ShowIntroCamera}" ToolTip="Move to a frame to preview the camera and travelled distance"
+                        IsEnabled="{Binding ShowIntroCamera}" ToolTip="Seek in either direction. Each frame sets the camera and travelled distance independently."
                         LargeChange="10" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True"
                         AutomationProperties.Name="Intro preview frame" Value="{Binding IntroFrame, UpdateSourceTrigger=PropertyChanged}"/>
             </DockPanel>

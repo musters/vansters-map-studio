@@ -61,9 +61,9 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
     public FrameCamera Camera { get; private set; }
     public FrameSize Size { get; private set; }
 
-    private readonly IntroSchedule? _schedule = project.Output.Schedule;
+    private readonly ProjectOutput _output = project.Output;
     public int LastIntroFrame { get; } = project.Intro.LastFrameIndex;
-    public bool HasIntroCamera => _schedule != null;
+    public bool HasIntroCamera => _output.Schedule != null;
     public string CameraPhase { get; private set => SetProperty(ref field, value); } =
         project.Output.Schedule == null ? "Needs four frames" : "Intro preview off";
     private int? PreviewFrame => ShowIntroCamera ? IntroFrame : null;
@@ -73,7 +73,7 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
         get => _showIntroCamera;
         set
         {
-            if (_schedule == null || !SetProperty(ref _showIntroCamera, value)) return;
+            if (!HasIntroCamera || !SetProperty(ref _showIntroCamera, value)) return;
             if (value) _ = PreviewCameraAsync();
             else _ = FitAsync();
         }
@@ -98,12 +98,12 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
 
     private Task PreviewCameraAsync()
     {
-        if (_bounds == null || Size == default || _schedule == null) return Task.CompletedTask;
-        var phase = _schedule.AtFrame(IntroFrame).Phase;
+        if (_bounds == null || Size == default || _output.Schedule is not { } schedule) return Task.CompletedTask;
+        var phase = schedule.AtFrame(IntroFrame).Phase;
         string name = phase == IntroPhase.FinalHold ? "Final hold" : phase.ToString();
         CameraPhase = $"{name} · frame {IntroFrame}";
-        Camera = _schedule.CameraAt(IntroFrame, _bounds, Size);
-        DisplayProgress(_schedule.ProgressAt(IntroFrame) * 100);
+        Camera = schedule.CameraAt(IntroFrame, _bounds, Size);
+        DisplayProgress(schedule.ProgressAt(IntroFrame) * 100);
         return RefreshAsync();
     }
 
@@ -363,16 +363,19 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
         var size = Size;
         var display = project.Layers;
         var icon = _customImage;
-        // Do not round-trip frame distances through the displayed percentage.
-        // A rounding error at an exact segment boundary can move the marker across a gap.
+        var bounds = _bounds!;
+        var output = _output;
         int? frame = PreviewFrame;
-        double metres = frame.HasValue ? _schedule!.DistanceAt(frame.Value, scene.TotalMetres) :
-            _manualPercent / 100 * scene.TotalMetres;
+        double manualMetres = _manualPercent / 100 * scene.TotalMetres;
         return Task.Run(() =>
         {
             var styled = scene.WithStyle(theme, display, token);
-            var state = styled.At(frame ?? 0, metres, camera, size, layout, margins, [], icon, token);
-            var image = PreviewBitmap.Render(renderer, styled.Scene, camera, size, state, out var fonts, token);
+            var evaluated = frame is int index
+                ? new IntroSnapshot(output, styled, bounds, layout, margins, icon, size).Evaluate(index, token)
+                : new EvaluatedFrame(styled.Scene, camera, size,
+                    styled.At(0, manualMetres, camera, size, layout, margins, [], icon, token));
+            var image = PreviewBitmap.Render(renderer, evaluated.Scene, evaluated.Camera, evaluated.Size,
+                evaluated.State, out var fonts, token);
             string? warning = !display.Labels.Draw ? null :
                 layout == null ? LabelsUnavailable : DescribeLabels(layout, fonts, margins.Title(size));
             return (image, warning, styled);

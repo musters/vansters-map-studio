@@ -1308,15 +1308,17 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 ### REQ-086 --- Deterministic frame evaluation
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-005, REQ-069, REQ-085
 
 **Requirement:** Compute scene state from immutable project snapshot and integer frame index; no wall-clock animation.
 
 **Acceptance criteria:**
 
-- [ ] Repeated renders of same frame with same renderer/assets match within documented tolerance.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Repeated renders of same frame with same renderer/assets match within documented tolerance.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — The preview uses an immutable [intro snapshot](src/VanstersMapStudio.Core/Rendering/IntroSnapshot.cs). [Tests](tests/VanstersMapStudio.Tests/IntroSnapshotTests.cs) revisited seven indices across all four phases at 30000/1001 fps. Camera and foreground values matched exactly. Repeated Direct2D renders met the [two-level limit](docs/accuracy.md#intro-frame-repeatability) in every channel. Tests also covered live project edits, invalid indices, short schedules and cancellation. Release built without warnings and all 399 tests passed with no skips.
 
 ### REQ-087 --- Offscreen rendering
 
