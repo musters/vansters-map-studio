@@ -446,15 +446,17 @@ Verification so far (REQ-013) — [File → Save](README.md#save-a-project) init
 ### REQ-026 --- Segment gaps
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-024
 
 **Requirement:** Represent GPX segment boundaries explicitly; do not draw or count artificial connections by default.
 
 **Acceptance criteria:**
 
-- [ ] Two disconnected segments show a gap and no connecting distance.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Two disconnected segments show a gap and no connecting distance.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Segment gap tests](tests/VanstersMapStudio.Tests/SegmentGapTests.cs) imported, saved and reopened synthetic recordings with separate segments, separate tracks and intervening empty or single-point segments. Direct2D rendered both strokes with a transparent gap. The original sample pairs covered 111.319491 m on an equatorial fixture, excluding the gap. Display processing retained zero-length pairs for measurement. Release built without warnings and all 247 tests passed. General WGS84 cumulative distances follow under REQ-027.
 
 ### REQ-027 --- Distance calculation
 

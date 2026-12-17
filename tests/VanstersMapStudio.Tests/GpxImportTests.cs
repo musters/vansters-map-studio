@@ -238,6 +238,14 @@ public sealed class GpxImportTests : IDisposable, IPreviewService, IExportServic
         Assert.Equal(new[] { raw[0].Position, raw[2].Position, raw[3].Position }, project.DisplaySegment(0));
         Assert.Equal(raw[0].Position, Assert.Single(project.DisplaySegment(1)));
         Assert.Empty(project.DisplaySegment(2));
+        var route = new RouteGeometry(project);
+        var projection = new Core.Geography.ProjectProjection(new(17, Core.Geography.Hemisphere.North));
+        var stroke = Assert.Single(route.CreateStrokes(projection, new(255, 0, 0), 2));
+        Assert.Equal(3, stroke.Points.Length);
+        var legs = route.Legs().ToArray();
+        Assert.Equal(3, legs.Length);
+        Assert.Equal(legs[0].From, legs[0].To);
+        Assert.All(legs, leg => Assert.Equal(0, leg.SegmentIndex));
         Assert.Same(recording, project.Recording);
         Assert.Equal(4, project.RouteSegments[0].Length);
         Assert.True(await shell.SaveProjectAsync(destination), shell.SaveStatus);

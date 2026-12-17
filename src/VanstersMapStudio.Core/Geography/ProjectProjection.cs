@@ -63,7 +63,11 @@ public sealed class ProjectProjection
         return _transform.Project(point);
     }
 
-    public ImmutableArray<MapPoint> ProjectSegment(ReadOnlySpan<Wgs84Point> points, CancellationToken token = default)
+    public ImmutableArray<MapPoint> ProjectSegment(ReadOnlySpan<Wgs84Point> points, CancellationToken token = default) =>
+        ProjectSegment(points, token, RouteProcessingSettings.Original);
+
+    internal ImmutableArray<MapPoint> ProjectSegment(ReadOnlySpan<Wgs84Point> points, CancellationToken token,
+        RouteProcessingSettings processing)
     {
         token.ThrowIfCancellationRequested();
         var result = ImmutableArray.CreateBuilder<MapPoint>(points.Length);
@@ -72,9 +76,10 @@ public sealed class ProjectProjection
             token.ThrowIfCancellationRequested();
             if (i > 0 && Math.Abs(points[i].Longitude - points[i - 1].Longitude) > 180)
                 throw new ArgumentException("Antimeridian crossing. Split the route into local projects.");
-            result.Add(Project(points[i]));
+            if (!processing.OmitPosition(points, i))
+                result.Add(Project(points[i]));
         }
-        return result.MoveToImmutable();
+        return result.Count == result.Capacity ? result.MoveToImmutable() : result.ToImmutable();
     }
 
     // The supplied coordinates are projected outer edges, not geographic degrees.

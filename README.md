@@ -70,6 +70,12 @@ For recordings with points, the summary shows the count and first location of em
 
 The checks use approximate spherical distances. Sparse sampling can trigger a warning even on a valid route. Compare the indicated points with your recording before using the route. The app repeats these checks when you reopen a project with its verified GPX.
 
+### Segment gaps
+
+Each GPX track segment starts a separate path. The [route geometry](src/VanstersMapStudio.Core/RouteGeometry.cs) supplies the renderer with independent strokes and pairs only adjacent samples within the same segment for distance calculations. Empty segments and isolated points contribute no line or travel distance. Collapsing repeated positions affects display only.
+
+The [segment gap tests](tests/VanstersMapStudio.Tests/SegmentGapTests.cs) verify this behavior in offscreen Direct2D frames. The desktop preview and cumulative distance display are still planned.
+
 ### Route processing
 
 The project summary shows the number of display points alongside the recorded sample count. By default, every sample contributes a point. In a writable project with a verified recording, choose **Collapse repeated positions** to display consecutive identical coordinates once within each segment. The button is available only when there are repeats. A later return to the same location still counts as a separate point.
