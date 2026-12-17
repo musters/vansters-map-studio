@@ -49,6 +49,23 @@ At the initial 30 fps, a 15-second intro has 450 frames indexed 0–449. A 10-se
 
 The [timing model](src/VanstersMapStudio.Core/IntroTiming.cs) multiplies the requested seconds by the frame rate numerator, divides by its denominator and rounds to the nearest whole frame. An exact half rounds up. The count must fit a positive 32-bit integer. Frame indices start at zero and end one below the count. Playback duration equals the frame count divided by the rate. For example, 10.05 seconds at 30 fps gives 302 frames and about 10.066667 seconds of playback. The project keeps the requested seconds so changing rates can use the original duration.
 
+### Edit intro phases
+
+Choose **10 s** or **15 s** in the project summary to set the duration and return to automatic timing. Choose **Apply duration and presets** to see the applied phase starts and their frame indices. Press **Ctrl+S** to keep them. Older projects use automatic timing.
+
+| Phase | 15-second intro | 10-second intro | Camera |
+| --- | --- | --- | --- |
+| Establish | 0–2 s | 0–1.333 s | Hold a wide view centered on the route |
+| Camera approach | 2–4 s | 1.333–2.667 s | Zoom smoothly to the fitted route |
+| Route travel | 4–13 s | 2.667–8.667 s | Keep the full route in view |
+| Final hold | 13–15 s | 8.667–10 s | Maintain the fitted view |
+
+Automatic timing scales the 15-second boundaries in proportion to the requested duration and rounds to milliseconds. To set fixed times, expand **Intro phases** and select **Set custom start times in seconds**. Enter the three starts in increasing order between zero and the end of the intro. Each start also ends the previous phase. Typing a new duration keeps custom starts fixed and changes the final hold. Clear the checkbox to restore automatic timing.
+
+The [phase schedule](src/VanstersMapStudio.Core/IntroSchedule.cs) rounds each start to the nearest frame, with exact halves rounding up. A boundary frame belongs to the new phase. Automatic timing reserves at least one frame for each phase. Custom edits that leave an empty phase fail without changing the applied settings. Clips shorter than four frames retain their output settings but cannot preview four phases.
+
+To check the camera, choose **Open map → Intro camera** and drag the frame slider or use its arrow keys. The wide view shows twice the fitted span. The camera eases in and out during the approach. Seeking directly to a frame produces the same view regardless of the previous frame. Pan or zoom to leave the preview, or choose **Fit route** to restore the fitted map. **Progress** remains a separate manual control until timeline travel is connected.
+
 ### Configure export presets
 
 Use the project summary to choose the following settings. You can edit them without FFmpeg or a recording. New projects and older files without presets start with HD, 30 fps, quality factor 23 and a 960×720 minimap. These are provisional starting values.

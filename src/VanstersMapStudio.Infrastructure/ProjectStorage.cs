@@ -209,7 +209,7 @@ public sealed class ProjectStorage : IProjectStorage
             }
         }
         project.SetMargins(document.Margins);
-        project.SetOutput(document.IntroSeconds, document.Preset);
+        project.SetOutput(document.IntroSeconds, document.Preset, document.CustomPhases);
         project.SetLayers(document.Layers);
         if (document.Labels is { } labels)
         {

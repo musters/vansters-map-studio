@@ -1056,15 +1056,19 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 ### REQ-068 --- Intro phases
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-067, REQ-047, REQ-085
 
 **Requirement:** Provide editable establish, camera approach, route travel and final hold phases. P0 interpolates automatically between calculated camera endpoints. User-authored camera keyframes remain P1.
 
 **Acceptance criteria:**
 
-- [ ] Default phases at 15 seconds span 0–2, 2–4, 4–13 and 13–15 seconds. A 10-second preset has valid ordered phases. Document how duration changes affect boundaries. Reject invalid ranges and test direct seeking at every boundary.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Default phases at 15 seconds span 0–2, 2–4, 4–13 and 13–15 seconds. A 10-second preset has valid ordered phases. Document how duration changes affect boundaries. Reject invalid ranges and test direct seeking at every boundary.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Intro phases](README.md#edit-intro-phases) scale automatically or use fixed custom starts. [Phase tests](tests/VanstersMapStudio.Tests/IntroPhaseTests.cs) verified 10 and 15 seconds, both sides of every phase boundary, rational rates, direct and sequential camera evaluation, invalid ranges, persistence and read-only use. Compiled WPF tests exercised the editor, the camera slider and stable map sizing on pan. Release built without warnings and all 389 tests passed with no skips.
+
+**Visual checks** — Inspected the custom 10-second editor and a synthetic route at the midpoint of the default approach. The camera controls fit the regular and minimum viewport sizes. At minimum size, labels overlapped and the viewport warned that the region could be clipped. Collision handling remains under REQ-066. Travel progress stays manual until REQ-069.
 
 ### REQ-069 --- Distance-based progress
 

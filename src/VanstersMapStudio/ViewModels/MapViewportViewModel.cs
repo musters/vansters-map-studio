@@ -45,6 +45,49 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
     public FrameCamera Camera { get; private set; }
     public FrameSize Size { get; private set; }
 
+    private readonly IntroSchedule? _schedule = project.Output.Schedule;
+    public int LastIntroFrame { get; } = project.Intro.LastFrameIndex;
+    public bool HasIntroCamera => _schedule != null;
+    public string CameraPhase { get; private set => SetProperty(ref field, value); } =
+        project.Output.Schedule == null ? "Needs four frames" : "Camera preview off";
+    private bool _showIntroCamera;
+    public bool ShowIntroCamera
+    {
+        get => _showIntroCamera;
+        set
+        {
+            if (_schedule == null || !SetProperty(ref _showIntroCamera, value)) return;
+            if (value) _ = PreviewCameraAsync();
+            else _ = FitAsync();
+        }
+    }
+
+    private void LeaveCameraPreview()
+    {
+        SetProperty(ref _showIntroCamera, false, nameof(ShowIntroCamera));
+        if (HasIntroCamera) CameraPhase = "Camera preview off";
+    }
+
+    public int IntroFrame
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, Math.Clamp(value, 0, LastIntroFrame)) && ShowIntroCamera)
+                _ = PreviewCameraAsync();
+        }
+    }
+
+    private Task PreviewCameraAsync()
+    {
+        if (_bounds == null || Size == default || _schedule == null) return Task.CompletedTask;
+        var phase = _schedule.AtFrame(IntroFrame).Phase;
+        string name = phase == IntroPhase.FinalHold ? "Final hold" : phase.ToString();
+        CameraPhase = $"{name} · frame {IntroFrame}";
+        Camera = _schedule.CameraAt(IntroFrame, _bounds, Size);
+        return RefreshAsync();
+    }
+
     public StrokeCap[] Caps { get; } = Enum.GetValues<StrokeCap>();
     public StrokeJoin[] Joins { get; } = Enum.GetValues<StrokeJoin>();
     public string WidthText { get; set; } = project.Theme.Current.RouteWidthPixels.ToString(CultureInfo.CurrentCulture);
@@ -204,7 +247,7 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
             _bounds = bounds;
             _scene = map;
             CanEditStroke = !readOnly;
-            await FitAsync();
+            await (ShowIntroCamera ? PreviewCameraAsync() : FitAsync());
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (ArgumentException error) { Status = error.Message; }
@@ -214,11 +257,13 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
     {
         if (size == Size || size.Width <= 0 || size.Height <= 0) return Task.CompletedTask;
         Size = size;
+        if (ShowIntroCamera) return PreviewCameraAsync();
         return _fitted ? FitAsync() : RefreshAsync();
     }
 
     public Task FitAsync()
     {
+        LeaveCameraPreview();
         if (_bounds == null || Size == default) return Task.CompletedTask;
         Camera = _bounds.Fit(Size);
         _fitted = true;
@@ -228,7 +273,9 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
     public Task PanAsync(double dx, double dy)
     {
         if (_scene == null || Size == default) return Task.CompletedTask;
-        Camera = new FrameTransform(Camera, Size).Pan(dx, dy);
+        var moved = new FrameTransform(Camera, Size).Pan(dx, dy);
+        LeaveCameraPreview();
+        Camera = moved;
         _fitted = false;
         return RefreshAsync();
     }
@@ -240,7 +287,9 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
         double fit = _bounds.Fit(Size).MetresPerPixel;
         double scale = Math.Clamp(Camera.MetresPerPixel / factor, fit / MaximumZoom, fit / MinimumZoom);
         if (scale == Camera.MetresPerPixel) return Task.CompletedTask;
-        Camera = new FrameTransform(Camera, Size).ZoomAt(anchor, scale);
+        var zoomed = new FrameTransform(Camera, Size).ZoomAt(anchor, scale);
+        LeaveCameraPreview();
+        Camera = zoomed;
         _fitted = false;
         return RefreshAsync();
     }
@@ -294,11 +343,12 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
         var size = Size;
         var display = project.Layers;
         var icon = _customImage;
+        int frame = ShowIntroCamera ? IntroFrame : 0;
         double metres = ProgressPercent / 100 * scene.TotalMetres;
         return Task.Run(() =>
         {
             var styled = scene.WithStyle(theme, display, token);
-            var state = styled.At(0, metres, camera, size, layout, margins, [], icon, token);
+            var state = styled.At(frame, metres, camera, size, layout, margins, [], icon, token);
             var image = PreviewBitmap.Render(renderer, styled.Scene, camera, size, state, out var fonts, token);
             string? warning = !display.Labels.Draw ? null :
                 layout == null ? LabelsUnavailable : DescribeLabels(layout, fonts, margins.Title(size));

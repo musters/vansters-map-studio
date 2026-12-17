@@ -95,6 +95,18 @@
                         IsMoveToPointEnabled="True" Value="{Binding ProgressPercent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                         VerticalAlignment="Center" ToolTip="Preview distance travelled along the route"/>
             </DockPanel>
+            <!-- Keep the map surface stable when a pan exits camera preview. -->
+            <DockPanel Margin="0,0,0,6">
+                <CheckBox x:Name="CameraToggle" Content="Intro camera" IsChecked="{Binding ShowIntroCamera}"
+                          IsEnabled="{Binding HasIntroCamera}" VerticalAlignment="Center" Margin="0,0,10,0"
+                          ToolTip="Preview the camera by frame. Progress stays under manual control."/>
+                <TextBlock Text="{Binding CameraPhase}" DockPanel.Dock="Right" Width="158" TextAlignment="Right"
+                           VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                <Slider x:Name="CameraSlider" Minimum="0" Maximum="{Binding LastIntroFrame}" SmallChange="1"
+                        IsEnabled="{Binding ShowIntroCamera}" ToolTip="Move the intro camera to a frame"
+                        LargeChange="10" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True"
+                        AutomationProperties.Name="Intro camera frame" Value="{Binding IntroFrame, UpdateSourceTrigger=PropertyChanged}"/>
+            </DockPanel>
             <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontWeight="SemiBold"
                        AutomationProperties.LiveSetting="Polite"/>
             <!-- Keep the frame dimensions stable when panning changes the warnings. -->

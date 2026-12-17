@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Immutable;
-using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using System.Threading;
@@ -129,6 +128,16 @@ public sealed class MainWindowViewModel(
     public string? DurationError { get; private set => SetProperty(ref field, value); }
     public ExportPresetViewModel? PresetEditor { get; private set => SetProperty(ref field, value); }
     public string PresetSummary { get; private set => SetProperty(ref field, value); } = "";
+    public PhaseEditorViewModel? PhaseEditor { get; private set => SetProperty(ref field, value); }
+    public string PhaseSummary { get; private set => SetProperty(ref field, value); } = "";
+
+    public void ChooseIntroLength(bool shortIntro)
+    {
+        if (Project == null || PhaseEditor == null || IsReadOnly || IsBusy) return;
+        const decimal shortSeconds = 10m;
+        DurationText = PhaseEditorViewModel.Format(shortIntro ? shortSeconds : IntroTiming.DefaultSeconds);
+        PhaseEditor.Custom = false;
+    }
 
     private void OnIntroChanged(object? sender, EventArgs args)
     {
@@ -141,11 +150,13 @@ public sealed class MainWindowViewModel(
         var intro = output.Timing;
         var preset = output.Preset;
         PresetEditor = new ExportPresetViewModel(preset);
+        PhaseEditor = new PhaseEditorViewModel(output);
+        PhaseSummary = PhaseEditorViewModel.Describe(output);
         string control = preset.Control.Mode == RateMode.Quality
             ? $"CRF {preset.Control.Value}" : $"Target {preset.Control.Value} Mb/s";
         PresetSummary = $"Intro {preset.IntroSize.Width}×{preset.IntroSize.Height}  •  {control}  •  " +
             $"Minimap {preset.MinimapWidth}×{preset.MinimapHeight} px";
-        DurationText = intro.Seconds.ToString("0.###", CultureInfo.CurrentCulture);
+        DurationText = PhaseEditorViewModel.Format(intro.Seconds);
         DurationError = null;
         string rate = ExportPresetViewModel.Format(intro.RateNumerator, intro.RateDenominator);
         string frames = intro.FrameCount == 1 ? "1 frame, index 0" : $"{intro.FrameCount} frames, indexed 0–{intro.LastFrameIndex}";
@@ -156,21 +167,12 @@ public sealed class MainWindowViewModel(
 
     public void ApplyOutput()
     {
-        if (Project == null || PresetEditor == null || IsReadOnly || IsBusy) return;
-        var culture = CultureInfo.CurrentCulture;
-        string text = DurationText.Trim();
-        string separator = culture.NumberFormat.NumberDecimalSeparator;
-        int split = text.IndexOf(separator, StringComparison.Ordinal);
-        if ((split >= 0 && text.Length - split - separator.Length > IntroTiming.FractionDigits) ||
-            !decimal.TryParse(text, NumberStyles.AllowDecimalPoint, culture, out var seconds) || seconds <= 0)
-        {
-            DurationError = "Enter positive seconds with up to three decimal places.";
-            return;
-        }
+        if (Project == null || PresetEditor == null || PhaseEditor == null || IsReadOnly || IsBusy) return;
         try
         {
+            decimal seconds = PhaseEditorViewModel.ParseSeconds(DurationText, "intro duration");
             var original = Project.Output;
-            Project.SetOutput(seconds, PresetEditor.Build());
+            Project.SetOutput(seconds, PresetEditor.Build(), PhaseEditor.Build());
             if (Project.Output == original) ShowOutput(original);
         }
         catch (ArgumentOutOfRangeException)

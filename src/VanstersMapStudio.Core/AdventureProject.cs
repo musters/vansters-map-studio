@@ -20,10 +20,12 @@ public sealed class AdventureProject
 
     public void SetIntroDuration(decimal seconds) => SetOutput(seconds, Output.Preset);
 
-    public void SetOutput(decimal seconds, ExportPreset preset)
+    public void SetOutput(decimal seconds, ExportPreset preset) => SetOutput(seconds, preset, Output.CustomPhases);
+
+    public void SetOutput(decimal seconds, ExportPreset preset, PhaseStarts? customPhases)
     {
-        if (Intro.Seconds == seconds && Output.Preset == preset) return;
-        Output = new ProjectOutput(seconds, preset);
+        if (Intro.Seconds == seconds && Output.Preset == preset && Output.CustomPhases == customPhases) return;
+        Output = new ProjectOutput(seconds, preset, customPhases);
         IntroChanged?.Invoke(this, EventArgs.Empty);
     }
 

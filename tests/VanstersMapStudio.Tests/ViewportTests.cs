@@ -145,6 +145,36 @@ public sealed class ViewportTests
                         Assert.Contains("32618", model.Status);
                         var fit = model.Camera;
                         await dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                        var cameraToggle = Assert.IsType<CheckBox>(window.FindName("CameraToggle"));
+                        var cameraSlider = Assert.IsType<Slider>(window.FindName("CameraSlider"));
+                        var panel = Assert.IsType<DockPanel>(window.Content);
+                        var surface = Assert.IsType<Grid>(window.FindName("Surface"));
+                        System.Windows.Size Layout()
+                        {
+                            var available = new System.Windows.Size(940, 638);
+                            panel.Measure(available);
+                            panel.Arrange(new System.Windows.Rect(available));
+                            panel.UpdateLayout();
+                            return surface.RenderSize;
+                        }
+                        var initialSize = Layout();
+                        Assert.True(initialSize.Height > 0);
+                        Assert.False(cameraSlider.IsEnabled);
+                        Assert.Equal(449, cameraSlider.Maximum);
+                        cameraToggle.IsChecked = true;
+                        Assert.True(cameraSlider.IsEnabled);
+                        Assert.Equal(initialSize, Layout());
+                        Assert.Equal(fit.MetresPerPixel * 2, model.Camera.MetresPerPixel);
+                        cameraSlider.Value = 90;
+                        Assert.Equal(fit.MetresPerPixel * 1.5, model.Camera.MetresPerPixel);
+                        cameraSlider.Value = 390;
+                        Assert.Equal(fit, model.Camera);
+                        Assert.Contains("Final hold", model.CameraPhase);
+                        await model.PanAsync(5, 0);
+                        Assert.False(cameraToggle.IsChecked);
+                        Assert.Equal(initialSize, Layout());
+                        await model.FitAsync();
+                        Assert.False(cameraToggle.IsChecked);
                         Assert.False(Assert.IsType<Button>(window.FindName("ImportIconButton")).IsEnabled);
                         Assert.True(Assert.IsType<Button>(window.FindName("LabelsButton")).IsEnabled);
                         await LayerControlTests.CheckPanelAsync(window, model, trip);

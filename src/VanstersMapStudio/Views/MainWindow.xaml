@@ -119,7 +119,31 @@
                             <TextBox x:Name="DurationInput" Width="90" VerticalContentAlignment="Center"
                                      Text="{Binding DurationText, UpdateSourceTrigger=PropertyChanged}"
                                      ToolTip="Enter seconds with up to three decimal places. New projects start at 15 seconds."/>
+                            <Button x:Name="ShortIntroButton" Content="10 s" Click="ShortIntro" Padding="8,3" Margin="8,0,0,0"
+                                    ToolTip="Use 10 seconds with automatic phase timing"/>
+                            <Button Content="15 s" Click="StandardIntro" Padding="8,3" Margin="4,0,0,0"
+                                    ToolTip="Use 15 seconds with automatic phase timing"/>
                         </WrapPanel>
+                        <Expander x:Name="PhasePanel" Header="Intro phases" DataContext="{Binding PhaseEditor}" Margin="0,6,0,0">
+                            <StackPanel Margin="18,4,0,4">
+                                <CheckBox x:Name="CustomPhaseToggle" Content="Set custom start times in seconds" IsChecked="{Binding Custom}"/>
+                                <WrapPanel IsEnabled="{Binding Custom}">
+                                    <StackPanel Margin="0,2,10,4">
+                                        <Label Content="Camera approach" Target="{Binding ElementName=ApproachInput}"/>
+                                        <TextBox x:Name="ApproachInput" Text="{Binding Approach, UpdateSourceTrigger=PropertyChanged}"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,2,10,4">
+                                        <Label Content="Route travel" Target="{Binding ElementName=TravelInput}"/>
+                                        <TextBox x:Name="TravelInput" Text="{Binding Travel, UpdateSourceTrigger=PropertyChanged}"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,2,10,4">
+                                        <Label Content="Final hold" Target="{Binding ElementName=HoldInput}"/>
+                                        <TextBox x:Name="HoldInput" Text="{Binding Hold, UpdateSourceTrigger=PropertyChanged}"/>
+                                    </StackPanel>
+                                </WrapPanel>
+                                <TextBlock TextWrapping="Wrap" Text="Establish starts at zero. Automatic times scale with duration. Custom starts stay fixed, so changing duration adjusts the final hold."/>
+                            </StackPanel>
+                        </Expander>
                         <WrapPanel DataContext="{Binding PresetEditor}" Margin="0,6,0,0">
                             <StackPanel Margin="0,0,12,6">
                                 <Label Content="Intro _preset" Target="{Binding ElementName=IntroResolutionInput}"/>
@@ -185,6 +209,8 @@
                     <TextBlock x:Name="DurationSummary" Text="{Binding DurationSummary}" TextWrapping="Wrap"
                                AutomationProperties.LiveSetting="Polite"/>
                     <TextBlock x:Name="PresetSummary" Text="{Binding PresetSummary}" TextWrapping="Wrap"
+                               AutomationProperties.LiveSetting="Polite"/>
+                    <TextBlock x:Name="PhaseSummary" Text="{Binding PhaseSummary}" TextWrapping="Wrap"
                                AutomationProperties.LiveSetting="Polite"/>
                     <TextBlock Text="{Binding DurationError}" TextWrapping="Wrap" FontWeight="SemiBold"
                                AutomationProperties.LiveSetting="Polite"/>

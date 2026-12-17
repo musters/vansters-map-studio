@@ -124,6 +124,21 @@ public class StartupTests
                     Assert.Contains("3840×2160", Text("PresetSummary"));
                     Assert.Contains("40 Mb/s", Text("PresetSummary"));
                     Assert.Contains("960×789", Text("PresetSummary"));
+                    var custom = Assert.IsType<CheckBox>(window.FindName("CustomPhaseToggle"));
+                    Assert.False(custom.IsChecked);
+                    custom.IsChecked = true;
+                    Assert.IsType<TextBox>(window.FindName("ApproachInput")).Text = "1";
+                    Assert.IsType<TextBox>(window.FindName("TravelInput")).Text = "3";
+                    Assert.IsType<TextBox>(window.FindName("HoldInput")).Text = "9";
+                    Assert.IsType<Button>(window.FindName("ApplyOutputButton"))
+                        .RaiseEvent(new System.Windows.RoutedEventArgs(Button.ClickEvent));
+                    window.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+                    Assert.Equal(new Core.PhaseStarts(1, 3, 9), model.Project.Output.CustomPhases);
+                    Assert.Contains("Custom", Text("PhaseSummary"));
+                    Assert.IsType<Button>(window.FindName("ShortIntroButton"))
+                        .RaiseEvent(new System.Windows.RoutedEventArgs(Button.ClickEvent));
+                    Assert.False(custom.IsChecked);
+                    Assert.NotNull(model.Project.Output.CustomPhases);
                     Assert.StartsWith("*", window.Title);
                     var open = Assert.IsType<MenuItem>(window.FindName("OpenMenu"));
                     Assert.Same(System.Windows.Input.ApplicationCommands.Open, open.Command);

@@ -106,7 +106,7 @@ public partial class MapViewportWindow : Window
     {
         if (LayerPanel.IsKeyboardFocusWithin && e.Key != Key.Escape) return;
         if (MarkerEditor.IsKeyboardFocusWithin && (e.Key != Key.Escape || IconInput.IsDropDownOpen)) return;
-        if (ProgressSlider.IsKeyboardFocusWithin && e.Key != Key.Escape) return;
+        if ((ProgressSlider.IsKeyboardFocusWithin || CameraSlider.IsKeyboardFocusWithin) && e.Key != Key.Escape) return;
         if (StyleEditor.IsKeyboardFocusWithin && (e.Key != Key.Escape || CapInput.IsDropDownOpen || JoinInput.IsDropDownOpen))
             return;
         double dx = _model.Size.Width * KeyboardPanFraction;

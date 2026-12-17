@@ -28,7 +28,7 @@ public sealed class IntroTiming
         decimal limit = (int.MaxValue + 0.5m) * rateDenominator;
         if (seconds > limit)
             throw new ArgumentOutOfRangeException(nameof(seconds), "The intro exceeds the frame index range.");
-        decimal count = decimal.Round(seconds * rateNumerator / rateDenominator, 0, MidpointRounding.AwayFromZero);
+        decimal count = RoundFrames(seconds, rateNumerator, rateDenominator);
         if (count < 1 || count > int.MaxValue)
             throw new ArgumentOutOfRangeException(nameof(seconds), "The duration must yield at least one frame and fit the frame index range.");
 
@@ -37,4 +37,9 @@ public sealed class IntroTiming
         RateDenominator = rateDenominator;
         FrameCount = (int)count;
     }
+
+    internal int FrameBoundary(decimal seconds) => (int)RoundFrames(seconds, RateNumerator, RateDenominator);
+
+    private static decimal RoundFrames(decimal seconds, int numerator, int denominator) =>
+        decimal.Round(seconds * numerator / denominator, 0, MidpointRounding.AwayFromZero);
 }
