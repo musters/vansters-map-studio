@@ -13,7 +13,7 @@ namespace VanstersMapStudio.Rendering;
 
 internal static unsafe partial class WindowsGraphics
 {
-    private const int MaxLabelLength = 4096;
+    private const int MaxLabelLength = MapLabels.MaxHeadingLength;
     private static readonly Guid TextLayout2 = new("1093C18F-8D5E-43F0-B064-0917311B525E");
 
     [StructLayout(LayoutKind.Sequential)]
@@ -24,8 +24,9 @@ internal static unsafe partial class WindowsGraphics
         float Height, float LayoutWidth, float LayoutHeight, uint MaxBidiReorderingDepth, uint LineCount);
 
     internal static TextMeasurement Text(nint factory, string text, ThemeFont font, CancellationToken token,
-        nint target = 0, Point origin = default, Rgba color = default)
+        nint target = 0, Point origin = default, Rgba color = default, int halo = 0, FrameSize frame = default)
     {
+        if (halo is < 0 or > MapLabels.MaxHalo) throw new ArgumentOutOfRangeException(nameof(halo));
         ArgumentNullException.ThrowIfNull(font);
         font.Validate();
         ArgumentException.ThrowIfNullOrEmpty(text);
@@ -79,18 +80,17 @@ internal static unsafe partial class WindowsGraphics
             SetRun(text.Length);
             token.ThrowIfCancellationRequested();
 
-            const int getMetrics = 60, drawTextLayout = 28;
+            const int getMetrics = 60;
             TextMetrics metrics;
             var measure = (delegate* unmanaged[Stdcall]<nint, TextMetrics*, int>)Methods(layout.Handle)[getMetrics];
             Check(measure(layout.Handle, &metrics));
-            if (target != 0)
-            {
-                using var brush = Brush(target, color);
-                var draw = (delegate* unmanaged[Stdcall]<nint, Point, nint, nint, uint, void>)Methods(target)[drawTextLayout];
-                draw(target, origin, layout.Handle, brush.Handle, 0);
-            }
+            PixelBounds? ink = target == 0 ? null : DrawLabel(layout.Handle, metrics, target, origin, color, halo, token);
             return new(font, resolved.ToImmutable(), runs.ToImmutable(), primary != 0, glyphFallback, [.. unsupported],
-                metrics.WidthIncludingTrailingWhitespace, metrics.Height);
+                metrics.WidthIncludingTrailingWhitespace, metrics.Height)
+            {
+                InkBounds = ink,
+                MayClip = ink.HasValue && !new PixelBounds(0, 0, frame.Width, frame.Height).Contains(ink.Value)
+            };
 
             void SetRun(int end)
             {
@@ -115,6 +115,39 @@ internal static unsafe partial class WindowsGraphics
         {
             foreach (var face in faces) face?.Dispose();
         }
+    }
+
+    private static PixelBounds DrawLabel(nint layout, TextMetrics metrics, nint target, Point origin,
+        Rgba color, int halo, CancellationToken token)
+    {
+        const int getOverhangMetrics = 61, drawTextLayout = 28;
+        const int roundingAllowance = 1;
+        // DirectWrite overhangs are signed distances from the four layout edges.
+        Rect overhang;
+        Check(((delegate* unmanaged[Stdcall]<nint, Rect*, int>)Methods(layout)[getOverhangMetrics])(layout, &overhang));
+        float padding = halo + roundingAllowance;
+        var ink = new PixelBounds(origin.X - overhang.Left - padding, origin.Y - overhang.Top - padding,
+            origin.X + (metrics.LayoutWidth + overhang.Right) + padding,
+            origin.Y + (metrics.LayoutHeight + overhang.Bottom) + padding);
+
+        var draw = (delegate* unmanaged[Stdcall]<nint, Point, nint, nint, uint, void>)Methods(target)[drawTextLayout];
+        if (halo > 0)
+        {
+            // A bounded disk of offsets behind the same shaped glyphs. Keep the
+            // foreground at the original subpixel origin, even at fractional zoom.
+            byte contrast = (color.R * 299 + color.G * 587 + color.B * 114) >= 128000 ? (byte)0 : (byte)255;
+            using var outline = Brush(target, new Rgba(contrast, contrast, contrast, color.A));
+            for (int y = -halo; y <= halo; y++)
+            {
+                token.ThrowIfCancellationRequested();
+                for (int x = -halo; x <= halo; x++)
+                    if ((x != 0 || y != 0) && x * x + y * y <= halo * halo)
+                        draw(target, new(origin.X + x, origin.Y + y), layout, outline.Handle, 0);
+            }
+        }
+        using var brush = Brush(target, color);
+        draw(target, origin, layout, brush.Handle, 0);
+        return ink;
     }
 
     private static bool SupportsElement(Owned? face, string element)

@@ -74,6 +74,12 @@ public partial class MapViewportWindow : Window
     private void ZoomOut(object sender, RoutedEventArgs e) => _ = ZoomCenter(1 / ZoomStep);
     private void Fit(object sender, RoutedEventArgs e) => _ = _model.FitAsync();
 
+    private void EditLabels(object sender, RoutedEventArgs e)
+    {
+        new MapLabelsWindow(_model) { Owner = this }.ShowDialog();
+        Surface.Focus();
+    }
+
     private async void ApplyStroke(object sender, RoutedEventArgs e)
     {
         await _model.ApplyStrokeAsync();

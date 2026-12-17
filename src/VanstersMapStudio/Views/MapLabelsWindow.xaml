@@ -1,0 +1,92 @@
+<Window x:Class="VanstersMapStudio.Views.MapLabelsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Labels and margins" Width="680" Height="720" MinWidth="520" MinHeight="440"
+        WindowStartupLocation="CenterOwner" Closed="CancelPending">
+    <DockPanel Margin="20">
+        <StackPanel DockPanel.Dock="Bottom">
+            <TextBlock Text="{Binding Error}" TextWrapping="Wrap" FontWeight="SemiBold"
+                       AutomationProperties.LiveSetting="Polite" Margin="0,8"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="ApplyButton" Content="_Apply" Click="Apply" Padding="16,6"/>
+                <Button Content="Cancel" IsCancel="True" Padding="14,6" Margin="8,0,0,0"/>
+            </StackPanel>
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="Fields" Margin="0,0,8,0">
+                <StackPanel.Resources>
+                    <Style TargetType="TextBox">
+                        <Setter Property="Padding" Value="4"/>
+                    </Style>
+                </StackPanel.Resources>
+                <WrapPanel>
+                    <TextBlock Text="Safe margins" FontSize="18" FontWeight="SemiBold" Margin="0,0,16,0"/>
+                    <Label Content="T_itle (%)" Target="{Binding ElementName=TitleMarginInput}"/>
+                    <TextBox x:Name="TitleMarginInput" Width="75" Text="{Binding TitleMargin, UpdateSourceTrigger=PropertyChanged}"/>
+                    <Label Content="A_ction (%)" Margin="12,0,0,0" Target="{Binding ElementName=ActionMarginInput}"/>
+                    <TextBox x:Name="ActionMarginInput" Width="75" Text="{Binding ActionMargin, UpdateSourceTrigger=PropertyChanged}"/>
+                </WrapPanel>
+                <TextBlock Text="Each margin is a percentage per edge. Use 0 to less than 50%. Keep the action margin at or below the title margin. Guides show a dashed title line and a solid action line in preview only."
+                           TextWrapping="Wrap" Margin="0,6,0,14"/>
+                <TextBlock Text="Map headings" FontSize="18" FontWeight="SemiBold"/>
+                <TextBlock Text="Choose what appears at the top left of the map. These edits leave the project details unchanged."
+                           TextWrapping="Wrap" Margin="0,4,0,10"/>
+                <DockPanel Margin="0,0,0,8">
+                    <CheckBox Content="Show _title" IsChecked="{Binding ShowTitle}" Width="112" VerticalAlignment="Center"/>
+                    <TextBox x:Name="TitleInput" AutomationProperties.Name="Map title" Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}"/>
+                </DockPanel>
+                <DockPanel>
+                    <CheckBox Content="Show _region" IsChecked="{Binding ShowRegion}" Width="112" VerticalAlignment="Center"/>
+                    <TextBox AutomationProperties.Name="Map region" Text="{Binding Region, UpdateSourceTrigger=PropertyChanged}"/>
+                </DockPanel>
+                <TextBlock Text="Text style" FontSize="18" FontWeight="SemiBold" Margin="0,16,0,6"/>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="74"/>
+                    </Grid.ColumnDefinitions>
+                    <Label Content="Title _font" Target="{Binding ElementName=TitleFamilyInput}"/>
+                    <TextBox x:Name="TitleFamilyInput" Grid.Column="1" Text="{Binding TitleFamily, UpdateSourceTrigger=PropertyChanged}"/>
+                    <Label Grid.Column="2" Content="Size (px)" Target="{Binding ElementName=TitleSizeInput}"/>
+                    <TextBox Grid.Column="3" x:Name="TitleSizeInput" AutomationProperties.Name="Title size in pixels"
+                             Text="{Binding TitleSize, UpdateSourceTrigger=PropertyChanged}"/>
+                    <Label Grid.Row="1" Content="Region and _places" Target="{Binding ElementName=FamilyInput}" Margin="0,6,0,0"/>
+                    <TextBox Grid.Row="1" Grid.Column="1" x:Name="FamilyInput" Margin="0,6,0,0"
+                             Text="{Binding LabelFamily, UpdateSourceTrigger=PropertyChanged}"/>
+                    <Label Grid.Row="1" Grid.Column="2" Content="Size (px)" Target="{Binding ElementName=SizeInput}" Margin="0,6,0,0"/>
+                    <TextBox Grid.Row="1" Grid.Column="3" x:Name="SizeInput" Margin="0,6,0,0" AutomationProperties.Name="Region and place size in pixels"
+                             Text="{Binding LabelSize, UpdateSourceTrigger=PropertyChanged}"/>
+                </Grid>
+                <WrapPanel Margin="0,8,0,0">
+                    <Label Content="_Halo (px)" Target="{Binding ElementName=HaloInput}"/>
+                    <TextBox x:Name="HaloInput" Width="52" Text="{Binding Halo, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock VerticalAlignment="Center" Text="Use 0 to turn off the contrasting outline, or 1–4 px." Margin="10,0,0,0"/>
+                </WrapPanel>
+                <DockPanel Margin="0,16,0,6">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button x:Name="AddPlaceButton" Content="_New place" Padding="10,4" Click="AddPlace"/>
+                        <Button x:Name="RemovePlaceButton" Content="Remo_ve selected" Padding="10,4" Margin="8,0,0,0" Click="RemovePlace"/>
+                    </StackPanel>
+                    <TextBlock Text="Place names" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </DockPanel>
+                <TextBlock Text="Enter WGS84 decimal degrees in the route’s UTM zone. Each name is centred on its coordinates. Use negative longitudes west of Greenwich."
+                           TextWrapping="Wrap" Margin="0,0,0,8"/>
+                <DataGrid x:Name="PlaceGrid" ItemsSource="{Binding Places}" AutoGenerateColumns="False"
+                          CanUserSortColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                          HeadersVisibility="Column" SelectionMode="Single" Height="134" AutomationProperties.Name="Place names">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Place name" Width="2*" Binding="{Binding Text, UpdateSourceTrigger=PropertyChanged}"/>
+                        <DataGridTextColumn Header="Longitude" Width="*" Binding="{Binding Longitude, UpdateSourceTrigger=PropertyChanged}"/>
+                        <DataGridTextColumn Header="Latitude" Width="*" Binding="{Binding Latitude, UpdateSourceTrigger=PropertyChanged}"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

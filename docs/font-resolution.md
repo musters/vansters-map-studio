@@ -34,7 +34,7 @@ the unsupported code points. An [empty fallback mapping](https://learn.microsoft
 keeps additional Windows substitutes out of the layout. Coverage checks cannot
 guarantee a particular ligature or emoji sequence. Measure advance width including
 trailing whitespace and line height after assigning all ranges. These are layout
-metrics. Ink overhang and halos need separate consideration under REQ-056.
+metrics. The frame report also checks visible ink and halos for clipping.
 
 ## Font manifest
 
@@ -47,3 +47,25 @@ SHA-256 of the UTF-8 licence description when present. This identifies the terms
 shown locally. A missing description leaves rights unknown. No review or
 commercial approval is inferred. No label strings, font paths or font bytes
 are included.
+
+## Map labels under REQ-056
+
+Keep the project’s map text, visibility and geographic positions separate from
+its adventure metadata and reusable theme. Prepare an immutable layout when
+text or styling changes. This keeps font measurement off the UI thread and
+lets preview and output use the same physical pixel offsets and UTM anchors.
+The renderer can draw the halo with the same shaped layout as the foreground.
+Use [DirectWrite overhangs](https://learn.microsoft.com/en-us/windows/win32/api/dwrite/ns-dwrite-dwrite_overhang_metrics)
+and a pixel of rounding allowance to flag potential clipping, including the halo,
+in the frame report. Keep warnings in the editing UI so they cannot appear in
+rendered frames.
+
+## Safe areas under REQ-059
+
+Store title and action percentages with the project so composition and preview
+can evaluate the same boundaries at any frame size. Use the title margin to
+position headings and keep geographic anchors fixed. Check the ink bounds
+already measured by DirectWrite, including the halo and rounding allowance.
+Keep these bounds in memory for diagnostics. Place the guide lines in a
+separate WPF overlay so switching them on never changes the frame buffer,
+scene or PNG. Guide visibility belongs to the open viewport.

@@ -12,10 +12,12 @@ using VanstersMapStudio.Mvvm;
 
 namespace VanstersMapStudio.ViewModels;
 
-public sealed class MapViewportViewModel(RouteGeometry route, ProjectTheme projectTheme,
+public sealed partial class MapViewportViewModel(AdventureProject project,
     IFrameRenderer renderer, bool readOnly = false, IconStore? icons = null)
     : ObservableObject, IDisposable
 {
+    private readonly RouteGeometry _route = new(project);
+    private ProjectTheme ProjectTheme => project.Theme;
     private const double MaximumZoom = 4096;
     private const double MinimumZoom = 1d / 16;
     private RouteProgress? _routeProgress;
@@ -45,9 +47,9 @@ public sealed class MapViewportViewModel(RouteGeometry route, ProjectTheme proje
 
     public StrokeCap[] Caps { get; } = Enum.GetValues<StrokeCap>();
     public StrokeJoin[] Joins { get; } = Enum.GetValues<StrokeJoin>();
-    public string WidthText { get; set; } = projectTheme.Current.RouteWidthPixels.ToString(CultureInfo.CurrentCulture);
-    public StrokeCap Cap { get; set; } = projectTheme.Current.RouteCap;
-    public StrokeJoin Join { get; set; } = projectTheme.Current.RouteJoin;
+    public string WidthText { get; set; } = project.Theme.Current.RouteWidthPixels.ToString(CultureInfo.CurrentCulture);
+    public StrokeCap Cap { get; set; } = project.Theme.Current.RouteCap;
+    public StrokeJoin Join { get; set; } = project.Theme.Current.RouteJoin;
     private bool _canEditStroke;
     public bool CanEditStroke { get => _canEditStroke; private set => SetProperty(ref _canEditStroke, value); }
     private string? _strokeError;
@@ -100,9 +102,9 @@ public sealed class MapViewportViewModel(RouteGeometry route, ProjectTheme proje
         InvalidOperationException or COMException or OverflowException or XmlException or OutOfMemoryException;
 
     public ActivityIcon[] Icons { get; } = Enum.GetValues<ActivityIcon>();
-    public ActivityIcon Icon { get; set; } = projectTheme.Current.Icon;
-    public bool OrientMarker { get; set; } = projectTheme.Current.OrientMarker;
-    public string MarkerSizeText { get; set; } = projectTheme.Current.ActivitySizePixels.ToString(CultureInfo.CurrentCulture);
+    public ActivityIcon Icon { get; set; } = project.Theme.Current.Icon;
+    public bool OrientMarker { get; set; } = project.Theme.Current.OrientMarker;
+    public string MarkerSizeText { get; set; } = project.Theme.Current.ActivitySizePixels.ToString(CultureInfo.CurrentCulture);
     private string? _markerError;
     public string? MarkerError { get => _markerError; private set => SetProperty(ref _markerError, value); }
 
@@ -117,6 +119,7 @@ public sealed class MapViewportViewModel(RouteGeometry route, ProjectTheme proje
             return Task.CompletedTask;
         }
         MarkerError = null;
+        var projectTheme = ProjectTheme;
         var current = projectTheme.Current;
         if (Icon == current.Icon && size == current.ActivitySizePixels && OrientMarker == current.OrientMarker) return Task.CompletedTask;
         projectTheme.SetOverrides(projectTheme.Overrides with
@@ -138,6 +141,7 @@ public sealed class MapViewportViewModel(RouteGeometry route, ProjectTheme proje
             return;
         }
         StrokeError = null;
+        var projectTheme = ProjectTheme;
         var current = projectTheme.Current;
         if (width == current.RouteWidthPixels && Cap == current.RouteCap && Join == current.RouteJoin) return;
 
@@ -181,12 +185,12 @@ public sealed class MapViewportViewModel(RouteGeometry route, ProjectTheme proje
         var token = _lifetime.Token;
         try
         {
-            var theme = projectTheme.Current;
+            var theme = ProjectTheme.Current;
             var (bounds, progress) = await Task.Run(() =>
             {
-                var extent = route.GetBounds(token: token)
+                var extent = _route.GetBounds(token: token)
                     ?? throw new ArgumentException("No route locations are available.");
-                var prepared = route.PrepareProgress(extent.Projection, theme, token);
+                var prepared = _route.PrepareProgress(extent.Projection, theme, token);
                 if (prepared.BaseStrokes.IsEmpty)
                     throw new ArgumentException("The map needs two distinct positions in the same segment.");
                 return (extent, prepared);
@@ -205,6 +209,17 @@ public sealed class MapViewportViewModel(RouteGeometry route, ProjectTheme proje
                 }
                 if (token.IsCancellationRequested) return;
             }
+            var labels = project.Labels;
+            try
+            {
+                _layout = await Task.Run(() => MapLabelLayout.Prepare(labels, theme, bounds.Projection, renderer, token), token);
+            }
+            catch (Exception error) when (IsLabelFailure(error))
+            {
+                _layout = null;
+                LabelWarning = "Map labels unavailable. Check the text and installed fonts in Labels and margins.";
+            }
+            if (token.IsCancellationRequested) return;
             _bounds = bounds;
             _routeProgress = progress;
             _scene = new FrameScene(theme.Background, progress.BaseStrokes);
@@ -256,7 +271,7 @@ public sealed class MapViewportViewModel(RouteGeometry route, ProjectTheme proje
     {
         if (_lifetime.IsCancellationRequested) return Task.CompletedTask;
         _pending = true;
-        if (_rendering.IsCompleted) _rendering = RenderLoopAsync(_lifetime.Token);
+        if (!_checkingLabels && _rendering.IsCompleted) _rendering = RenderLoopAsync(_lifetime.Token);
         return _rendering;
     }
 
@@ -268,21 +283,16 @@ public sealed class MapViewportViewModel(RouteGeometry route, ProjectTheme proje
             var size = Size;
             var camera = Camera;
             var scene = _scene!;
-            var progress = _routeProgress!;
-            var theme = projectTheme.Current;
+            var theme = ProjectTheme.Current;
+            var layout = _layout;
             var icon = _customImage;
-            double metres = ProgressPercent / 100 * progress.Distances.TotalMetres;
             try
             {
-                var bitmap = await Task.Run(() =>
-                {
-                    var state = new FrameState(0, progress.WithActivityMarker(metres, theme, token, icon));
-                    return PreviewBitmap.Render(renderer, scene, camera, size, state, token);
-                }, token);
+                var (bitmap, warning) = await RenderAsync(layout, theme, Margins, token);
                 if (token.IsCancellationRequested) return;
-                if (size != Size || !ReferenceEquals(scene, _scene) || theme != projectTheme.Current || icon != _customImage) continue;
-                Image = bitmap;
-                Status = $"EPSG {_bounds!.Projection.TargetEpsg}   •   {camera.MetresPerPixel:G4} m/px";
+                if (size != Size || camera != Camera || !ReferenceEquals(scene, _scene) || layout != _layout ||
+                    theme != ProjectTheme.Current || icon != _customImage) continue;
+                Publish(bitmap, layout == null ? LabelWarning : warning);
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
             catch (Exception error) when (error is COMException or ArgumentException or InvalidOperationException
@@ -291,6 +301,31 @@ public sealed class MapViewportViewModel(RouteGeometry route, ProjectTheme proje
                 Status = "Could not draw the map. Try Fit or reduce the window size.";
             }
         }
+    }
+
+    private Task<(BitmapSource Image, string? Warning)> RenderAsync(MapLabelLayout? layout, MapTheme theme,
+        SafeMargins margins, CancellationToken token)
+    {
+        var scene = _scene!;
+        var camera = Camera;
+        var size = Size;
+        var progress = _routeProgress!;
+        var icon = _customImage;
+        double metres = ProgressPercent / 100 * progress.Distances.TotalMetres;
+        return Task.Run(() =>
+        {
+            var items = progress.WithActivityMarker(metres, theme, token, icon);
+            if (layout != null) items = items.AddRange(layout.At(camera, size, margins, token));
+            var image = PreviewBitmap.Render(renderer, scene, camera, size, new FrameState(0, items), out var fonts, token);
+            return (image, layout == null ? null : DescribeLabels(layout, fonts, margins.Title(size)));
+        }, token);
+    }
+
+    private void Publish(BitmapSource image, string? warning)
+    {
+        Image = image;
+        LabelWarning = warning;
+        Status = $"EPSG {_bounds!.Projection.TargetEpsg}   •   {Camera.MetresPerPixel:G4} m/px";
     }
 
     public void Dispose()

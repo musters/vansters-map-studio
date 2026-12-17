@@ -25,4 +25,8 @@ public sealed class ViewportSurface
 
     public PixelPoint ToPixel(Point point) =>
         new(point.X * Frame.Width / _layout.Width, point.Y * Frame.Height / _layout.Height);
+
+    public Rect ToRect(PixelBounds bounds) => new(
+        new Point(bounds.Left * _layout.Width / Frame.Width, bounds.Top * _layout.Height / Frame.Height),
+        new Point(bounds.Right * _layout.Width / Frame.Width, bounds.Bottom * _layout.Height / Frame.Height));
 }

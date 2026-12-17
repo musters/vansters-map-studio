@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Immutable;
 using VanstersMapStudio.Core.Geography;
+using VanstersMapStudio.Core.Rendering;
 
 namespace VanstersMapStudio.Core;
 
@@ -13,6 +14,29 @@ public sealed class AdventureProject
     public AdventureActivity Activity { get; }
     public string Title { get; }
     public string Region { get; }
+    public SafeMargins Margins { get; private set; } = SafeMargins.Default;
+    public event EventHandler? MarginsChanged;
+
+    public void SetMargins(SafeMargins margins)
+    {
+        ArgumentNullException.ThrowIfNull(margins);
+        if (Margins == margins) return;
+        Margins = margins;
+        MarginsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public MapLabels Labels { get; private set; }
+    public event EventHandler? LabelsChanged;
+
+    public void SetLabels(MapLabels labels)
+    {
+        ArgumentNullException.ThrowIfNull(labels);
+        labels.Validate(Grid == null ? null : new ProjectProjection(Grid));
+        if (Labels == labels) return;
+        Labels = labels;
+        LabelsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     public DateOnly? Date { get; }
     public ProjectGrid? Grid { get; }
     private ImmutableArray<ImmutableArray<Wgs84Point>> _segments = [];
@@ -109,6 +133,7 @@ public sealed class AdventureProject
         Activity = activity;
         Title = title.Trim();
         Region = region.Trim();
+        Labels = MapLabels.Default(Title, Region);
         Date = date;
         Grid = grid == null ? null : new ProjectProjection(grid).Grid;
         if (activity != AdventureActivity.Hiking)

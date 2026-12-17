@@ -874,15 +874,19 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 ### REQ-056 --- Map labels
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-049, REQ-005, REQ-124
 
 **Requirement:** Render configurable title, region and geographic labels with font fallback and halo.
 
 **Acceptance criteria:**
 
-- [ ] Text remains readable at target resolution and does not clip silently.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Text remains readable at target resolution and does not clip silently.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Map label tests](tests/VanstersMapStudio.Tests/MapLabelTests.cs) compared preview and decoded PNG pixels at 960×720, 1920×1080 and 3840×2160. Tests covered contrasting halos, clipping at all four edges, camera movement, fallback measurement, invalid coordinates, failed rendering, cancellation, read-only protection and save/reopen. The [compiled viewport](tests/VanstersMapStudio.Tests/ViewportTests.cs) exercised the [label editor](README.md#edit-map-labels) and displayed substitution, missing glyph and clipping warnings. Release built without warnings and all 337 tests passed with zero skips.
+
+**Visual checks** — Inspected the offscreen editor, a synthetic 960×720 route preview and native-size heading and place-name crops from a 3840×2160 frame. The title, region and accented place name were legible with the default halo. Resolve placement and final composition checks remain under REQ-113.
 
 ### REQ-057 --- Scale bar
 
@@ -913,15 +917,19 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 ### REQ-059 --- Safe areas
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-047
 
 **Requirement:** Provide configurable title/action safe margins and preview guides.
 
 **Acceptance criteria:**
 
-- [ ] Guides are not exported; out-of-bounds labels produce warning.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Guides are not exported; out-of-bounds labels produce warning.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Safe area tests](tests/VanstersMapStudio.Tests/SafeAreaTests.cs) confirmed the compiled WPF overlay displayed both guides while the underlying frame and decoded PNG matched pixel for pixel. Tests covered fractional margins, high DPI and capped dimensions, pan and resize, a halo crossing the title boundary, warnings with guides hidden, invalid edits, older projects, save/reopen and read-only sessions. The locked Release build passed without warnings. All 346 tests passed with zero skips.
+
+**Visual checks** — Inspected the [margin editor and guides](README.md#check-safe-areas) offscreen with a synthetic 960×720 map and normal and minimum window layouts. The dashed title and solid action guides stayed distinct. The narrow view warned about region clipping. Overlap handling remains separate under REQ-066.
 
 ### REQ-060 --- Layer controls
 

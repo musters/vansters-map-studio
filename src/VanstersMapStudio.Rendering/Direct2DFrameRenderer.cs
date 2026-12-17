@@ -82,7 +82,7 @@ public sealed class Direct2DFrameRenderer : IFrameRenderer
                             break;
                         case MapText label:
                             labels.Add(Text(write, label.Text, label.Font, cancellationToken,
-                                target.Handle, Project(label.TopLeft), label.Color));
+                                target.Handle, Project(label.TopLeft), label.Color, label.HaloPixels, size));
                             break;
                         default:
                             throw new ArgumentException("Unknown drawing item.");

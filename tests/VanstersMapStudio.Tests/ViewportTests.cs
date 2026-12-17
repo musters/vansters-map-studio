@@ -72,7 +72,7 @@ public sealed class ViewportTests
         public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public TextMeasurement Measure(string text, ThemeFont font, CancellationToken token = default) =>
-            throw new NotSupportedException();
+            new Direct2DFrameRenderer().Measure(text, font, token);
 
         public FontManifest Render(FrameScene scene, FrameCamera camera, FrameSize size, FrameState state,
             Span<byte> destination, CancellationToken cancellationToken = default)
@@ -89,7 +89,7 @@ public sealed class ViewportTests
     {
         var renderer = new WaitingRenderer();
         var trip = Trip();
-        using var model = new MapViewportViewModel(new RouteGeometry(trip), trip.Theme, renderer);
+        using var model = new MapViewportViewModel(trip, renderer);
         await model.ResizeAsync(new(320, 240));
         var load = model.LoadAsync();
         await renderer.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -114,7 +114,7 @@ public sealed class ViewportTests
         {
             RouteSegments = [[new(-75, 46), new(-81, 46)]]
         };
-        using var viewport = new MapViewportViewModel(new RouteGeometry(project), project.Theme, new Direct2DFrameRenderer());
+        using var viewport = new MapViewportViewModel(project, new Direct2DFrameRenderer());
         await viewport.ResizeAsync(new(320, 240));
         await viewport.LoadAsync();
         Assert.Contains("zones", viewport.Status);
@@ -133,7 +133,7 @@ public sealed class ViewportTests
                 try
                 {
                     var trip = Trip();
-                    using var model = new MapViewportViewModel(new RouteGeometry(trip), trip.Theme, new Direct2DFrameRenderer());
+                    using var model = new MapViewportViewModel(trip, new Direct2DFrameRenderer());
                     var window = new MapViewportWindow(model);
                     try
                     {
@@ -146,6 +146,40 @@ public sealed class ViewportTests
                         var fit = model.Camera;
                         await dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                         Assert.False(Assert.IsType<Button>(window.FindName("ImportIconButton")).IsEnabled);
+                        Assert.True(Assert.IsType<Button>(window.FindName("LabelsButton")).IsEnabled);
+                        var labels = new MapLabelsWindow(model);
+                        try
+                        {
+                            await dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                            var editor = Assert.IsType<MapLabelsViewModel>(labels.DataContext);
+                            var title = Assert.IsType<TextBox>(labels.FindName("TitleInput"));
+                            Assert.Equal("Lake", title.Text);
+                            title.Text = new string('W', 40);
+                            Assert.IsType<TextBox>(labels.FindName("TitleFamilyInput")).Text = "Missing VMS 89814";
+                            Assert.IsType<TextBox>(labels.FindName("HaloInput")).Text = "3";
+                            var grid = Assert.IsType<DataGrid>(labels.FindName("PlaceGrid"));
+                            Assert.Same(editor.Places, grid.ItemsSource);
+                            Assert.IsType<Button>(labels.FindName("AddPlaceButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                            Assert.Single(editor.Places);
+                            Assert.IsType<Button>(labels.FindName("RemovePlaceButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                            Assert.Empty(editor.Places);
+                            editor.Places.Add(new() { Text = "Island\U0010FFFF", Longitude = "-75", Latitude = "46" });
+                            Assert.True(await model.ApplyLabelsAsync(editor), editor.Error);
+                            await dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                            var warning = Assert.IsType<TextBlock>(window.FindName("LabelWarning"));
+                            Assert.Contains("Title may extend outside", warning.Text);
+                            Assert.Contains("Segoe UI", warning.Text);
+                            Assert.Contains("U+10FFFF", warning.Text);
+                            Assert.Equal(3, trip.Labels.HaloPixels);
+                            Assert.Equal(fit, model.Camera);
+                            var restore = model.CreateLabelEditor();
+                            restore.Title = "Lake";
+                            restore.TitleFamily = "Segoe UI";
+                            restore.Places.Clear();
+                            Assert.True(await model.ApplyLabelsAsync(restore));
+                            Assert.Null(model.LabelWarning);
+                        }
+                        finally { labels.Close(); }
                         var rights = new IconRightsWindow();
                         try
                         {

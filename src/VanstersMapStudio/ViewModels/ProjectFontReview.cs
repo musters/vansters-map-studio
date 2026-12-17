@@ -20,13 +20,15 @@ public sealed class ProjectFontReview : ObservableObject, IDisposable
     public Task Completion { get; }
     internal ThemeFont Title { get; }
     internal ThemeFont Label { get; }
+    internal MapLabels Labels { get; }
 
     internal ProjectFontReview(IFrameRenderer renderer, AdventureProject project)
     {
         var theme = project.Theme.Current;
         Title = theme.TitleFont;
         Label = theme.LabelFont;
-        Completion = CheckAsync(renderer, project.Title, project.Region, _lifetime.Token);
+        Labels = project.Labels;
+        Completion = CheckAsync(renderer, Labels.Title, Labels.Region, _lifetime.Token);
     }
 
     private async Task CheckAsync(IFrameRenderer renderer, string title, string region, CancellationToken token)

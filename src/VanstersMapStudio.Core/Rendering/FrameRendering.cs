@@ -105,6 +105,8 @@ public sealed record ActivityMarker(MapPoint Position, ActivityIcon Icon, float 
 
 public sealed record MapText(MapPoint TopLeft, string Text, ThemeFont Font, Rgba Color) : DrawItem(MapLayer.Labels)
 {
+    public int HaloPixels { get; init; }
+
     public MapText(MapPoint topLeft, string text, string family, float sizePixels, Rgba color)
         : this(topLeft, text, new ThemeFont(family, sizePixels), color) { }
 }

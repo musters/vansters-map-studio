@@ -101,6 +101,25 @@ After importing or reopening a recorded route, choose **Open map** in the projec
 
 The status line shows the UTM grid's EPSG code and metres per rendered pixel. The preview follows display scaling and caps its longer side at 4,096 pixels to bound memory use. A fitted map refits on resize. After manual navigation, resizing keeps the camera centre and scale. Navigation works in read-only projects and does not change the saved project. Reopening the map starts with the full route.
 
+### Check safe areas
+
+Choose **Open map** and switch on **Guides** (Alt+G). The dashed cyan rectangle marks the title-safe area. The solid gold rectangle marks the action-safe area for checking the route and marker. The lines stay fixed as you navigate. They appear only in the current preview and never in the rendered image. Read-only projects also allow this switch.
+
+In **Labels and margins**, enter the percentage to reserve at each edge. The starting values are **10% for title** and **5% for action**, including for older projects without saved margins. On a 1920×1080 frame, a 10% margin reserves 192 px on each side and 108 px at the top and bottom. Use values from 0 to less than 50, with action no higher than title. Choose **Apply**, close the map and press **Ctrl+S** to save the margins.
+
+The title and region follow the upper-left title margin. Place names stay at their geographic locations. The action margin is a visual reference and leaves the camera and route unchanged. Even with guides hidden, the map warns when text or its halo crosses the title-safe boundary or may be clipped by the frame. Adjust the text, font size, view or margins as needed.
+
+### Edit map labels
+
+In a writable project, choose **Open map → Labels and margins**. The map starts with the project title and region in the upper left. Edit either heading or clear its **Show** checkbox. These changes affect the map only. The adventure details in the summary stay unchanged.
+
+1. Enter an installed font family and a size from 12 to 256 px for the title. The region and place names share a second font setting. Text stays the same size in rendered pixels as you zoom.
+2. Set **Halo** to 1–4 px for a contrasting outline or 0 to disable it. The default is 2 px.
+3. Choose **New place** and enter a name, longitude and latitude in WGS84 decimal degrees. Use the computer’s decimal separator and negative longitudes west of Greenwich. Each name is centred on its location and moves with the map. Use coordinates within the route’s UTM zone and hemisphere. Select a row and choose **Remove selected** to delete it.
+4. Choose **Apply** to preview the changes, then close the map and press **Ctrl+S** to save. **Cancel** discards the draft. Read-only projects display saved labels with editing disabled.
+
+Check the messages below the map for [font substitutions](#check-map-fonts), unsupported characters and labels that may cross the frame edge. Shorten the text, reduce the size or adjust the view. **Fit route** frames the recording, so a place outside that area may require zooming out. The editor accepts up to 64 places, with 256 UTF-16 units per name and 4,096 per heading. Place names and coordinates are stored in the project. Review them before sharing it.
+
 ### Style the recorded route
 
 Select **Open map** in a writable project. The full route starts in gray with an 8 px stroke, flat ends and miter joins in the default theme. The width stays constant in rendered pixels as you zoom.
@@ -144,7 +163,7 @@ The project retains original files and source records when switching icons. Keep
 
 The viewport and export renderer use the same [drawing order](src/VanstersMapStudio.Core/Rendering/LayerOrder.cs). From back to front, the default is background → terrain → water → roads → reference route → recorded route → markers → labels → attribution.
 
-Each scene can reorder the middle layers in code. Background stays first and attribution stays last. Within a layer, items draw in insertion order, with frame-specific items after static ones. This lets progress cover the recorded route while labels remain visible above it. The current viewport displays the recorded route, progress and activity marker on the project background. Additional layer controls and export dialogs are planned.
+Each scene can reorder the middle layers in code. Background stays first and attribution stays last. Within a layer, items draw in insertion order, with frame-specific items after static ones. This lets progress cover the recorded route while labels remain visible above it. The current viewport displays the recorded route, progress, activity marker and map labels on the project background. Additional layer controls and export dialogs are planned.
 
 ### Surface distance
 
@@ -166,7 +185,7 @@ Choose **Reset processing** to restore the exact original positions, order and s
 
 ## Unsaved changes
 
-An asterisk in the title bar marks a new project or unsaved edits. Changes to recordings, route processing, the theme, registered sources, managed assets and commercial-use approvals count as project edits.
+An asterisk in the title bar marks a new project or unsaved edits. Changes to recordings, route processing, map labels, safe margins, the theme, registered sources, managed assets and commercial-use approvals count as project edits.
 
 When you close the window, create a new project or open another file, the app asks whether to save any unsaved changes.
 
@@ -284,7 +303,7 @@ Open or create a project. The summary checks the title and region on this comput
 
 If the requested family is missing or a character needs a substitute, the summary warns you. A code such as `U+1F600` identifies a character that could not be displayed with the configured fonts. Check the text and install the appropriate licensed font, then restart the app and reopen the project. Substitutions can change text width. Opening a project on another computer leaves the original request intact.
 
-The theme tries the requested family first. The default fallback order is Segoe UI, Arial, Segoe UI Symbol and Segoe UI Emoji, skipping repeats. Earlier projects inherit this list. Saving records it in the theme, so older builds that reject unfamiliar fields may be unable to reopen the file. Font selection is currently in the theme model. The route viewport does not yet draw title and region labels.
+The theme tries the requested family first. The default fallback order is Segoe UI, Arial, Segoe UI Symbol and Segoe UI Emoji, skipping repeats. Earlier projects inherit this list. Saving records it in the theme, so older builds that reject unfamiliar fields may be unable to reopen the file. Use [Labels and margins](#edit-map-labels) to change the requested families and sizes.
 
 The [font checks](docs/font-resolution.md) use the same layout for preview and PNG tests. The renderer returns font metadata with the frame. Writing a complete export manifest is still planned.
 

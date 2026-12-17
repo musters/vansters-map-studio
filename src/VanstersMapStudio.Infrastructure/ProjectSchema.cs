@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using VanstersMapStudio.Core;
 using VanstersMapStudio.Core.Geography;
+using VanstersMapStudio.Core.Rendering;
 
 namespace VanstersMapStudio.Infrastructure;
 
@@ -20,6 +21,9 @@ internal sealed record ProjectDocument(
     ImmutableArray<CommercialUseApproval> Approvals, Guid ProjectId = default)
 {
     internal const int CurrentVersion = 2;
+    public SafeMargins Margins { get; init; } = SafeMargins.Default;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public MapLabels? Labels { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Guid? IconAssetId { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -34,6 +38,8 @@ internal sealed record ProjectDocument(
         project.Sources.Records, [.. project.Assets.Values.OrderBy(asset => asset.Id)],
         project.CommercialUse.Approvals, project.ProjectId)
         {
+            Margins = project.Margins,
+            Labels = project.Labels == MapLabels.Default(project.Title, project.Region) ? null : project.Labels,
             IconAssetId = project.IconAssetId,
             RecordingAssetId = project.RecordingAssetId,
             Processing = project.Processing == RouteProcessingSettings.Original ? null : project.Processing
@@ -81,6 +87,11 @@ internal static class ProjectSchema
                 throw new InvalidDataException("Each route segment must be an array of coordinates.");
             samples = limits.AddSamples(samples, segment.GetArrayLength());
         }
+
+        if (root.TryGetProperty("Labels", out var labels) && labels.ValueKind != JsonValueKind.Null &&
+            (labels.ValueKind != JsonValueKind.Object || !labels.TryGetProperty("Places", out var places) ||
+             places.ValueKind != JsonValueKind.Array || places.GetArrayLength() > MapLabels.MaxPlaces))
+            throw new InvalidDataException("Invalid map label list.");
 
         var document = root.Deserialize<ProjectDocument>(Options)!;
         return version switch

@@ -20,6 +20,8 @@ public sealed record TextMeasurement(ThemeFont Requested, ImmutableArray<FontIde
     float WidthPixels, float HeightPixels)
 {
     public bool Substituted => MissingFamily || GlyphFallback || !UnsupportedCodePoints.IsEmpty;
+    public bool MayClip { get; init; }
+    [JsonIgnore] public PixelBounds? InkBounds { get; init; }
 }
 
 // Entries follow actual draw order, including frame-specific text.

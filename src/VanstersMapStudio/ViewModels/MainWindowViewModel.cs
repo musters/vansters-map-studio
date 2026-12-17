@@ -38,6 +38,8 @@ public sealed class MainWindowViewModel(
     {
         if (Project == null) return;
         Project.Theme.Changed -= ThemeEdited;
+        Project.LabelsChanged -= ThemeEdited;
+        Project.MarginsChanged -= ProjectEdited;
         FontReview?.Dispose();
         FontReview = null;
         Project.Sources.Changed -= ProjectEdited;
@@ -54,6 +56,8 @@ public sealed class MainWindowViewModel(
         SegmentCount = project.RouteSegments.Length;
         RouteWarning = DescribeReview(project.Recording?.Review);
         project.Theme.Changed += ThemeEdited;
+        project.LabelsChanged += ThemeEdited;
+        project.MarginsChanged += ProjectEdited;
         ReviewFonts(project);
         project.Sources.Changed += ProjectEdited;
         project.CommercialUse.Changed += ProjectEdited;
@@ -74,7 +78,8 @@ public sealed class MainWindowViewModel(
     private void ReviewFonts(AdventureProject project)
     {
         var theme = project.Theme.Current;
-        if (renderer == null || (FontReview?.Title == theme.TitleFont && FontReview.Label == theme.LabelFont))
+        if (renderer == null || (FontReview?.Title == theme.TitleFont && FontReview.Label == theme.LabelFont &&
+            FontReview.Labels.Title == project.Labels.Title && FontReview.Labels.Region == project.Labels.Region))
             return;
         FontReview?.Dispose();
         FontReview = new ProjectFontReview(renderer, project);
@@ -475,7 +480,7 @@ public sealed class MainWindowViewModel(
     public MapViewportViewModel CreateViewport()
     {
         if (!CanOpenMap) throw new InvalidOperationException("Open a project with a usable route.");
-        return new MapViewportViewModel(new RouteGeometry(Project!), Project!.Theme, renderer!, IsReadOnly,
+        return new MapViewportViewModel(Project!, renderer!, IsReadOnly,
             ProjectPath == null ? null : new IconStore(Project!, Path.GetDirectoryName(ProjectPath)!, new ResourceLimits(settings.Current)));
     }
     public bool CanExport => export.CanExport;

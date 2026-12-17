@@ -208,6 +208,17 @@ public sealed class ProjectStorage : IProjectStorage
                 }
             }
         }
+        project.SetMargins(document.Margins);
+        if (document.Labels is { } labels)
+        {
+            try
+            {
+                if (!labels.Places.IsEmpty && projection == null)
+                    labels.Validate(new RouteGeometry(project).GetBounds(token: token)?.Projection);
+                project.SetLabels(labels);
+            }
+            catch (ArgumentException error) { throw new InvalidDataException("Invalid map labels.", error); }
+        }
         foreach (var source in document.Sources)
             project.Sources.Register(source);
         foreach (var asset in document.Assets)
