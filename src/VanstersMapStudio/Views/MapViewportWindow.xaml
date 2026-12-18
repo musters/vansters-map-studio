@@ -171,14 +171,57 @@
                            TextTrimming="CharacterEllipsis" AutomationProperties.Name="Frame start time"
                            ToolTip="Frame start in seconds at the project frame rate"/>
             </DockPanel>
-            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontWeight="SemiBold"
-                       AutomationProperties.LiveSetting="Polite"/>
+            <DockPanel>
+                <ToggleButton x:Name="LandmarkToggle" DockPanel.Dock="Right" Content="Landmar_ks" Padding="8,2"
+                              Checked="OpenLandmarks" ToolTip="Find a route visit and create a landmark (Alt+K)"/>
+                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontWeight="SemiBold"
+                           AutomationProperties.LiveSetting="Polite"/>
+            </DockPanel>
             <!-- Keep the frame dimensions stable when panning changes the warnings. -->
             <ScrollViewer Height="38" Margin="0,3,0,0" VerticalScrollBarVisibility="Auto">
                 <TextBlock x:Name="LabelWarning" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
                            Text="{Binding LabelWarning, TargetNullValue='Drag or use arrows to pan. Scroll to zoom at the pointer. Home fits the route. Esc closes.'}"/>
             </ScrollViewer>
         </StackPanel>
+        <ScrollViewer x:Name="LandmarkPanel" DockPanel.Dock="Right" Width="270" VerticalScrollBarVisibility="Auto"
+                      Visibility="{Binding IsChecked, ElementName=LandmarkToggle, Converter={StaticResource VisibleWhenTrue}}">
+            <StackPanel Margin="10,0,8,8">
+                <TextBlock FontWeight="SemiBold" Text="Landmarks"/>
+                <TextBlock TextWrapping="Wrap" Margin="0,4" Text="Click the recorded line or search below. Drag to pan. Choose a visit to preview its progress."/>
+                <Label Content="Saved landmarks" Target="{Binding ElementName=SavedList}"/>
+                <ComboBox x:Name="SavedList" ItemsSource="{Binding SavedLandmarks}" DisplayMemberPath="Name"
+                          SelectedItem="{Binding SelectedLandmark}" IsSynchronizedWithCurrentItem="False"/>
+                <UniformGrid Columns="2" Margin="0,6,0,0">
+                    <Label Content="Longitude" Target="{Binding ElementName=Longitude}"/>
+                    <Label Content="Latitude" Target="{Binding ElementName=Latitude}"/>
+                    <TextBox Name="Longitude" Text="{Binding LongitudeInput, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBox Name="Latitude" Text="{Binding LatitudeInput, UpdateSourceTrigger=PropertyChanged}"/>
+                </UniformGrid>
+                <Button Content="Find coordinates (within 10 m)" Click="FindCoordinates" Padding="4,3" Margin="0,4"/>
+                <Label Content="Distance from start (m)" Target="{Binding ElementName=Metres}"/>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Find distance" Click="FindDistance" Padding="6,3" Margin="4,0,0,0"/>
+                    <TextBox Name="Metres" Text="{Binding DistanceInput, UpdateSourceTrigger=PropertyChanged}"/>
+                </DockPanel>
+                <Label Content="_Visits in route order" Target="{Binding ElementName=VisitList}"/>
+                <ListBox x:Name="VisitList" ItemsSource="{Binding Visits}" SelectedItem="{Binding SelectedVisit}"
+                         IsSynchronizedWithCurrentItem="False" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         MaxHeight="150" MinHeight="36">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Margin="1,3"/>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Text="{Binding LandmarkHint}" TextWrapping="Wrap" Margin="0,6" AutomationProperties.LiveSetting="Polite"/>
+                <StackPanel IsEnabled="{Binding CanEditStroke}">
+                    <Label Content="Landmark _name" Target="{Binding ElementName=LandmarkNameInput}"/>
+                    <TextBox Name="LandmarkNameInput" Text="{Binding LandmarkName, UpdateSourceTrigger=PropertyChanged}"/>
+                    <Button Name="CreateLandmarkButton" Content="Add landmark" Click="AddLandmark" Padding="6,4" Margin="0,6"/>
+                    <TextBlock TextWrapping="Wrap" Text="Close the map and save the project to keep landmarks."/>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
         <ScrollViewer x:Name="LayerPanel" DockPanel.Dock="Right" Width="216" VerticalScrollBarVisibility="Auto">
             <ScrollViewer.Style>
                 <Style TargetType="ScrollViewer">

@@ -32,6 +32,7 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
         {
             if (!double.IsFinite(value)) throw new ArgumentOutOfRangeException(nameof(value));
             if (ShowIntroCamera) return;
+            if (_highlight != null && value != _manualPercent) ClearHighlight();
             _manualPercent = Math.Clamp(value, 0, 100);
             if (DisplayProgress(_manualPercent) && _scene != null && Size != default)
                 _ = RefreshAsync();
@@ -344,6 +345,9 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
             if (token.IsCancellationRequested) return;
             _bounds = bounds;
             _scene = map;
+            _landmarkRoute = map.LandmarkRoute(project);
+            SavedLandmarks = project.Landmarks;
+            if (!ShowIntroCamera && !SavedLandmarks.IsEmpty) RestoreHighlight();
             CanEditStroke = !readOnly;
             await (ShowIntroCamera ? PreviewCameraAsync() : FitAsync());
         }
@@ -415,13 +419,14 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
             var theme = ProjectTheme.Current;
             var layout = _layout;
             var icon = _customImage;
+            var highlight = _highlight;
             try
             {
                 var (bitmap, warning, renderedScene) = await RenderAsync(layout, theme, Margins, token);
                 if (token.IsCancellationRequested) return;
                 if (size != Size || camera != Camera || !ReferenceEquals(scene, _scene) || layout != _layout ||
                     theme != ProjectTheme.Current || renderedScene.Scene.Display != project.Layers ||
-                    icon != _customImage || progress != ProgressPercent || frame != PreviewFrame) continue;
+                    icon != _customImage || highlight != _highlight || progress != ProgressPercent || frame != PreviewFrame) continue;
                 _scene = renderedScene;
                 Publish(bitmap, warning);
             }
@@ -453,14 +458,17 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
         var bounds = _bounds!;
         var output = _output;
         int? frame = PreviewFrame;
-        double manualMetres = _manualPercent / 100 * scene.TotalMetres;
+        var highlight = _highlight;
+        double manualMetres = highlight?.Occurrence.DistanceMetres ?? _manualPercent / 100 * scene.TotalMetres;
         return Task.Run(() =>
         {
             var styled = scene.WithStyle(theme, display, token);
             var evaluated = frame is int index
                 ? new IntroSnapshot(output, styled, bounds, layout, margins, icon).EvaluatePreview(index, size, token)
                 : new EvaluatedFrame(styled.Scene, camera, size,
-                    styled.At(0, manualMetres, camera, size, layout, margins, [], icon, token));
+                    styled.At(0, manualMetres, camera, size, layout, margins,
+                        highlight == null ? [] : [new(highlight.Occurrence.Location, highlight.Name)],
+                        icon, token, highlight != null));
             var image = PreviewBitmap.Render(renderer, evaluated.Scene, evaluated.Camera, evaluated.Size,
                 evaluated.State, out var fonts, token);
             string? warning = !display.Labels.Draw ? null :

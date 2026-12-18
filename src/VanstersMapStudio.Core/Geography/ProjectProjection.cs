@@ -57,6 +57,8 @@ public sealed class ProjectProjection
         throw new ArgumentException("The extent crosses UTM zones. Split the route into single-zone projects.");
     }
 
+    public Wgs84Point Unproject(MapPoint point) => _transform.Unproject(point);
+
     public MapPoint Project(Wgs84Point point)
     {
         ValidateGeographic(point);

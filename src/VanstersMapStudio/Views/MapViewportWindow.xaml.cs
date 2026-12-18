@@ -21,6 +21,7 @@ public partial class MapViewportWindow : Window
     {
         _model = model;
         InitializeComponent();
+        LayerToggle.Checked += (_, _) => LandmarkToggle.IsChecked = false;
         DataContext = model;
         model.PropertyChanged += PlaybackChanged;
     }
@@ -66,16 +67,43 @@ public partial class MapViewportWindow : Window
         if (_surface != null && Surface.CaptureMouse()) _drag = _surface.ToPixel(e.GetPosition(Surface));
     }
 
+    private void OpenLandmarks(object sender, RoutedEventArgs e)
+    {
+        LayerToggle.IsChecked = false;
+        _model.Pause();
+        SavedList.Focus();
+    }
+
+    private async void FindCoordinates(object sender, RoutedEventArgs e) => await _model.FindCoordinatesAsync();
+    private async void FindDistance(object sender, RoutedEventArgs e) => await _model.FindDistanceAsync();
+    private void AddLandmark(object sender, RoutedEventArgs e) => _model.CreateLandmark();
+
+    private bool _panned;
+
     private void Drag(object sender, MouseEventArgs e)
     {
         if (_surface == null || _drag is not { } previous || e.LeftButton != MouseButtonState.Pressed) return;
         var current = _surface.ToPixel(e.GetPosition(Surface));
+        if (!_panned && LandmarkToggle.IsChecked == true &&
+            Math.Abs(current.X - previous.X) < SystemParameters.MinimumHorizontalDragDistance &&
+            Math.Abs(current.Y - previous.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+        _panned = true;
         _drag = current;
         _ = _model.PanAsync(current.X - previous.X, current.Y - previous.Y);
     }
 
-    private void EndDrag(object sender, MouseButtonEventArgs e) => Surface.ReleaseMouseCapture();
-    private void StopDrag(object sender, MouseEventArgs e) => _drag = null;
+    private void EndDrag(object sender, MouseButtonEventArgs e)
+    {
+        var click = _panned ? null : _drag;
+        Surface.ReleaseMouseCapture();
+        if (LandmarkToggle.IsChecked == true && click is { } pixel) _ = _model.FindAtPixelAsync(pixel);
+    }
+
+    private void StopDrag(object sender, MouseEventArgs e)
+    {
+        _drag = null;
+        _panned = false;
+    }
 
     private void Wheel(object sender, MouseWheelEventArgs e)
     {
@@ -147,6 +175,7 @@ public partial class MapViewportWindow : Window
             return;
         }
         if (LayerPanel.IsKeyboardFocusWithin && e.Key != Key.Escape) return;
+        if (LandmarkPanel.IsKeyboardFocusWithin && (e.Key != Key.Escape || SavedList.IsDropDownOpen)) return;
         if (MarkerEditor.IsKeyboardFocusWithin && (e.Key != Key.Escape || IconInput.IsDropDownOpen)) return;
         if ((ProgressSlider.IsKeyboardFocusWithin || CameraSlider.IsKeyboardFocusWithin) && e.Key != Key.Escape) return;
         if (StyleEditor.IsKeyboardFocusWithin && (e.Key != Key.Escape || CapInput.IsDropDownOpen || JoinInput.IsDropDownOpen))

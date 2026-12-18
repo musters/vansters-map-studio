@@ -15,6 +15,7 @@ using Xunit;
 
 namespace VanstersMapStudio.Tests;
 
+[Collection("Compiled WPF windows")]
 public sealed class ViewportTests
 {
     private static AdventureProject Trip() => new("Trip", AdventureActivity.Hiking, "Lake", "Ontario")

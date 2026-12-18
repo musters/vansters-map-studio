@@ -8,6 +8,7 @@ using Xunit;
 
 namespace VanstersMapStudio.Tests;
 
+[Collection("Compiled WPF windows")]
 public class StartupTests
 {
     [Fact]

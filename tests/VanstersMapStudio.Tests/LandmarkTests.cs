@@ -1,0 +1,240 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text.Json.Nodes;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Threading;
+using VanstersMapStudio.Core;
+using VanstersMapStudio.Core.Geography;
+using VanstersMapStudio.Core.Rendering;
+using VanstersMapStudio.Infrastructure;
+using VanstersMapStudio.Rendering;
+using VanstersMapStudio.ViewModels;
+using VanstersMapStudio.Views;
+using Xunit;
+
+namespace VanstersMapStudio.Tests;
+
+[Collection("Compiled WPF windows")]
+public sealed class LandmarkTests
+{
+    private static readonly FrameSize Size = new(800, 500);
+    private static readonly Wgs84Point Crossing = new(-75, 46);
+    private static AdventureProject Loop() => new("Loop", AdventureActivity.Hiking, "Trip", "North")
+    {
+        RouteSegments = [[new(-75.004, 46), Crossing, Crossing, new(-74.996, 46),
+            new(-75, 46.003), Crossing, new(-75, 45.997)]]
+    };
+
+    private static LandmarkRoute Search(AdventureProject project, out ProjectProjection projection)
+    {
+        var route = new RouteGeometry(project);
+        projection = route.GetBounds()!.Projection;
+        return RouteOnlyMap.Prepare(route, projection, project.Theme.Current, project.Layers).LandmarkRoute(project);
+    }
+
+    [Fact]
+    public void SharedVerticesAndStationarySamplesCountOncePerPass()
+    {
+        var trip = Loop();
+        var search = Search(trip, out var projection);
+        var point = projection.Project(Crossing);
+        var visits = search.Near(point, 10);
+        Assert.Equal(2, visits.Length);
+        Assert.Equal([0, 4], visits.Select(v => v.Occurrence.StartIndex));
+        foreach (var visit in visits)
+        {
+            Assert.Equal(1, visit.Occurrence.Fraction);
+            Assert.Equal(Crossing, visit.Occurrence.Location);
+            Assert.Null(visit.TimeUtc);
+            Assert.Equal(visit, Assert.Single(search.AtDistance(visit.Occurrence.DistanceMetres)));
+        }
+        Assert.Throws<OperationCanceledException>(() => search.Near(point, 10, new(true)));
+        Assert.Throws<ArgumentException>(() => search.AtDistance(double.NaN));
+        Assert.Throws<ArgumentException>(() => search.AtDistance(-1));
+        Assert.Throws<ArgumentException>(() => search.AtDistance(1e6));
+    }
+
+    [Fact]
+    public void InteriorPassesKeepTheirOwnFractionsAndRejectOtherRoutes()
+    {
+        var trip = new AdventureProject("Trip", AdventureActivity.Hiking, "Lake", "North")
+        {
+            RouteSegments = [[new(-75, 45.999), new(-75, 46.003), new(-75, 45.999)]]
+        };
+        var search = Search(trip, out var projection);
+        var point = projection.Project(Crossing);
+        var candidates = search.Near(point, 1);
+        Assert.Equal(2, candidates.Length);
+        Assert.Equal(0.25, candidates[0].Occurrence.Fraction, 4);
+        Assert.Equal(0.75, candidates[1].Occurrence.Fraction, 4);
+        var later = candidates[1].Occurrence;
+        Assert.Equal(point.Northing, projection.Project(later.Location).Northing, 5);
+        Assert.Equal(later.Fraction, Assert.Single(search.AtDistance(later.DistanceMetres)).Occurrence.Fraction, 10);
+        Assert.Throws<InvalidDataException>(() => Loop().AddLandmark("Wrong route", later, search));
+        var item = new Landmark(Guid.NewGuid(), "Visit", later);
+        Assert.Throws<InvalidDataException>(() => trip.RestoreLandmarks([item, item], default));
+        Assert.Empty(trip.Landmarks);
+    }
+
+    [Fact]
+    public void GapHasTwoDistinctEndpointsAndNoSelectableInterior()
+    {
+        var trip = new AdventureProject("Trip", AdventureActivity.Hiking, "Lake", "North")
+        {
+            RouteSegments = [[new(-75.01, 46), new(-75.005, 46)], [], [Crossing],
+                [new(-74.995, 46), new(-74.995, 46), new(-74.99, 46)]]
+        };
+        var search = Search(trip, out var projection);
+        Assert.Empty(search.Near(projection.Project(Crossing), 10));
+        var metres = RouteDistances.Measure(trip.RouteSegments).CumulativeMetres[0][1];
+        var visits = search.AtDistance(metres);
+        Assert.Equal(2, visits.Length);
+        Assert.Equal(trip.RouteSegments[0][1], visits[0].Occurrence.Location);
+        Assert.Equal(trip.RouteSegments[3][1], visits[1].Occurrence.Location);
+        Assert.Equal(3, visits[1].Occurrence.SegmentIndex);
+        Assert.Equal(1, visits[1].Occurrence.StartIndex);
+        Assert.Equal(0, visits[1].Occurrence.Fraction);
+        Assert.Throws<InvalidDataException>(() => trip.AddLandmark("Gap",
+            visits[0].Occurrence with { StartIndex = 1 }, search));
+        Assert.Throws<InvalidDataException>(() => trip.AddLandmark("Stop",
+            visits[1].Occurrence with { StartIndex = 0 }, search));
+    }
+
+    [Fact]
+    public async Task ImportedRecordingInterpolatesUtcAndRejectsCorruptSavedOccurrences()
+    {
+        var folder = Directory.CreateTempSubdirectory("Landmark ");
+        try
+        {
+            string path = Path.Combine(folder.FullName, "Trip.vmsproj");
+            string file = Path.Combine(folder.FullName, "Track.gpx");
+            File.WriteAllText(file, """
+                <gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>
+                <trkpt lon="-75.004" lat="46"><time>2026-02-02T10:00:00Z</time></trkpt>
+                <trkpt lon="-74.996" lat="46"><time>2026-02-02T10:02:00Z</time></trkpt>
+                </trkseg></trk></gpx>
+                """);
+            using var shell = CompositionRoot.CreateDefault().CreateMainWindowViewModel();
+            Assert.True(shell.CreateProject(new() { Name = "Trip", Title = "Lake", Region = "Ontario" }, () => true));
+            Assert.True(await shell.SaveProjectAsync(path));
+            Assert.True(await shell.ImportRecordingAsync(file));
+            Assert.True(await shell.SaveProjectAsync(path));
+            using var view = shell.CreateViewport();
+            await view.ResizeAsync(Size);
+            await view.LoadAsync();
+            view.DistanceInput = (shell.Project!.Recording!.Distances.TotalMetres / 2).ToString("R", CultureInfo.CurrentCulture);
+            await view.FindDistanceAsync();
+            var visit = Assert.Single(view.Visits).Candidate;
+            Assert.Equal(0.5, visit.Occurrence.Fraction);
+            Assert.Equal(new DateTimeOffset(2026, 2, 2, 10, 1, 0, TimeSpan.Zero), visit.TimeUtc);
+            Assert.Equal(shell.Project.RecordingAssetId, visit.Occurrence.RouteId);
+            view.LandmarkName = "Halfway";
+            view.CreateLandmark();
+            Assert.True(shell.HasUnsavedProject);
+            Assert.True(await shell.SaveProjectAsync(path), shell.SaveStatus);
+            Assert.True(await shell.OpenProjectAsync(path, () => false), shell.OpenError);
+            using var reopened = shell.CreateViewport();
+            await reopened.ResizeAsync(Size);
+            await reopened.LoadAsync();
+            Assert.Equal(visit.Occurrence, reopened.SelectedLandmark!.Occurrence);
+            Assert.Equal(50, reopened.ProgressPercent);
+            var original = File.ReadAllText(path);
+            foreach (string key in new[] { "RouteId", "SegmentIndex", "StartIndex", "Fraction", "Location", "DistanceMetres" })
+            {
+                var doc = JsonNode.Parse(original)!;
+                var occurrence = doc["Landmarks"]![0]!["Occurrence"]!;
+                if (key == "Location") occurrence[key]!["Latitude"] = 0;
+                else if (key == "RouteId") occurrence[key] = Guid.NewGuid();
+                else occurrence[key] = 42;
+                File.WriteAllText(path, doc.ToJsonString());
+                await Assert.ThrowsAsync<InvalidDataException>(() =>
+                    new ProjectStorage().OpenAsync(path, new ResourceLimits(new())));
+            }
+        }
+        finally { folder.Delete(true); }
+    }
+
+    [Fact]
+    public void CompiledVisitListSelectsSecondPassAndRestoresHighlight()
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            var dispatcher = Dispatcher.CurrentDispatcher;
+            dispatcher.InvokeAsync(async () =>
+            {
+                try { await CheckWindowAsync(dispatcher); }
+                catch (Exception e) { failure = e; }
+                finally { dispatcher.InvokeShutdown(); }
+            });
+            Dispatcher.Run();
+        }) { IsBackground = true };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        Assert.True(thread.Join(TimeSpan.FromSeconds(25)));
+        Assert.Null(failure);
+    }
+
+    private static async Task CheckWindowAsync(Dispatcher dispatcher)
+    {
+        var trip = Loop();
+        using var view = new MapViewportViewModel(trip, new Direct2DFrameRenderer());
+        var window = new MapViewportWindow(view);
+        var folder = Directory.CreateTempSubdirectory("Landmark view ");
+        try
+        {
+            await view.ResizeAsync(Size);
+            await view.LoadAsync();
+            await dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+            Assert.IsType<ToggleButton>(window.FindName("LandmarkToggle")).IsChecked = true;
+            var list = Assert.IsType<ListBox>(window.FindName("VisitList"));
+            Assert.True(list.Focusable);
+            var projection = new RouteGeometry(trip).GetBounds()!.Projection;
+            await view.FindAtPixelAsync(new FrameTransform(view.Camera, Size).WorldToScreen(projection.Project(Crossing)));
+            Assert.Equal(2, view.Visits.Length);
+            view.LongitudeInput = "-75";
+            view.LatitudeInput = "46";
+            await view.FindCoordinatesAsync();
+            Assert.Equal(2, list.Items.Count);
+            Assert.Equal(-1, list.SelectedIndex);
+            view.LandmarkName = "Return";
+            view.CreateLandmark();
+            Assert.Empty(trip.Landmarks);
+            list.SelectedIndex = 0;
+            await view.FitAsync();
+            var first = view.ProgressPercent;
+            list.SelectedIndex = 1;
+            Assert.True(view.ProgressPercent > first);
+            view.CreateLandmark();
+            await view.FitAsync();
+            var saved = Assert.Single(trip.Landmarks);
+            Assert.Equal(4, saved.Occurrence.StartIndex);
+            var path = Path.Combine(folder.FullName, "Loop.vmsproj");
+            var storage = new ProjectStorage();
+            var limits = new ResourceLimits(new());
+            await storage.SaveAsync(trip, path, limits);
+            var loaded = (await storage.OpenAsync(path, limits)).Project;
+            using var reader = new MapViewportViewModel(loaded, new Direct2DFrameRenderer(), readOnly: true);
+            await reader.ResizeAsync(Size);
+            await reader.LoadAsync();
+            Assert.Equal(saved, reader.SelectedLandmark);
+            Assert.Equal(view.ProgressPercent, reader.ProgressPercent);
+            var before = new byte[Size.ByteCount];
+            var after = new byte[Size.ByteCount];
+            view.Image!.CopyPixels(before, Size.Stride, 0);
+            reader.Image!.CopyPixels(after, Size.Stride, 0);
+            Assert.True(before.AsSpan().SequenceEqual(after));
+            reader.DistanceInput = "10";
+            await reader.FindDistanceAsync();
+            reader.LandmarkName = "Blocked";
+            reader.CreateLandmark();
+            Assert.Single(loaded.Landmarks);
+        }
+        finally { window.Close(); folder.Delete(true); }
+    }
+}

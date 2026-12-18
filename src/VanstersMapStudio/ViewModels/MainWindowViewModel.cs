@@ -44,6 +44,7 @@ public sealed class MainWindowViewModel(
         Project.MarginsChanged -= ProjectEdited;
         Project.IntroChanged -= OnIntroChanged;
         Project.LayersChanged -= ProjectEdited;
+        Project.LandmarksChanged -= ProjectEdited;
         FontReview?.Dispose();
         FontReview = null;
         Project.Sources.Changed -= ProjectEdited;
@@ -66,6 +67,7 @@ public sealed class MainWindowViewModel(
         DurationEditable = !IsReadOnly;
         ShowOutput(project.Output);
         project.LayersChanged += ProjectEdited;
+        project.LandmarksChanged += ProjectEdited;
         ReviewFonts(project);
         project.Sources.Changed += ProjectEdited;
         project.CommercialUse.Changed += ProjectEdited;

@@ -30,6 +30,7 @@ internal sealed record ProjectDocument(
     public SafeMargins Margins { get; init; } = SafeMargins.Default;
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public MapLabels? Labels { get; init; }
+    public ImmutableArray<Landmark> Landmarks { get; init; } = [];
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Guid? IconAssetId { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -58,6 +59,7 @@ internal sealed record ProjectDocument(
             CustomPhases = output.CustomPhases,
             Easing = output.Easing,
             Layers = project.Layers,
+            Landmarks = project.Landmarks,
             Labels = project.Labels == MapLabels.Default(project.Title, project.Region) ? null : project.Labels,
             IconAssetId = project.IconAssetId,
             BaseMap = project.BaseMap,

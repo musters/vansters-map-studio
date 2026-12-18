@@ -20,6 +20,7 @@ using Xunit;
 
 namespace VanstersMapStudio.Tests;
 
+[Collection("Compiled WPF windows")]
 public sealed class SafeAreaTests
 {
     private static AdventureProject Trip() => new("Trip", AdventureActivity.Hiking, "Lake", "North")

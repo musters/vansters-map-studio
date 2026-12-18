@@ -12,6 +12,7 @@ using Xunit;
 
 namespace VanstersMapStudio.Tests;
 
+[Collection("Compiled WPF windows")]
 public sealed class GpxImportTests : IDisposable, IPreviewService, IExportService
 {
     public bool CanRenderPreview => false;

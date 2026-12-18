@@ -20,7 +20,7 @@ public sealed class MapLabelLayout
         _entries = entries;
         HaloPixels = haloPixels;
     }
-    public string Role(int index) => _entries[index].Role;
+    public string Role(int index) => index < _entries.Length ? _entries[index].Role : "Landmark";
 
     public static MapLabelLayout Prepare(MapLabels labels, MapTheme theme, ProjectProjection projection,
         IFrameRenderer renderer, CancellationToken token = default)

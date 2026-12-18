@@ -240,6 +240,7 @@ public sealed class ProjectStorage : IProjectStorage
                 throw new InvalidDataException("Route processing requires a recorded GPX reference.");
             project.SetProcessing(document.Processing);
         }
+        project.RestoreLandmarks(document.Landmarks, token);
         return project;
     }
 

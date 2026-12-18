@@ -48,7 +48,7 @@ Drag the vertical dividers to resize the side panes. Drag the horizontal divider
 | Pane | What you can do |
 | --- | --- |
 | Project explorer | Save the project, import a recorded GPX, [reference route](#import-an-official-reference-route) or [offline map](#import-an-offline-map), review managed asset paths or jump to a section in Properties. |
-| Map preview | Inspect the current frame. Choose **Open map** for detailed navigation, styling, labels and layers. Closing the editor returns to the selected frame with applied changes. |
+| Map preview | Inspect the current frame. Choose **Open map** for navigation, [landmarks](#create-a-landmark), styling, labels and layers. Closing the editor returns to the selected frame with applied changes. |
 | Properties | Review the project summary, edit timing and presets, check fonts and inspect the route. Scroll for processing controls and asset warnings. |
 | Timeline | Drag to seek, play or pause, stop or step one frame at a time. For exact frame entry, choose **Open map → Intro preview**. |
 
@@ -232,7 +232,7 @@ The **Settings** limits for encoded bytes, width, height, pixel count, decoded b
 
 After importing or reopening a recorded route, choose **Open map** above the map preview. The window displays the route against the project background. It needs a usable recording with travel inside a segment. If the route spans unsupported UTM zones, the window explains the problem. No online tiles or video tools are required.
 
-The [route-only map](src/VanstersMapStudio.Core/Rendering/RouteOnlyMap.cs) works offline without a basemap. Use **Layers** to change the background color or hide the fill for a transparent preview. The renderer can also draw supplied landmark coordinates as stars with names. The current editor supports place names. Creating route landmarks and exporting intros and minimaps are planned separately.
+The [route-only map](src/VanstersMapStudio.Core/Rendering/RouteOnlyMap.cs) works offline without a basemap. Use **Layers** to change the background color or hide the fill for a transparent preview. Place names can appear anywhere in the project grid. A landmark belongs to a specific visit along the recorded route.
 
 | Action | Mouse | Keyboard |
 | --- | --- | --- |
@@ -242,6 +242,16 @@ The [route-only map](src/VanstersMapStudio.Core/Rendering/RouteOnlyMap.cs) works
 | Return to the workspace | Close the window | Esc |
 
 The status line shows the UTM grid's EPSG code and metres per rendered pixel. The preview follows display scaling and caps its longer side at 4,096 pixels to bound memory use. A fitted map refits on resize. After manual navigation, resizing keeps the camera centre and scale. Navigation works in read-only projects and does not change the saved project. Reopening the map starts with the full route.
+
+### Create a landmark
+
+1. Choose **Open map → Landmarks** (Alt+K). Click the recorded line, enter WGS84 longitude and latitude in decimal degrees and choose **Find coordinates**, or enter metres from the start and choose **Find distance**. Searching leaves intro preview.
+2. Check **Visits in route order**. Each result shows the segment, sample interval, cumulative metres and UTC time when available. A single match is selected automatically. For multiple matches, press Alt+V and use the arrow keys to choose a visit. The gold star and red progress line show where that visit falls on the trip.
+3. Press Alt+N, enter a name, then press Tab and Space to **Add landmark**. Close the map and press **Ctrl+S** to save the project.
+
+Clicks search within 10 rendered pixels. Coordinate searches use a 10 m radius. Zoom in or use distance to narrow crowded results. A gap adds no travel distance. Its two ends can appear at the same distance, each on its own segment. The space between them is never selectable as a route leg.
+
+Reopening the map highlights the most recently added landmark. Choose another under **Saved landmarks** or move **Progress** to return to the activity marker. The star and name follow the Markers and Labels layer settings. Read-only projects support inspection. Timed intro reveals and independent minimaps are still in development.
 
 ### Check safe areas
 

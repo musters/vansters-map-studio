@@ -18,6 +18,7 @@ using Xunit;
 
 namespace VanstersMapStudio.Tests;
 
+[Collection("Compiled WPF windows")]
 public sealed class FontResolutionTests
 {
     private const string Missing = "VMS Missing Fixture 61B85219";

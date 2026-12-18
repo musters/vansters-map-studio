@@ -623,7 +623,7 @@ Verification so far (REQ-013) — [File → Save](README.md#save-a-project) init
 
 **Visual checks** — Inspected two offscreen 960×540 frames. The activity icon stayed readable while passing a star, both stars appeared once it moved on and both names fit inside the frame.
 
-**Remaining** — Connect project landmarks after REQ-061 and reveal timing under REQ-064. Verify offline intro and minimap exports through the shared export safeguards when REQ-089 and REQ-092 are available.
+**Remaining** — REQ-061 connects the selected project landmark to the route preview. Connect reveal timing under REQ-064. Verify offline intro and minimap exports through the shared export safeguards when REQ-089 and REQ-092 are available.
 
 ### REQ-038 --- Map source registry
 
@@ -991,7 +991,13 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 **Acceptance criteria:**
 
 - [ ] A keyboard user can choose the second visit to the same coordinates. After save/reopen the same visit is highlighted and drives reveal and minimap progress. Gaps cannot be selected as traversed edges.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification so far (REQ-061)** — [Landmark tests](tests/VanstersMapStudio.Tests/LandmarkTests.cs) exercised the compiled visit list, click and coordinate searches, distance input, repeated vertices and interior crossings, gap endpoints, UTC interpolation, read-only access and rejection of mismatched anchors. Selecting the second pass and reopening restored the same landmark, progress and preview pixels. Two WPF tests initially failed during concurrent XAML loading. Grouping compiled window tests for sequential execution resolved the failures. Release built without warnings and all 445 tests passed with zero skips.
+
+**Visual checks** — Inspected the [landmark panel](README.md#create-a-landmark) offscreen on a synthetic crossing. The second visit showed the return leg in red and the gold star at the crossing with its chosen name.
+
+**Remaining** — Verify physical keyboard navigation, timed reveal under REQ-064 and the same occurrence in minimap progress under REQ-077 and REQ-078. Keep open for those checks.
 
 ### REQ-062 --- Edit landmark
 

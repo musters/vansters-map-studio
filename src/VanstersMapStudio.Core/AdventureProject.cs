@@ -10,7 +10,7 @@ public enum AdventureActivity { Hiking, Canoeing, RoadTrip }
 // Local display permission is separate from commercial video approval.
 public sealed record ReferencePreviewPermission(MapSource Source, string ContentSha256);
 
-public sealed class AdventureProject
+public sealed partial class AdventureProject
 {
     public Guid ProjectId { get; }
     public string Name { get; }

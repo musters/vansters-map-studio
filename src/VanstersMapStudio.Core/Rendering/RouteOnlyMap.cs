@@ -20,6 +20,7 @@ public sealed class RouteOnlyMap
 
     public FrameScene Scene { get; }
     public double TotalMetres => _progress.Distances.TotalMetres;
+    public LandmarkRoute LandmarkRoute(AdventureProject project) => new(project, _projection, _progress.Distances);
 
     private RouteOnlyMap(ProjectProjection projection, RouteProgress progress, MapTheme theme, FrameScene scene,
         SourceCredits? credits = null)
@@ -96,7 +97,7 @@ public sealed class RouteOnlyMap
 
     public FrameState At(int frameIndex, double metres, FrameCamera camera, FrameSize size,
         MapLabelLayout? labels, SafeMargins margins, ImmutableArray<VisibleLandmark> landmarks,
-        IconImage? icon = null, CancellationToken token = default)
+        IconImage? icon = null, CancellationToken token = default, bool highlightLandmark = false)
     {
         token.ThrowIfCancellationRequested();
         ArgumentOutOfRangeException.ThrowIfNegative(frameIndex);
@@ -106,7 +107,7 @@ public sealed class RouteOnlyMap
         int activityIndex = items.Length - 1;
         if (labels != null && Scene.Display.Labels.Draw)
             items = items.AddRange(labels.At(camera, size, margins, token, _theme.Text));
-        if (_credits?.ForFrame(Scene.Display, icon != null, margins, _theme.LabelFont) is { } block)
+        if (_credits?.ForFrame(Scene.Display, icon != null && !highlightLandmark, margins, _theme.LabelFont) is { } block)
             items = items.Add(block);
         if (landmarks.IsEmpty) return new(frameIndex, items);
 
@@ -132,7 +133,7 @@ public sealed class RouteOnlyMap
             result.Add(new MapText(origin, landmark.Name, _theme.LabelFont, _theme.Text)
                 { HaloPixels = labels?.HaloPixels ?? 0 });
         }
-        result.Add(activity);
+        if (!highlightLandmark) result.Add(activity);
         return new(frameIndex, result.ToImmutable());
     }
 }

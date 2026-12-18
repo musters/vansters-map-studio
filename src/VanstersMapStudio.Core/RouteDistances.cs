@@ -23,6 +23,8 @@ public sealed class RouteDistances
     public ImmutableArray<ImmutableArray<double>> CumulativeMetres { get; }
     public double TotalMetres { get; }
     public bool HasTravel => !_movingSegments.IsEmpty;
+    internal bool Matches(AdventureProject project) =>
+        _segments == project.RouteSegments || ReferenceEquals(this, project.Recording?.Distances);
 
     public RoutePosition? PositionAt(double metres)
     {
