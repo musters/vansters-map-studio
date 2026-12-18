@@ -39,6 +39,14 @@ public sealed class RouteOnlyMap
         return new(projection, progress, theme, new(theme.Background, progress.BaseStrokes) { Display = display });
     }
 
+    public RouteOnlyMap WithBaseMap(MapRaster raster)
+    {
+        ArgumentNullException.ThrowIfNull(raster);
+        var layers = Scene.Layers;
+        layers = layers[^1] is MapRaster ? layers.SetItem(layers.Length - 1, raster) : layers.Add(raster);
+        return new(_projection, _progress, _theme, Scene with { Layers = layers });
+    }
+
     public RouteOnlyMap WithStyle(MapTheme theme, LayerSettings display, CancellationToken token = default)
     {
         token.ThrowIfCancellationRequested();
@@ -47,7 +55,10 @@ public sealed class RouteOnlyMap
         var strokes = Scene.Layers;
         if (theme.Route != _theme.Route || theme.RouteWidthPixels != _theme.RouteWidthPixels ||
             theme.RouteCap != _theme.RouteCap || theme.RouteJoin != _theme.RouteJoin)
+        {
             strokes = _progress.CreateBaseStrokes(theme, token);
+            if (Scene.Layers[^1] is MapRaster raster) strokes = strokes.Add(raster);
+        }
         return new(_projection, _progress, theme, Scene with
         {
             Background = theme.Background, Layers = strokes, Display = display

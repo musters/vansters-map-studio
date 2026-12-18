@@ -131,6 +131,24 @@ public partial class MainWindow : Window
     private void ShortIntro(object sender, RoutedEventArgs e) => _model.ChooseIntroLength(shortIntro: true);
     private void StandardIntro(object sender, RoutedEventArgs e) => _model.ChooseIntroLength(shortIntro: false);
 
+    public static RoutedUICommand ManageMap { get; } = new("Offline map", nameof(ManageMap), typeof(MainWindow));
+    private void CanManageMap(object sender, CanExecuteRoutedEventArgs e) =>
+        e.CanExecute = _settingsLoaded && _model.CanManageMap;
+
+    private void ManageOfflineMap(object sender, ExecutedRoutedEventArgs e)
+    {
+        if (_model.Project?.BaseMap != null)
+        {
+            _model.ToggleMap();
+            return;
+        }
+        _preview?.Pause();
+        var dialog = new OpenFileDialog { Title = "Choose a georeferenced map", Filter = "North-up PNG|*.png" };
+        if (dialog.ShowDialog(this) != true) return;
+        new MapImportWindow(_model, new MapImportViewModel(dialog.FileName, _preview?.MapEpsg)) { Owner = this }.ShowDialog();
+        CommandManager.InvalidateRequerySuggested();
+    }
+
     public static RoutedUICommand ImportGpx { get; } = new("Import recorded GPX", nameof(ImportGpx), typeof(MainWindow));
     private CancellationTokenSource? _importing;
 

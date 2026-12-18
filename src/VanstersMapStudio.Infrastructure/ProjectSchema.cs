@@ -33,6 +33,8 @@ internal sealed record ProjectDocument(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Guid? IconAssetId { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public OfflineMap? BaseMap { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Guid? RecordingAssetId { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public RouteProcessingSettings? Processing { get; init; }
@@ -54,6 +56,7 @@ internal sealed record ProjectDocument(
             Layers = project.Layers,
             Labels = project.Labels == MapLabels.Default(project.Title, project.Region) ? null : project.Labels,
             IconAssetId = project.IconAssetId,
+            BaseMap = project.BaseMap,
             RecordingAssetId = project.RecordingAssetId,
             Processing = project.Processing == RouteProcessingSettings.Original ? null : project.Processing
         };

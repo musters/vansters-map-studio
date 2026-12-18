@@ -44,6 +44,13 @@ public sealed class ManagedAssetStore(AdventureProject project, ProjectAssets fi
         return asset;
     }
 
+    public static Task<ProjectAsset> StoreApprovedMapAsync(ProjectAssets files, ResourceLimits limits,
+        Stream input, Guid sourceId, string digest, CancellationToken token)
+    {
+        if (!ContentHash.IsValid(digest)) throw new ArgumentException("Provide the approved map digest.", nameof(digest));
+        return StoreAsync(files, limits, input, sourceId, AssetKind.Map, digest, token);
+    }
+
     // Recording import commits metadata on the UI thread only after the entire copy succeeds.
     public static async Task<ProjectAsset> StoreIconAsync(ProjectAssets files, ResourceLimits limits,
         byte[] validatedBytes, Guid sourceId, CancellationToken token)

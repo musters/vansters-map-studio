@@ -1,0 +1,83 @@
+<Window x:Class="VanstersMapStudio.Views.MapImportWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Import offline map" Width="540" Height="720" MinWidth="470" MinHeight="420"
+        WindowStartupLocation="CenterOwner">
+    <Window.Resources>
+        <Style TargetType="TextBox">
+            <Setter Property="Padding" Value="4,3"/>
+            <Setter Property="MaxLength" Value="1024"/>
+        </Style>
+    </Window.Resources>
+    <DockPanel Margin="16">
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+            <CheckBox Name="Permission" Content="I have permission to copy this PNG into the project." Margin="0,0,0,4"
+                      IsChecked="{Binding Approved}" IsEnabled="{Binding IsEnabled, ElementName=Form}"/>
+            <TextBlock Text="Third-party commercial use requires a separate export review." Margin="0,0,0,4" TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding Error}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                <Button Name="ImportButton" Content="_Import" Click="Import" IsDefault="True" Padding="16,5"/>
+                <Button Content="_Cancel" Click="Cancel" Margin="8,0,0,0" Padding="16,5"/>
+            </StackPanel>
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Name="Form" Margin="0,0,12,0">
+                <TextBlock Text="{Binding FileName}" TextWrapping="Wrap" FontSize="17" FontWeight="SemiBold"/>
+                <TextBlock Text="{Binding GridHint}" Margin="0,6"/>
+                <Label Content="Map _EPSG code (digits only)" Target="{Binding ElementName=Code}"/>
+                <TextBox Name="Code" Text="{Binding Epsg, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBlock Text="Choose a world file or enter the four outer pixel edges in UTM metres. The PNG must face north without rotation or shear."
+                           TextWrapping="Wrap" Margin="0,10"/>
+                <DockPanel>
+                    <Button Content="_World file…" Click="Browse" Padding="8,4"/>
+                    <Button Content="Clear" Click="ClearWorld" Margin="4,0,8,0" Padding="8,4"/>
+                    <TextBlock Text="{Binding WorldPath}" TextTrimming="CharacterEllipsis" ToolTip="{Binding WorldPath}" VerticalAlignment="Center"/>
+                </DockPanel>
+                <UniformGrid Columns="2" Margin="0,4">
+                    <UniformGrid.Style>
+                        <Style TargetType="UniformGrid">
+                            <Setter Property="IsEnabled" Value="False"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding WorldPath}" Value="">
+                                    <Setter Property="IsEnabled" Value="True"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </UniformGrid.Style>
+                    <StackPanel Margin="0,0,6,0">
+                        <Label Content="West (left)" Target="{Binding ElementName=WestInput}"/>
+                        <TextBox Name="WestInput" Text="{Binding West, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,6,0">
+                        <Label Content="North (top)" Target="{Binding ElementName=NorthInput}"/>
+                        <TextBox Name="NorthInput" Text="{Binding North, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,6,0">
+                        <Label Content="East (right)" Target="{Binding ElementName=EastInput}"/>
+                        <TextBox Name="EastInput" Text="{Binding East, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,6,0">
+                        <Label Content="South (bottom)" Target="{Binding ElementName=SouthInput}"/>
+                        <TextBox Name="SouthInput" Text="{Binding South, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                </UniformGrid>
+                <Separator Margin="0,10"/>
+                <CheckBox Content="I created this map entirely from my own artwork" IsChecked="{Binding Original}"/>
+                <Label Content="Provider or creator" Target="{Binding ElementName=ProviderInput}"/>
+                <TextBox Name="ProviderInput" Text="{Binding Provider, UpdateSourceTrigger=PropertyChanged}"/>
+                <Label Content="Dataset version" Target="{Binding ElementName=VersionInput}"/>
+                <TextBox Name="VersionInput" Text="{Binding Version, UpdateSourceTrigger=PropertyChanged}"/>
+                <Label Content="Licence or ownership" Target="{Binding ElementName=LicenceInput}"/>
+                <TextBox Name="LicenceInput" Text="{Binding Licence, UpdateSourceTrigger=PropertyChanged}"/>
+                <Label Content="Required attribution (enter None if none required)" Target="{Binding ElementName=CreditInput}"/>
+                <TextBox Name="CreditInput" Text="{Binding Credit, UpdateSourceTrigger=PropertyChanged}"/>
+                <Label Content="Permitted use" Target="{Binding ElementName=PermittedInput}"/>
+                <TextBox Name="PermittedInput" Text="{Binding Permitted, UpdateSourceTrigger=PropertyChanged}"/>
+                <Label Content="Public source URL (optional)" Target="{Binding ElementName=UrlInput}"/>
+                <TextBox Name="UrlInput" Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}"/>
+                <Label Content="Acquisition date" Target="{Binding ElementName=AcquiredInput}"/>
+                <DatePicker Name="AcquiredInput" SelectedDate="{Binding Acquired}"/>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

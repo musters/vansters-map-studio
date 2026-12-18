@@ -68,7 +68,20 @@ public sealed class AdventureProject
     }
 
     public DateOnly? Date { get; }
-    public ProjectGrid? Grid { get; }
+    public ProjectGrid? Grid { get; private set; }
+    public OfflineMap? BaseMap { get; private set; }
+
+    public void AttachBaseMap(OfflineMap map, ProjectGrid grid)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        if (BaseMap != null || (Grid != null && Grid != grid) || map.Extent == null ||
+            map.Width <= 0 || map.Height <= 0 || !Assets.TryGetValue(map.AssetId, out var asset) ||
+            asset.Kind != AssetKind.Map || Sources.Find(asset.SourceId)?.Origin == SourceOrigin.UserRecording)
+            throw new System.IO.InvalidDataException("Invalid offline map reference or project grid.");
+        map.Extent.Validate(new ProjectProjection(grid));
+        Grid = grid;
+        BaseMap = map;
+    }
     private ImmutableArray<ImmutableArray<Wgs84Point>> _segments = [];
     public ImmutableArray<ImmutableArray<Wgs84Point>> RouteSegments { get => _segments; init => _segments = value; }
     public Guid? IconAssetId { get; private set; }

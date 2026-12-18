@@ -226,6 +226,8 @@ public sealed class ProjectStorage : IProjectStorage
         foreach (var asset in document.Assets)
             project.RegisterAsset(asset);
         project.SelectIcon(document.IconAssetId);
+        if (document.BaseMap is { } map)
+            project.AttachBaseMap(map, project.Grid ?? throw new InvalidDataException("Offline maps need a saved UTM grid."));
         if (document.RecordingAssetId is Guid recordingId)
             project.AttachRecording(recordingId, null);
         if (document.Processing != null)

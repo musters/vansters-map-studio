@@ -291,7 +291,8 @@ public sealed class MainWindowViewModel(
     public int SegmentCount { get => _segmentCount; private set => SetProperty(ref _segmentCount, value); }
     private bool _isImporting;
     public bool IsImporting { get => _isImporting; private set => SetProperty(ref _isImporting, value); }
-    public bool IsBusy => IsOpening || IsSaving || IsImporting;
+    private bool _importingMap;
+    public bool IsBusy => IsOpening || IsSaving || IsImporting || _importingMap;
     public bool CanImport => importer != null && !IsBusy && !IsReadOnly && _saved != null && SegmentCount == 0;
 
     public async Task<bool> ImportRecordingAsync(string path, CancellationToken token = default)
@@ -562,10 +563,46 @@ public sealed class MainWindowViewModel(
         WorkspacePreview = null;
     }
 
+    public string? BaseMapSummary { get; private set => SetProperty(ref field, value); }
+    public string MapAction { get; private set => SetProperty(ref field, value); } = "Import map…";
+    public bool CanManageMap => CanOpenMap && !IsReadOnly && ProjectPath != null;
+
+    public void ToggleMap()
+    {
+        if (!CanManageMap || Project?.BaseMap == null) return;
+        var layers = Project.Layers;
+        Project.SetLayers(layers with { Terrain = new(!layers.Terrain.Visible, layers.Terrain.OpacityPercent) });
+        RefreshWorkspace(WorkspacePreview?.IntroFrame ?? 0);
+    }
+
+    private OfflineMapStore MapStore() => new(Project!, Path.GetDirectoryName(ProjectPath!)!, new ResourceLimits(settings.Current));
+
+    public async Task ImportMapAsync(MapImportViewModel draft, CancellationToken token)
+    {
+        if (!CanManageMap || Project!.BaseMap != null)
+            throw new InvalidOperationException("Save a writable project with a route and no existing map first.");
+        WorkspacePreview?.Pause();
+        _importingMap = true;
+        try
+        {
+            await draft.ImportAsync(MapStore(), token);
+            RefreshWorkspace(WorkspacePreview?.IntroFrame ?? 0);
+            SaveStatus = "Offline map imported. Save the project to keep its placement and source.";
+        }
+        finally { _importingMap = false; }
+    }
+
     public void RefreshWorkspace(int frame)
     {
         SuspendWorkspace();
         if (Project == null) return;
+        MapAction = Project.BaseMap == null ? "Import map…" : Project.Layers.Terrain.Visible ? "Hide map" : "Show map";
+        BaseMapSummary = null;
+        if (Project.BaseMap is { } map)
+        {
+            var source = Project.Sources.Find(Project.Assets[map.AssetId].SourceId)!;
+            BaseMapSummary = $"{source.Provider} · {source.DatasetVersion}\nEPSG:{map.Extent.Epsg} · {map.Width}×{map.Height} px\n{source.Attribution}";
+        }
         WorkspaceAssets = [.. Project.Assets.Values.OrderBy(a => a.RelativePath, StringComparer.OrdinalIgnoreCase)];
         PreviewHint = SegmentCount > 0 || Project.RecordingAssetId != null
             ? "Check the recording and asset warnings. The map needs two distinct points in one segment."
@@ -585,7 +622,8 @@ public sealed class MainWindowViewModel(
     }
 
     private MapViewportViewModel NewViewport(bool readOnly) => new(Project!, renderer!, readOnly,
-        ProjectPath == null ? null : new IconStore(Project!, Path.GetDirectoryName(ProjectPath)!, new ResourceLimits(settings.Current)));
+        ProjectPath == null ? null : new IconStore(Project!, Path.GetDirectoryName(ProjectPath)!, new ResourceLimits(settings.Current)),
+        maps: ProjectPath == null || Project!.BaseMap == null ? null : MapStore());
 
     public bool CanExport => export.CanExport;
 }

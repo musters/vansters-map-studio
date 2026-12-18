@@ -28,6 +28,23 @@ public class StartupTests
                     window.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
                     Assert.Equal("Vansters Map Studio", window.Title);
                     Assert.Same(model, window.DataContext);
+                    var mapDraft = new ViewModels.MapImportViewModel("example.png", 32610);
+                    var mapDialog = new MapImportWindow(model, mapDraft);
+                    try
+                    {
+                        window.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+                        var west = Assert.IsType<TextBox>(mapDialog.FindName("WestInput"));
+                        Assert.True(west.IsEnabled);
+                        mapDraft.WorldPath = "example.pngw";
+                        Assert.False(west.IsEnabled);
+                        Assert.IsType<TextBox>(mapDialog.FindName("Code")).Text = "32610";
+                        Assert.Equal("32610", mapDraft.Epsg);
+                        var permission = Assert.IsType<CheckBox>(mapDialog.FindName("Permission"));
+                        Assert.False(permission.IsChecked);
+                        permission.IsChecked = true;
+                        Assert.True(mapDraft.Approved);
+                    }
+                    finally { mapDialog.Close(); }
                     var projectDialog = new NewProjectWindow(model);
                     try
                     {

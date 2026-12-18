@@ -13,7 +13,8 @@ using VanstersMapStudio.Mvvm;
 namespace VanstersMapStudio.ViewModels;
 
 public sealed partial class MapViewportViewModel(AdventureProject project,
-    IFrameRenderer renderer, bool readOnly = false, IconStore? icons = null, TimeProvider? clock = null)
+    IFrameRenderer renderer, bool readOnly = false, IconStore? icons = null, TimeProvider? clock = null,
+    OfflineMapStore? maps = null)
     : ObservableObject, IDisposable
 {
     private readonly RouteGeometry _route = new(project);
@@ -60,6 +61,7 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
     public string Status { get => _status; private set => SetProperty(ref _status, value); }
     public FrameCamera Camera { get; private set; }
     public FrameSize Size { get; private set; }
+    public int? MapEpsg => _bounds?.Projection.TargetEpsg;
 
     private readonly ProjectOutput _output = project.Output;
     public int LastIntroFrame { get; } = project.Intro.LastFrameIndex;
@@ -186,7 +188,7 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
             await RefreshAsync();
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
-        catch (Exception error) when (IsIconFailure(error))
+        catch (Exception error) when (IsImageFailure(error))
         {
             MarkerError = error is InvalidDataException ? error.Message :
                 "Could not import the icon. Check the image format, permissions and project folder.";
@@ -205,7 +207,7 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
         return RefreshAsync();
     }
 
-    private static bool IsIconFailure(Exception error) => error is IOException or InvalidDataException or
+    private static bool IsImageFailure(Exception error) => error is IOException or InvalidDataException or
         UnauthorizedAccessException or NotSupportedException or ArgumentException or FormatException or
         InvalidOperationException or COMException or OverflowException or XmlException or OutOfMemoryException;
 
@@ -284,6 +286,22 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
                 return (extent, RouteOnlyMap.Prepare(_route, extent.Projection, theme, display, token));
             }, token);
             if (token.IsCancellationRequested) return;
+            if (project.BaseMap is { } selected && display.Terrain.Visible)
+            {
+                try
+                {
+                    if (maps == null) throw new InvalidDataException("Open the saved project to verify its map.");
+                    var raster = await maps.LoadAsync(selected, token);
+                    if (token.IsCancellationRequested) return;
+                    map = map.WithBaseMap(raster);
+                }
+                catch (Exception error) when (IsImageFailure(error))
+                {
+                    string detail = error is InvalidDataException ? error.Message : "Check the managed PNG and Settings.";
+                    Status = $"Offline map unavailable. {detail} Restore it or hide the map in Project explorer.";
+                    return;
+                }
+            }
             if (icons?.Selected is Guid id)
             {
                 try
@@ -291,7 +309,7 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
                     _customImage = await icons.LoadAsync(id, token);
                     IconStatus = $"Custom icon · {icons.Creator}";
                 }
-                catch (Exception error) when (IsIconFailure(error))
+                catch (Exception error) when (IsImageFailure(error))
                 {
                     IconStatus = "Custom icon unavailable. Showing built-in preview. Check the original managed file.";
                 }

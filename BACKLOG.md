@@ -588,15 +588,19 @@ Verification so far (REQ-013) — [File → Save](README.md#save-a-project) init
 ### REQ-036 --- Offline base map import
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-046, REQ-015, REQ-038, REQ-121
 
 **Requirement:** Import a georeferenced raster with explicit CRS and extent or world file. Require a matching project UTM CRS initially and document QGIS reprojection and export. Diagnose unsupported transforms.
 
 **Acceptance criteria:**
 
-- [ ] Raster and route align at known control points without network access.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Raster and route align at known control points without network access.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Offline map import and QGIS preparation](README.md#import-an-offline-map) cover north-up PNGs in the project UTM grid. [Offline tests](tests/VanstersMapStudio.Tests/OfflineMapTests.cs) imported explicit edges and world files, reopened without the originals and checked three native raster pixels and a projected route vertex using the [independent controls](docs/accuracy.md#synthetic-raster-and-viewport). Checks also covered unsupported transforms, wrong CRS, disjoint bounds, permission, invalid URLs, resource limits, cancellation, damaged files, read-only access and hiding a changed map. Release built without warnings. All 421 tests passed with no skips.
+
+**Visual checks** — Inspected the compiled WPF dialog and workspace offscreen. A synthetic 900×700 terrain image appeared beneath the route, progress, marker and labels at frame 228. Copy permission stays visible below the scrollable form. Real recording and licensed map alignment remain part of release verification.
 
 ### REQ-037 --- Route-only fallback
 
@@ -631,6 +635,8 @@ Verification so far (REQ-013) — [File → Save](README.md#save-a-project) init
 - [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
 Verification so far (REQ-038) — The [project registry](README.md#map-sources) resolves visible layer references in order and identifies missing links. Tests cover shared records, local recordings and artwork, offline third-party data, JSON round trips, invalid metadata, duplicate IDs and separate projects. The Release build passed with all 141 tests. Keep open until actual imported and composited layers supply their source references.
+
+REQ-036 now links the managed terrain asset to a persisted source record. Other imported layers and the full visible composition still need verification.
 
 ### REQ-039 --- Licence approval
 
@@ -1812,6 +1818,8 @@ Verification so far (REQ-088) — Settings checks both versions and libx264 avai
 - [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
 **Verification** — Settings expose all nine limits with version 1 compatibility, documented bounds, capacity checks and confirmation for increases. The build passed without warnings and all 55 tests passed. Tests cover restart, a growing stream, compressed PNG metadata, row pitch overflow, cache and sample counts, rejected increases and invalid files. REQ-012 and REQ-021 verified project and GPX reader limits. Keep open for raster import and cache enforcement.
+
+REQ-036 checks encoded bytes, dimensions, pixel count, decoded size and the cache budget before allocating the map. The managed copy also enforces the file limit while streaming. Keep open for aggregate cache enforcement.
 
 ### REQ-122 --- Concurrent editing and save conflicts
 

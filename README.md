@@ -47,7 +47,7 @@ Drag the vertical dividers to resize the side panes. Drag the horizontal divider
 
 | Pane | What you can do |
 | --- | --- |
-| Project explorer | Save the project, import a recorded GPX, review managed asset paths or jump to a section in Properties. |
+| Project explorer | Save the project, import a recorded GPX or [offline map](#import-an-offline-map), review managed asset paths or jump to a section in Properties. |
 | Map preview | Inspect the current frame. Choose **Open map** for detailed navigation, styling, labels and layers. Closing the editor returns to the selected frame with applied changes. |
 | Properties | Review the project summary, edit timing and presets, check fonts and inspect the route. Scroll for processing controls and asset warnings. |
 | Timeline | Drag to seek, play or pause, stop or step one frame at a time. For exact frame entry, choose **Open map → Intro preview**. |
@@ -186,6 +186,37 @@ The [camera fit calculation](src/VanstersMapStudio.Core/Rendering/RouteBounds.cs
 
 The camera preserves the frame aspect ratio and reserves 5% of the shorter frame dimension on each side by default. Callers can specify padding in physical pixels. For a single location, the shorter side inside the padding spans 100 metres. Bounds cover point locations. Allow extra padding for stroke widths, symbols and labels. Choose **Fit route** in the map window to restore this framing.
 
+### Import an offline map
+
+Use one static, north-up PNG per saved project. The map must overlap the recorded route bounds and use the same WGS84 UTM zone and hemisphere. Find the project's EPSG code under the timeline after the route loads. The app works locally and never fetches a source URL or downloads tiles.
+
+1. In a writable project with a route, choose **Project explorer → Import map**. Select a PNG that you have permission to copy.
+2. Enter the **map’s EPSG code** as digits. If it differs from the project code, reproject the map before importing it. Changing the number alone will misplace the image.
+3. Choose **World file** for a matching `.pgw`, `.pngw` or `.wld`. Alternatively, enter the west, north, east and south **outer edges** of the PNG in projected metres. Use **Clear** to return to manual entry.
+4. Enter the provider, dataset version, licence, attribution, permitted use and acquisition date. Include a public source URL where applicable. Only mark original artwork when you created the whole map. Confirm permission to copy, then choose **Import**.
+5. Inspect known features at multiple zoom levels using **Open map**. Save with **Ctrl+S**. The project keeps the UTM grid, placement, dimensions, source terms and a verified copy under `Assets/Maps`. You can move the project folder without the original PNG or world file. Commercial video review remains separate.
+
+Choose **Hide map** to preview the route alone or **Show map** to restore the terrain layer. Save to retain visibility. If the managed copy is missing or changed, a visible map blocks the preview. Restore the original managed bytes and reopen the project. Hiding allows inspection but saving still requires intact project assets.
+
+The [world file convention](https://gdal.org/en/stable/drivers/raster/wld.html) uses six lines with decimal points. Enter positive horizontal pixel size, zero, zero, negative vertical pixel size and the easting and northing of the top-left pixel **center**. The importer applies the half-pixel offset. World files are limited to 4 KiB. Rotation, shear, flipped axes and geographic degrees are unsupported. For the [960×720 control raster](docs/accuracy.md#synthetic-raster-and-viewport) in EPSG:32610 the world file is
+
+```text
+2
+0
+0
+-2
+765015.641
+3806713.134
+```
+
+The **Settings** limits for encoded bytes, width, height, pixel count, decoded bytes and cache apply. The stored preview needs four bytes per pixel, plus temporary memory for decoding and rendering. Reduce the export extent or dimensions if the map exceeds the limits.
+
+#### Prepare the map in QGIS
+
+1. Load the permitted local data in QGIS and verify its actual source CRS. In **Project → Properties → CRS**, choose the EPSG code shown in Vansters Map Studio. QGIS [reprojects the layers for display](https://docs.qgis.org/latest/en/docs/user_manual/working_with_projections/working_with_projections.html) when the project uses that CRS.
+2. Set canvas rotation to zero. Frame the route with extra coverage for the wide opening view. Keep the map inside the project zone and hemisphere. Hide the route and any decorations you do not want baked into the PNG.
+3. Use **Project → Import/Export → Export Map to Image**. Choose the pixel dimensions, enable georeferencing and save as PNG. Keep the matching world file with the PNG until import. See the [QGIS map export guide](https://docs.qgis.org/latest/en/docs/user_manual/map_views/map_view.html).
+
 ### Explore the route map
 
 After importing or reopening a recorded route, choose **Open map** above the map preview. The window displays the route against the project background. It needs a usable recording with travel inside a segment. If the route spans unsupported UTM zones, the window explains the problem. No online tiles or video tools are required.
@@ -276,7 +307,7 @@ Enter a six-digit color such as `#F7D36B`. Valid changes appear immediately and 
 
 The viewport and export renderer use the same [drawing order](src/VanstersMapStudio.Core/Rendering/LayerOrder.cs). From back to front, the default is background → terrain → water → roads → reference route → recorded route → markers → labels → attribution.
 
-Each scene can reorder the middle layers in code. Background stays first and attribution stays last at full opacity. Within a layer, items draw in insertion order, with frame-specific items after static ones. This lets progress cover the recorded route while labels remain visible above it. Terrain, water, roads and reference routes await their import workflows. Reference routes default to hidden in projects.
+Each scene can reorder the middle layers in code. Background stays first and attribution stays last at full opacity. Within a layer, items draw in insertion order, with frame-specific items after static ones. This lets progress cover the recorded route while labels remain visible above it. Offline maps use the terrain layer. Separate water, roads and reference routes await their import workflows. Reference routes default to hidden in projects.
 
 ### Surface distance
 
@@ -380,7 +411,7 @@ The importer must supply the expected digest of an approved map. A mismatch canc
 
 Each adventure project has its own [source registry](src/VanstersMapStudio.Core/MapSourceRegistry.cs). A source records the provider, dataset version, licence, attribution, acquisition date, permitted use and an optional public web address. The registry stores the address without visiting it. User recordings and original artwork are local sources. Third-party data keeps its third-party status even when supplied offline.
 
-Layers can share a source ID. The registry checks visible layer references in composition order and identifies a missing link by layer name. The registry currently runs in Core. Map dataset import and source editing are planned separately.
+Layers can share a source ID. The registry checks visible layer references in composition order and identifies a missing link by layer name. Offline map import links the managed PNG to its source. Source editing is planned separately.
 
 ### Commercial video review
 

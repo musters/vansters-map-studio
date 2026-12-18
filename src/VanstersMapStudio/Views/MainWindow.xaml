@@ -15,6 +15,7 @@
         </Style>
     </Window.Style>
     <Window.CommandBindings>
+        <CommandBinding Command="{x:Static views:MainWindow.ManageMap}" CanExecute="CanManageMap" Executed="ManageOfflineMap"/>
         <CommandBinding Command="{x:Static views:MainWindow.OpenMap}" CanExecute="CanOpenMap" Executed="ShowMap"/>
         <CommandBinding Command="{x:Static views:MainWindow.CollapsePositions}" CanExecute="CanCollapse" Executed="Collapse"/>
         <CommandBinding Command="{x:Static views:MainWindow.ResetProcessing}" CanExecute="CanReset" Executed="Reset"/>
@@ -137,6 +138,9 @@
                             <Button Content="Save project" Style="{StaticResource ExplorerLink}" Command="ApplicationCommands.Save"/>
                             <Button Content="Import GPX…" Style="{StaticResource ExplorerLink}" Command="{x:Static views:MainWindow.ImportGpx}"
                                     ToolTipService.ShowOnDisabled="True" ToolTip="Save a writable project without a route first."/>
+                            <Button Content="{Binding MapAction}" Style="{StaticResource ExplorerLink}" Command="{x:Static views:MainWindow.ManageMap}"
+                                    ToolTipService.ShowOnDisabled="True" ToolTip="Use a saved, writable project with a route. Import a north-up PNG in the route’s UTM grid, or toggle its visibility."/>
+                            <TextBlock Text="{Binding BaseMapSummary}" TextWrapping="Wrap" Margin="2,4"/>
                             <TextBlock Text="{Binding WorkspaceAssets.Length, StringFormat='Assets  ·  {0}'}" FontWeight="SemiBold" Margin="2,12,0,4"/>
                             <ItemsControl x:Name="AssetList" ItemsSource="{Binding WorkspaceAssets}">
                                 <ItemsControl.ItemTemplate>

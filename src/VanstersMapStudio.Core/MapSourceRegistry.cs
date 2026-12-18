@@ -24,7 +24,7 @@ public sealed record MapSource
     [JsonIgnore]
     public bool IsLocal => Origin is SourceOrigin.UserRecording or SourceOrigin.OriginalArtwork;
 
-    internal void Validate()
+    public void Validate()
     {
         if (Id == Guid.Empty)
             throw new ArgumentException("A source needs a stable ID.", nameof(Id));
