@@ -22,6 +22,23 @@ public partial class MapViewportWindow : Window
         _model = model;
         InitializeComponent();
         DataContext = model;
+        model.PropertyChanged += PlaybackChanged;
+    }
+
+    private void PlaybackChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(_model.IsPlaying)) return;
+        if (_model.IsPlaying) CompositionTarget.Rendering += DisplayFrame;
+        else CompositionTarget.Rendering -= DisplayFrame;
+    }
+
+    private void DisplayFrame(object? sender, EventArgs e) => _ = _model.AdvancePlaybackAsync();
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _model.Pause();
+        _model.PropertyChanged -= PlaybackChanged;
+        base.OnClosed(e);
     }
 
     private async void LoadMap(object sender, RoutedEventArgs e)
@@ -76,6 +93,7 @@ public partial class MapViewportWindow : Window
 
     private void EditLabels(object sender, RoutedEventArgs e)
     {
+        _model.Pause();
         new MapLabelsWindow(_model) { Owner = this }.ShowDialog();
         Surface.Focus();
     }
@@ -88,6 +106,7 @@ public partial class MapViewportWindow : Window
 
     private async void ImportIcon(object sender, RoutedEventArgs e)
     {
+        _model.Pause();
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
             Title = "Import activity icon", Filter = "PNG or simple SVG|*.png;*.svg", CheckFileExists = true
@@ -101,6 +120,16 @@ public partial class MapViewportWindow : Window
     private async void UseBuiltIn(object sender, RoutedEventArgs e) => await _model.UseBuiltInAsync();
 
     private async void ApplyMarker(object sender, RoutedEventArgs e) => await _model.ApplyMarkerAsync();
+
+    private void TogglePlayback(object sender, RoutedEventArgs e)
+    {
+        if (_model.IsPlaying) _model.Pause();
+        else _model.Play();
+    }
+
+    private void StopPlayback(object sender, RoutedEventArgs e) => _model.Stop();
+    private void StepBack(object sender, RoutedEventArgs e) => _model.StepBack();
+    private void StepForward(object sender, RoutedEventArgs e) => _model.StepForward();
 
     private void SeekFirst(object sender, RoutedEventArgs e) => _model.IntroFrame = 0;
     private void SeekLast(object sender, RoutedEventArgs e) => _model.IntroFrame = _model.LastIntroFrame;

@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:views="clr-namespace:VanstersMapStudio.Views"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Width="1024" Height="720"
+        Width="1180" Height="760" MinWidth="880" MinHeight="540"
         WindowStartupLocation="CenterScreen" Loaded="OnLoaded">
     <Window.Style>
         <Style TargetType="Window">
@@ -61,8 +61,27 @@
                 </Style>
             </Button.Style>
         </Button>
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <Grid Margin="32">
+        <Grid>
+            <Grid.Resources>
+                <Style x:Key="PaneHeading" TargetType="TextBlock">
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                    <Setter Property="FontSize" Value="15"/>
+                    <Setter Property="Margin" Value="12,10"/>
+                </Style>
+                <Style x:Key="PaneDivider" TargetType="GridSplitter">
+                    <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.ControlLightBrushKey}}"/>
+                    <Setter Property="HorizontalAlignment" Value="Stretch"/>
+                    <Setter Property="VerticalAlignment" Value="Stretch"/>
+                    <Setter Property="ResizeBehavior" Value="PreviousAndNext"/>
+                    <Setter Property="ShowsPreview" Value="True"/>
+                    <Setter Property="KeyboardIncrement" Value="10"/>
+                </Style>
+                <Style x:Key="ExplorerLink" TargetType="Button">
+                    <Setter Property="HorizontalContentAlignment" Value="Left"/>
+                    <Setter Property="Padding" Value="8,5"/>
+                    <Setter Property="Margin" Value="0,0,0,5"/>
+                </Style>
+            </Grid.Resources>
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                     <StackPanel.Style>
                         <Style TargetType="StackPanel">
@@ -80,7 +99,144 @@
                     <Button Content="_Open project…" Command="ApplicationCommands.Open" Padding="20,9"
                             Margin="0,10,0,0" HorizontalAlignment="Center"/>
                 </StackPanel>
-                <StackPanel x:Name="ProjectSummary" MaxWidth="650" VerticalAlignment="Center">
+            <Grid x:Name="Workspace">
+                <Grid.Style>
+                    <Style TargetType="Grid">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Project}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Grid.Style>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="18*" MinWidth="158"/>
+                    <ColumnDefinition Width="5"/>
+                    <ColumnDefinition Width="52*" MinWidth="370"/>
+                    <ColumnDefinition Width="5"/>
+                    <ColumnDefinition Width="30*" MinWidth="278"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Border Grid.Row="1" Grid.ColumnSpan="5" Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}">
+                    <TextBlock x:Name="SaveStatus" Text="{Binding SaveStatus}" ToolTip="{Binding SaveStatus}" Margin="12,5"
+                               TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
+                </Border>
+                <DockPanel x:Name="Explorer" AutomationProperties.Name="Project explorer">
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource PaneHeading}" Text="Project explorer"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="10,0,10,10">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Project.Name}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="2,4,0,10"/>
+                            <Button Content="Project details" Style="{StaticResource ExplorerLink}" Click="ShowDetails"/>
+                            <Button Content="Recorded route" Style="{StaticResource ExplorerLink}" Click="ShowRoute"/>
+                            <Button Content="Intro and presets" Style="{StaticResource ExplorerLink}" Click="ShowIntro"/>
+                            <Button Content="Fonts and rights" Style="{StaticResource ExplorerLink}" Click="ShowFonts"/>
+                            <Separator Margin="0,8"/>
+                            <Button Content="Save project" Style="{StaticResource ExplorerLink}" Command="ApplicationCommands.Save"/>
+                            <Button Content="Import GPX…" Style="{StaticResource ExplorerLink}" Command="{x:Static views:MainWindow.ImportGpx}"
+                                    ToolTipService.ShowOnDisabled="True" ToolTip="Save a writable project without a route first."/>
+                            <TextBlock Text="{Binding WorkspaceAssets.Length, StringFormat='Assets  ·  {0}'}" FontWeight="SemiBold" Margin="2,12,0,4"/>
+                            <ItemsControl x:Name="AssetList" ItemsSource="{Binding WorkspaceAssets}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,8,0,0">
+                                            <TextBlock Text="{Binding Kind}" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding RelativePath}" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+                <GridSplitter x:Name="ExplorerSplitter" Grid.Column="1" Style="{StaticResource PaneDivider}"
+                              ResizeDirection="Columns" AutomationProperties.Name="Resize project explorer"/>
+                <Grid Grid.Column="2">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="3*" MinHeight="140"/>
+                        <RowDefinition Height="5"/>
+                        <RowDefinition Height="*" MinHeight="142"/>
+                    </Grid.RowDefinitions>
+                    <DockPanel>
+                        <Button x:Name="MapButton" DockPanel.Dock="Right" Content="Open _map…" Margin="8,5" Padding="10,3"
+                                Command="{x:Static views:MainWindow.OpenMap}" ToolTip="Pan, zoom, edit labels and style map layers"/>
+                        <TextBlock Style="{StaticResource PaneHeading}" Text="Map preview"/>
+                    </DockPanel>
+                    <Grid Grid.Row="1" x:Name="WorkspaceSurface" Background="#202626" ClipToBounds="True"
+                          SizeChanged="PreviewResized" Loaded="PreviewLoaded">
+                        <TextBlock Text="{Binding PreviewHint}" Foreground="White" TextWrapping="Wrap" FontSize="15"
+                                   TextAlignment="Center" VerticalAlignment="Center" Margin="28">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding WorkspacePreview}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <Image x:Name="WorkspaceImage" Source="{Binding WorkspacePreview.Image}" Stretch="Uniform"
+                               AutomationProperties.Name="Route preview"/>
+                    </Grid>
+                    <GridSplitter x:Name="TimelineSplitter" Grid.Row="2" Style="{StaticResource PaneDivider}"
+                                  ResizeDirection="Rows" AutomationProperties.Name="Resize timeline"/>
+                    <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="12,8" DataContext="{Binding WorkspacePreview}">
+                            <DockPanel>
+                                <TextBlock FontWeight="SemiBold" FontSize="15" Text="Timeline"/>
+                                <TextBlock Text="{Binding CameraPhase, FallbackValue='Waiting for route'}" HorizontalAlignment="Right"/>
+                            </DockPanel>
+                            <StackPanel IsEnabled="{Binding ShowIntroCamera, FallbackValue=False}">
+                                <Slider x:Name="WorkspaceSlider" Minimum="0" Maximum="{Binding LastIntroFrame}" Margin="0,6"
+                                        Value="{Binding IntroFrame, UpdateSourceTrigger=PropertyChanged}" IsSnapToTickEnabled="True"
+                                        TickFrequency="1" SmallChange="1" LargeChange="10" IsMoveToPointEnabled="True"
+                                        AutomationProperties.Name="Timeline frame" ToolTip="Drag to seek. Home and End jump to the first and last frames."/>
+                                <DockPanel>
+                                    <Button x:Name="WorkspacePlay" Click="PlayPreview" Width="56" Padding="4,3">
+                                        <Button.Style>
+                                            <Style TargetType="Button">
+                                                <Setter Property="Content" Value="Play"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                                        <Setter Property="Content" Value="Pause"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                    <Button Content="Stop" Click="StopPreview" Padding="8,3" Margin="5,0,10,0"/>
+                                    <Button Content="−1" Click="PreviousFrame" Width="36" AutomationProperties.Name="Previous frame"/>
+                                    <Button Content="+1" Click="NextFrame" Width="36" Margin="4,0,4,0" AutomationProperties.Name="Next frame"/>
+                                    <TextBlock Text="{Binding FrameTime}" VerticalAlignment="Center" TextAlignment="Right"/>
+                                </DockPanel>
+                            </StackPanel>
+                            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                            <TextBlock Text="{Binding LabelWarning}" TextWrapping="Wrap">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding LabelWarning}" Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock Text="{Binding IconStatus}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+                <GridSplitter x:Name="InspectorSplitter" Grid.Column="3" Style="{StaticResource PaneDivider}"
+                              ResizeDirection="Columns" AutomationProperties.Name="Resize properties"/>
+                <DockPanel Grid.Column="4">
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource PaneHeading}" Text="Properties"/>
+                    <ScrollViewer x:Name="Inspector" VerticalScrollBarVisibility="Auto" Padding="12,0,12,12">
+                <StackPanel x:Name="ProjectSummary">
                     <StackPanel.Style>
                         <Style TargetType="StackPanel">
                             <Style.Triggers>
@@ -90,7 +246,6 @@
                             </Style.Triggers>
                         </Style>
                     </StackPanel.Style>
-                    <TextBlock Text="{Binding Project.Name}" TextWrapping="Wrap" FontWeight="SemiBold"/>
                     <TextBlock Text="{Binding Project.Title}" TextWrapping="Wrap" FontSize="30" Margin="0,4,0,8"/>
                     <TextBlock Text="{Binding Project.Region}" TextWrapping="Wrap" FontSize="18"/>
                     <TextBlock x:Name="ProjectDate" Text="{Binding Project.Date, StringFormat={}{0:yyyy-MM-dd}}"/>
@@ -119,11 +274,13 @@
                             <TextBox x:Name="DurationInput" Width="90" VerticalContentAlignment="Center"
                                      Text="{Binding DurationText, UpdateSourceTrigger=PropertyChanged}"
                                      ToolTip="Enter seconds with up to three decimal places. New projects start at 15 seconds."/>
-                            <Button x:Name="ShortIntroButton" Content="10 s" Click="ShortIntro" Padding="8,3" Margin="8,0,0,0"
+                        </WrapPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                            <Button x:Name="ShortIntroButton" Content="10 s" Click="ShortIntro" Padding="8,3"
                                     ToolTip="Use 10 seconds with automatic phase timing"/>
                             <Button Content="15 s" Click="StandardIntro" Padding="8,3" Margin="4,0,0,0"
                                     ToolTip="Use 15 seconds with automatic phase timing"/>
-                        </WrapPanel>
+                        </StackPanel>
                         <Expander x:Name="PhasePanel" Header="Intro phases" DataContext="{Binding PhaseEditor}" Margin="0,6,0,0">
                             <StackPanel Margin="18,4,0,4">
                                 <WrapPanel Margin="0,0,0,6">
@@ -202,13 +359,17 @@
                                 </StackPanel>
                             </Grid>
                         </WrapPanel>
-                        <WrapPanel Margin="0,2,0,6">
-                            <Label Content="Minimap width (px)" Target="{Binding ElementName=MinimapWidthInput}"/>
-                            <TextBox x:Name="MinimapWidthInput" Width="72" VerticalContentAlignment="Center"
-                                     Text="{Binding PresetEditor.MinimapWidth, UpdateSourceTrigger=PropertyChanged}"/>
-                            <Label Content="Height (px)" Target="{Binding ElementName=MinimapHeightInput}"/>
-                            <TextBox x:Name="MinimapHeightInput" Width="72" VerticalContentAlignment="Center"
-                                     Text="{Binding PresetEditor.MinimapHeight, UpdateSourceTrigger=PropertyChanged}"/>
+                        <WrapPanel Margin="0,2,0,8">
+                            <StackPanel Margin="0,0,12,0">
+                                <Label Content="Minimap width (px)" Target="{Binding ElementName=MinimapWidthInput}"/>
+                                <TextBox x:Name="MinimapWidthInput" MinHeight="23" VerticalContentAlignment="Center"
+                                         Text="{Binding PresetEditor.MinimapWidth, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <Label Content="Height (px)" Target="{Binding ElementName=MinimapHeightInput}"/>
+                                <TextBox x:Name="MinimapHeightInput" Width="98" MinHeight="23" VerticalContentAlignment="Center"
+                                         Text="{Binding PresetEditor.MinimapHeight, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
                         </WrapPanel>
                         <Button x:Name="ApplyOutputButton" Content="Apply duration and presets" Click="ApplyOutput"
                                 HorizontalAlignment="Left" Padding="10,4" ToolTip="Apply these settings before saving your project."/>
@@ -233,7 +394,7 @@
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
-                    <Expander Header="Map _fonts and usage rights" Margin="0,4,0,8">
+                    <Expander x:Name="FontPanel" Header="Map _fonts and usage rights" Margin="0,4,0,8">
                         <StackPanel Margin="18,6,0,2">
                             <TextBlock Text="These checks use the map title and region. Review usage rights for every face before publishing. Font files stay on this computer."
                                        TextWrapping="Wrap" Margin="0,0,0,8"/>
@@ -260,9 +421,6 @@
                                     Margin="0,6,0,0" Padding="10,4"/>
                         </WrapPanel>
                     </StackPanel>
-                    <Button x:Name="MapButton" Content="Open _map…" Command="{x:Static views:MainWindow.OpenMap}"
-                            Padding="14,6" Margin="0,12,0,0" HorizontalAlignment="Left"
-                            ToolTipService.ShowOnDisabled="True" ToolTip="Open a recorded route to pan, zoom and fit the map."/>
                     <TextBlock x:Name="RouteWarning" Text="{Binding RouteWarning}" TextWrapping="Wrap"
                                Margin="0,12,0,0" AutomationProperties.LiveSetting="Polite">
                         <TextBlock.Style>
@@ -304,10 +462,10 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
-                    <TextBlock x:Name="SaveStatus" Text="{Binding SaveStatus}" AutomationProperties.LiveSetting="Polite"
-                               Margin="0,20,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
             </Grid>
-        </ScrollViewer>
+        </Grid>
     </DockPanel>
 </Window>

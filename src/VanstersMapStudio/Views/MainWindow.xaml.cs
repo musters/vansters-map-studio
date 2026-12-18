@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 using Microsoft.Win32;
 using VanstersMapStudio.ViewModels;
 
@@ -19,6 +20,72 @@ public partial class MainWindow : Window
         _model = viewModel;
         InitializeComponent();
         DataContext = _model;
+        _model.PropertyChanged += WorkspaceChanged;
+        DpiChanged += (_, _) => ResizePreview();
+    }
+
+    private MapViewportViewModel? _preview;
+
+    private void WorkspaceChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(_model.WorkspacePreview)) return;
+        if (WorkspaceSurface.IsLoaded) AttachPreview();
+    }
+
+    private void PreviewLoaded(object sender, RoutedEventArgs e) => AttachPreview();
+    private void PreviewResized(object sender, SizeChangedEventArgs e) => ResizePreview();
+
+    private async void AttachPreview()
+    {
+        if (ReferenceEquals(_preview, _model.WorkspacePreview)) return;
+        DetachPreview();
+        _preview = _model.WorkspacePreview;
+        if (_preview == null) return;
+        _preview.PropertyChanged += PlaybackChanged;
+        ResizePreview();
+        await _preview.LoadAsync();
+    }
+
+    private void DetachPreview()
+    {
+        if (_preview == null) return;
+        CompositionTarget.Rendering -= DisplayFrame;
+        _preview.PropertyChanged -= PlaybackChanged;
+        _preview = null;
+    }
+
+    private void ResizePreview()
+    {
+        var size = WorkspaceSurface.RenderSize;
+        if (_preview == null || size.Width <= 0 || size.Height <= 0) return;
+        var surface = new ViewportSurface(size, VisualTreeHelper.GetDpi(WorkspaceSurface));
+        _ = _preview.ResizeAsync(surface.Frame);
+    }
+
+    private void PlaybackChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(MapViewportViewModel.IsPlaying)) return;
+        if (_preview?.IsPlaying == true) CompositionTarget.Rendering += DisplayFrame;
+        else CompositionTarget.Rendering -= DisplayFrame;
+    }
+
+    private void DisplayFrame(object? sender, EventArgs e) => _ = _preview?.AdvancePlaybackAsync();
+    private void PlayPreview(object sender, RoutedEventArgs e)
+    {
+        if (_preview?.IsPlaying == true) _preview.Pause();
+        else _preview?.Play();
+    }
+    private void StopPreview(object sender, RoutedEventArgs e) => _preview?.Stop();
+    private void PreviousFrame(object sender, RoutedEventArgs e) => _preview?.StepBack();
+    private void NextFrame(object sender, RoutedEventArgs e) => _preview?.StepForward();
+
+    private void ShowDetails(object sender, RoutedEventArgs e) => Inspector.ScrollToTop();
+    private void ShowRoute(object sender, RoutedEventArgs e) => ProjectRoute.BringIntoView();
+    private void ShowIntro(object sender, RoutedEventArgs e) => DurationInput.BringIntoView();
+    private void ShowFonts(object sender, RoutedEventArgs e)
+    {
+        FontPanel.IsExpanded = true;
+        FontPanel.BringIntoView();
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -41,8 +108,16 @@ public partial class MainWindow : Window
 
     private void ShowMap(object sender, ExecutedRoutedEventArgs e)
     {
-        using var viewport = _model.CreateViewport();
-        new MapViewportWindow(viewport) { Owner = this }.ShowDialog();
+        int frame = _model.WorkspacePreview?.IntroFrame ?? 0;
+        _model.SuspendWorkspace();
+        try
+        {
+            using var viewport = _model.CreateViewport();
+            viewport.IntroFrame = frame;
+            new MapViewportWindow(viewport) { Owner = this }.ShowDialog();
+            frame = viewport.IntroFrame;
+        }
+        finally { _model.RefreshWorkspace(frame); }
     }
 
     public static RoutedUICommand CollapsePositions { get; } = new("Collapse repeated positions", nameof(CollapsePositions), typeof(MainWindow));
@@ -182,6 +257,8 @@ public partial class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        _model.PropertyChanged -= WorkspaceChanged;
+        DetachPreview();
         _model.Dispose();
         base.OnClosed(e);
     }

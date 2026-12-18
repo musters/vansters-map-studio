@@ -1146,15 +1146,19 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 ### REQ-074 --- Playback controls
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-073
 
 **Requirement:** Provide play, pause, stop and frame step.
 
 **Acceptance criteria:**
 
-- [ ] Playback follows project FPS; slow preview may skip display frames but not export frames.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Playback follows project FPS; slow preview may skip display frames but not export frames.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Playback tests](tests/VanstersMapStudio.Tests/PlaybackTests.cs) covered exact boundaries at 24, 60, 30000/1001 and 60000/1001 fps, pause and resume, stop, stepping, seeking, end of playback, replay and disposal. A delayed render published frame 3 before catching up to frame 63. [Encoder tests](tests/VanstersMapStudio.Tests/EncoderTests.cs) verified sequential frame delivery independently of the preview clock. Release built without warnings and all 410 tests passed with no skips.
+
+**Visual checks** — Inspected [playback controls](README.md#play-the-intro) in the compiled WPF viewport offscreen. The live preview advanced from frame 228 to 265. The 940×638 view showed Pause during travel. At 424×448 all controls fit on the final frame. The existing map label overlap and clipping warning remain under REQ-066.
 
 ### REQ-075 --- Summary overlay
 
@@ -1307,7 +1311,7 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 
 **Visual checks** — Inspected the compiled WPF summary offscreen at widths of 850 and 440 pixels. Quality and bitrate fields switched with the mode. The UHD example showed 450 frames indexed 0–449, 15.015 seconds of playback and a separate 1052×789 minimap.
 
-**Remaining** — Verify agreement with timed preview, preflight, user-facing exports and decoded file validation once those workflows are available. Compare representative map quality and size before finalizing the provisional defaults.
+**Remaining** — Timed preview now uses the preset rate and frame count under REQ-074. Verify agreement with preflight, user-facing exports and decoded file validation once those workflows are available. Compare representative map quality and size before finalizing the provisional defaults.
 
 ### REQ-086 --- Deterministic frame evaluation
 
@@ -1568,7 +1572,13 @@ Verification so far (REQ-088) — Settings checks both versions and libx264 avai
 **Acceptance criteria:**
 
 - [ ] User can complete import-to-export workflow without editing JSON.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification so far (REQ-104)** — The [main workspace](README.md#use-the-main-workspace) provides a project explorer, embedded map and timeline, and a scrollable properties inspector with three resizable dividers. [Workspace tests](tests/VanstersMapStudio.Tests/WorkspaceTests.cs) covered GPX import, preview rendering, changing duration during playback, processing, returning from detailed editing, save/reopen and project replacement. [Startup tests](tests/VanstersMapStudio.Tests/StartupTests.cs) checked the compiled layout, splitter directions and empty timeline. Release built without warnings and all 411 tests passed with no skips.
+
+**Visual checks** — Inspected the compiled WPF workspace offscreen with a synthetic route at 1160×718 and 860×498. The inspector scrolled at the smaller size and playback advanced from frame 228 to 245 while resizing.
+
+**Remaining** — Verify the full import-to-export workflow in the workspace once the user-facing export commands are available.
 
 ### REQ-105 --- Keyboard accessibility
 

@@ -164,7 +164,8 @@ public sealed class ViewportTests
                 try
                 {
                     var trip = Trip();
-                    using var model = new MapViewportViewModel(trip, new Direct2DFrameRenderer());
+                    var clock = new PlaybackTests.PreviewClock();
+                    using var model = new MapViewportViewModel(trip, new Direct2DFrameRenderer(), clock: clock);
                     var window = new MapViewportWindow(model);
                     try
                     {
@@ -236,7 +237,25 @@ public sealed class ViewportTests
                             model.Image!.CopyPixels(actual, model.Size.Stride, 0);
                             Assert.True(Accuracy.ChannelsMatch(pixels, actual, Accuracy.RenderChannel));
                         }
+                        var play = Assert.IsType<Button>(window.FindName("PlayPauseButton"));
+                        Click("PlayPauseButton");
+                        Assert.Equal("Pause", play.Content);
+                        clock.Advance(TimeSpan.FromMilliseconds(100));
+                        await model.AdvancePlaybackAsync();
+                        Assert.Equal(231, cameraSlider.Value);
+                        Assert.Equal("231", input.Text);
+                        Assert.True(model.IsPlaying);
+                        Click("PlayPauseButton");
+                        Assert.Equal("Play", play.Content);
+                        Click("StepBackButton");
+                        Assert.Equal(230, model.IntroFrame);
+                        Click("StepForwardButton");
+                        Assert.Equal(231, model.IntroFrame);
+                        Click("StopButton");
+                        Assert.Equal(0, model.IntroFrame);
+                        Click("PlayPauseButton");
                         await model.PanAsync(5, 0);
+                        Assert.False(model.IsPlaying);
                         Assert.False(input.IsEnabled);
                         Assert.True(manualProgress.IsEnabled);
                         Assert.Equal(0, manualProgress.Value);

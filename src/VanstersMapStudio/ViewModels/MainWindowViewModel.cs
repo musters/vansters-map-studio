@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Immutable;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -72,6 +73,7 @@ public sealed class MainWindowViewModel(
         project.ProcessingChanged += OnProcessingChanged;
         UpdateProcessingSummary();
         HasUnsavedProject = _saved == null;
+        RefreshWorkspace(0);
     }
 
     private ProjectFontReview? _fontReview;
@@ -108,6 +110,7 @@ public sealed class MainWindowViewModel(
 
     public void Dispose()
     {
+        WorkspacePreview?.Dispose();
         DetachProject();
         _writer?.Dispose();
         _writer = null;
@@ -143,6 +146,7 @@ public sealed class MainWindowViewModel(
     {
         ShowOutput(Project!.Output);
         ProjectEdited(sender, args);
+        RefreshWorkspace(WorkspacePreview?.IntroFrame ?? 0);
     }
 
     private void ShowOutput(ProjectOutput output)
@@ -248,6 +252,7 @@ public sealed class MainWindowViewModel(
     {
         UpdateProcessingSummary();
         ProjectEdited(sender, args);
+        RefreshWorkspace(WorkspacePreview?.IntroFrame ?? 0);
     }
 
     public bool CanResetProcessing => !IsBusy && !IsReadOnly && Project?.Recording != null &&
@@ -304,6 +309,7 @@ public sealed class MainWindowViewModel(
             UpdateProcessingSummary();
             SegmentCount = result.Recording.Segments.Length;
             RouteWarning = DescribeReview(result.Recording.Review);
+            RefreshWorkspace(0);
             SaveStatus = $"Imported {result.Recording.SampleCount:N0} points in {SegmentCount:N0} segments. Save the project to keep this route.";
             return true;
         }
@@ -540,14 +546,46 @@ public sealed class MainWindowViewModel(
     public string Title => "Vansters Map Studio";
     public bool CanOpenProjects => storage.CanOpenProjects;
     public bool CanRenderPreview => preview.CanRenderPreview;
-    public bool CanOpenMap => CanRenderPreview && renderer != null && !IsBusy && SegmentCount > 0 &&
+    public bool CanOpenMap => !IsBusy && HasPreviewRoute;
+    private bool HasPreviewRoute => CanRenderPreview && renderer != null && SegmentCount > 0 &&
         Project != null && (Project.RecordingAssetId == null || Project.Recording?.Distances.HasTravel == true);
+
+    public MapViewportViewModel? WorkspacePreview { get; private set => SetProperty(ref field, value); }
+    public ImmutableArray<ProjectAsset> WorkspaceAssets { get; private set => SetProperty(ref field, value); } = [];
+    public string PreviewHint { get; private set => SetProperty(ref field, value); } = "";
+
+    // The detailed map editor owns its own route geometry and native preview.
+    // Release the embedded view while editing, then capture the applied settings.
+    public void SuspendWorkspace()
+    {
+        WorkspacePreview?.Dispose();
+        WorkspacePreview = null;
+    }
+
+    public void RefreshWorkspace(int frame)
+    {
+        SuspendWorkspace();
+        if (Project == null) return;
+        WorkspaceAssets = [.. Project.Assets.Values.OrderBy(a => a.RelativePath, StringComparer.OrdinalIgnoreCase)];
+        PreviewHint = SegmentCount > 0 || Project.RecordingAssetId != null
+            ? "Check the recording and asset warnings. The map needs two distinct points in one segment."
+            : IsReadOnly ? "This read-only project has no recorded route."
+            : "Save the project, then import a recorded GPX to preview the route.";
+        if (!HasPreviewRoute) return;
+        var preview = NewViewport(readOnly: true);
+        preview.IntroFrame = frame;
+        preview.ShowIntroCamera = true;
+        WorkspacePreview = preview;
+    }
 
     public MapViewportViewModel CreateViewport()
     {
         if (!CanOpenMap) throw new InvalidOperationException("Open a project with a usable route.");
-        return new MapViewportViewModel(Project!, renderer!, IsReadOnly,
-            ProjectPath == null ? null : new IconStore(Project!, Path.GetDirectoryName(ProjectPath)!, new ResourceLimits(settings.Current)));
+        return NewViewport(IsReadOnly);
     }
+
+    private MapViewportViewModel NewViewport(bool readOnly) => new(Project!, renderer!, readOnly,
+        ProjectPath == null ? null : new IconStore(Project!, Path.GetDirectoryName(ProjectPath)!, new ResourceLimits(settings.Current)));
+
     public bool CanExport => export.CanExport;
 }

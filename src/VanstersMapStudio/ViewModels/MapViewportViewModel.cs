@@ -13,7 +13,7 @@ using VanstersMapStudio.Mvvm;
 namespace VanstersMapStudio.ViewModels;
 
 public sealed partial class MapViewportViewModel(AdventureProject project,
-    IFrameRenderer renderer, bool readOnly = false, IconStore? icons = null)
+    IFrameRenderer renderer, bool readOnly = false, IconStore? icons = null, TimeProvider? clock = null)
     : ObservableObject, IDisposable
 {
     private readonly RouteGeometry _route = new(project);
@@ -81,39 +81,50 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
 
     private void LeaveCameraPreview()
     {
+        Pause();
         SetProperty(ref _showIntroCamera, false, nameof(ShowIntroCamera));
         ResetSeekInput();
         DisplayProgress(_manualPercent);
         if (HasIntroCamera) CameraPhase = "Intro preview off";
     }
 
+    private int _introFrame;
     public int IntroFrame
     {
-        get;
+        get => _introFrame;
         set
         {
-            bool changed = SetProperty(ref field, Math.Clamp(value, 0, LastIntroFrame));
-            ResetSeekInput();
-            if (!changed) return;
-            FrameTime = $"{_output.Timing.FrameStartSeconds(field):F3} s";
-            if (ShowIntroCamera) _ = PreviewCameraAsync();
+            Pause();
+            MovePlayhead(Math.Clamp(value, 0, LastIntroFrame));
         }
     }
 
+    private void MovePlayhead(int index)
+    {
+        bool changed = SetProperty(ref _introFrame, index, nameof(IntroFrame));
+        ResetSeekInput();
+        if (!changed) return;
+        FrameTime = $"{_output.Timing.FrameStartSeconds(index):F3} s";
+        if (ShowIntroCamera) _ = PreviewCameraAsync();
+    }
+
     public string FrameTime { get; private set => SetProperty(ref field, value); } = $"{0:F3} s";
+    private string _seekText = "0";
     public string SeekText
     {
-        get;
+        get => _seekText;
         set
         {
-            if (SetProperty(ref field, value)) SeekError = null;
+            if (!SetProperty(ref _seekText, value)) return;
+            Pause();
+            SeekError = null;
         }
-    } = "0";
+    }
     public string? SeekError { get; private set => SetProperty(ref field, value); }
 
     private void ResetSeekInput()
     {
-        SeekText = IntroFrame.ToString(CultureInfo.CurrentCulture);
+        SetProperty(ref _seekText, IntroFrame.ToString(CultureInfo.CurrentCulture), nameof(SeekText));
         SeekError = null;
     }
 
@@ -384,6 +395,7 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
             catch (Exception error) when (error is COMException or ArgumentException or InvalidOperationException
                 or OverflowException or OutOfMemoryException)
             {
+                Pause();
                 Status = "Could not draw the map. Try Fit or reduce the window size.";
             }
         }
@@ -426,6 +438,7 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
     public void Dispose()
     {
         if (_lifetime.IsCancellationRequested) return;
+        Pause();
         _lifetime.Cancel();
         _lifetime.Dispose();
         Image = null;

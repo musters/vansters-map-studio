@@ -86,6 +86,22 @@ public class StartupTests
                     }, () => false));
                     window.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
                     Assert.Equal(System.Windows.Visibility.Visible, summary.Visibility);
+                    var workspace = Assert.IsType<Grid>(window.FindName("Workspace"));
+                    Assert.Equal(System.Windows.Visibility.Visible, workspace.Visibility);
+                    var layout = new System.Windows.Size(850, 476);
+                    workspace.Measure(layout);
+                    workspace.Arrange(new System.Windows.Rect(layout));
+                    workspace.UpdateLayout();
+                    Assert.True(Assert.IsType<Grid>(window.FindName("WorkspaceSurface")).ActualHeight >= 140);
+                    Assert.True(Assert.IsType<ScrollViewer>(window.FindName("Inspector")).ScrollableHeight > 0);
+                    foreach (string name in new[] { "ExplorerSplitter", "InspectorSplitter", "TimelineSplitter" })
+                    {
+                        var divider = Assert.IsType<GridSplitter>(window.FindName(name));
+                        Assert.Equal(name == "TimelineSplitter" ? GridResizeDirection.Rows : GridResizeDirection.Columns,
+                            divider.ResizeDirection);
+                        Assert.Equal(GridResizeBehavior.PreviousAndNext, divider.ResizeBehavior);
+                    }
+                    Assert.False(Assert.IsType<Slider>(window.FindName("WorkspaceSlider")).IsEnabled);
                     string Text(string name) => Assert.IsType<TextBlock>(window.FindName(name)).Text;
                     Assert.Equal("2026-07-09", Text("ProjectDate"));
                     Assert.Contains("Road trip", Text("ProjectActivity"));

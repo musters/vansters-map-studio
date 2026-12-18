@@ -2,7 +2,7 @@
 
 Vansters Map Studio is a Windows desktop app for turning recorded GPS tracks into animated route introductions and landmark minimaps for DaVinci Resolve.
 
-**Current status:** The development build supports creating, saving and reopening adventure projects, importing recorded GPX tracks, viewing and styling routes in an interactive map and configuring local application settings. Animation playback and export controls are planned. You can build and run the shell without GPS data, map assets, FFmpeg or Resolve.
+The development build supports creating, saving and reopening adventure projects, importing recorded GPX tracks, styling routes, previewing animated intros and configuring local application settings. Export controls are planned. You can build and run the shell without GPS data, map assets, FFmpeg or Resolve.
 
 ## Build and run
 
@@ -39,7 +39,20 @@ The tests use the Release binaries produced by the build. If restore reports a l
 
 Select **New adventure project** on the welcome screen or choose **File → New adventure project**. Enter a project name, map title and region. Choose Hiking, Canoeing or Road trip. Leave the date blank or enter a calendar date in `YYYY-MM-DD` format.
 
-Select **Create project** to open the summary with zero route segments and a fresh provisional theme. Canoeing and Road trip use canoe and vehicle markers respectively. **Cancel** leaves the current project unchanged.
+Select **Create project** to open the workspace with zero route segments and a fresh provisional theme. Canoeing and Road trip use canoe and vehicle markers respectively. **Cancel** leaves the current project unchanged.
+
+### Use the main workspace
+
+Drag the vertical dividers to resize the side panes. Drag the horizontal divider below the map to give the timeline more or less room. Resizing the preview leaves the output dimensions unchanged.
+
+| Pane | What you can do |
+| --- | --- |
+| Project explorer | Save the project, import a recorded GPX, review managed asset paths or jump to a section in Properties. |
+| Map preview | Inspect the current frame. Choose **Open map** for detailed navigation, styling, labels and layers. Closing the editor returns to the selected frame with applied changes. |
+| Properties | Review the project summary, edit timing and presets, check fonts and inspect the route. Scroll for processing controls and asset warnings. |
+| Timeline | Drag to seek, play or pause, stop or step one frame at a time. For exact frame entry, choose **Open map → Intro preview**. |
+
+The map and timeline become available when a usable route is loaded. Clips shorter than four frames allow a static map only. Applying timing changes pauses the preview and keeps the current frame within the new range. The status bar shows save and import results. Hover over a shortened message to read it in full.
 
 ### Set the intro duration
 
@@ -68,7 +81,7 @@ The wide view shows twice the fitted span. The camera eases in and out during th
 
 ### Scrub the intro timeline
 
-Choose **Open map → Intro preview**. The slider marks the current frame. The phase name is followed by the current and last frame numbers. The preview stays on the selected frame until you move it.
+Choose **Open map → Intro preview**. The slider marks the current frame. The phase name is followed by the current and last frame numbers. Seeking pauses playback.
 
 - Drag or click the slider. With the slider focused, use the arrow keys to move one frame or **Home** and **End** to jump to the endpoints.
 - Choose **First** or **Last** to jump directly to either endpoint.
@@ -77,6 +90,19 @@ Choose **Open map → Intro preview**. The slider marks the current frame. The p
 The time shows when the frame starts, rounded to milliseconds using the project frame rate. At 30 fps, a 15-second intro runs from frame 0 at 0.000 s to frame 449 at 14.967 s. The last frame ends at 15.000 s. Seeking works in read-only projects and leaves the project unchanged.
 
 You can jump directly to any frame or step backward. Each frame uses its index to set the camera, marker, progress stroke and label positions. With the same project settings, assets and viewport size, returning to a frame reproduces the same view. See [how repeatability is checked](docs/accuracy.md#intro-frame-repeatability).
+
+### Play the intro
+
+In **Intro preview**, the playback buttons take the place of the manual progress slider. The percentage still shows distance travelled.
+
+| Control | Effect |
+| --- | --- |
+| Play | Start from the current frame. From the last frame, replay from frame 0. |
+| Pause | Hold the current frame. Choose **Play** to resume. |
+| Stop | Pause and return to frame 0. |
+| −1 or +1 | Pause and move one frame backward or forward, stopping at either end. |
+
+Playback ends on the last frame. It follows the project frame rate, including fractional rates. If drawing takes longer than a frame, the preview can skip ahead to catch up. The encoder requests every frame in order.
 
 ### Choose travel easing
 
@@ -111,11 +137,11 @@ Choose **Apply duration and presets** to validate all fields together. Check the
 
 The intro preset sets the exact pixel dimensions of each offscreen frame. You can choose UHD on a smaller monitor. Resizing the map or changing Windows display scaling affects only the preview. The renderer calculates the camera and label positions at the selected output size.
 
-Applying presets does not write media. Timeline playback, resource preflight, export commands and final file validation are planned separately.
+Applying presets does not write media. Resource preflight, export commands and final file validation are planned separately.
 
 ## Save a project
 
-Choose **File → Save** or press **Ctrl+S**. For the first save, select a dedicated project folder and enter an unused filename ending in `.vmsproj`. Subsequent saves use that file. The summary displays the result. If a save fails, the project stays open and the app asks before discarding it. Saving application settings is separate.
+Choose **File → Save** or press **Ctrl+S**. For the first save, select a dedicated project folder and enter an unused filename ending in `.vmsproj`. Subsequent saves use that file. The status bar displays the result. If a save fails, the project stays open and the app asks before discarding it. Saving application settings is separate.
 
 Keep the entire project folder together when moving it, including the `Assets` directory when present.
 
@@ -127,7 +153,7 @@ The version 2 JSON document stores a persistent project ID, adventure details, i
 2. Choose **File → Import recorded GPX** and select your own GPX 1.0 or 1.1 track export, such as a Strava recording. This command registers the source as your own recording. Use it only for personal recordings. Route-only files, waypoints and third-party reference routes are outside this workflow.
 3. Check the point and segment counts in the summary. Press **Ctrl+S** to save the route. Importing another recording over an existing route is disabled.
 
-The importer preserves track order, segment boundaries, longitude, latitude, optional elevation in metres and optional timestamps. It converts times to UTC and treats timestamps without a zone as UTC. GPX file and sample limits come from Settings. The reader rejects DTDs and external entities. **Cancel GPX import** stops an import before the managed copy is committed. If import fails, check the summary for guidance and the local diagnostic ID.
+The importer preserves track order, segment boundaries, longitude, latitude, optional elevation in metres and optional timestamps. It converts times to UTC and treats timestamps without a zone as UTC. GPX file and sample limits come from Settings. The reader rejects DTDs and external entities. **Cancel GPX import** stops an import before the managed copy is committed. If import fails, check the status bar for guidance and the local diagnostic ID.
 
 The original file stays untouched. Import creates a copy in `Assets/Tracks` before you save the project, so discarding the edits can leave an unreferenced copy there. Keep this folder with the project. Version 2 projects with a recording store its asset ID alongside the route coordinates. Opening verifies the managed GPX before reading track details. If it is missing or changed, you can still inspect the saved geometry. Restore the original copy and reopen to recover the details.
 
@@ -162,7 +188,7 @@ The camera preserves the frame aspect ratio and reserves 5% of the shorter frame
 
 ### Explore the route map
 
-After importing or reopening a recorded route, choose **Open map** in the project summary. The window displays the route against the project background. It needs a usable recording with travel inside a segment. If the route spans unsupported UTM zones, the window explains the problem. No online tiles or video tools are required.
+After importing or reopening a recorded route, choose **Open map** above the map preview. The window displays the route against the project background. It needs a usable recording with travel inside a segment. If the route spans unsupported UTM zones, the window explains the problem. No online tiles or video tools are required.
 
 The [route-only map](src/VanstersMapStudio.Core/Rendering/RouteOnlyMap.cs) works offline without a basemap. Use **Layers** to change the background color or hide the fill for a transparent preview. The renderer can also draw supplied landmark coordinates as stars with names. The current editor supports place names. Creating route landmarks and exporting intros and minimaps are planned separately.
 
@@ -171,7 +197,7 @@ The [route-only map](src/VanstersMapStudio.Core/Rendering/RouteOnlyMap.cs) works
 | Pan | Drag the map | Arrow keys |
 | Zoom | Scroll at the location to keep fixed | + or − at the centre |
 | Restore the full route | **Fit route** | Home |
-| Return to the summary | Close the window | Esc |
+| Return to the workspace | Close the window | Esc |
 
 The status line shows the UTM grid's EPSG code and metres per rendered pixel. The preview follows display scaling and caps its longer side at 4,096 pixels to bound memory use. A fitted map refits on resize. After manual navigation, resizing keeps the camera centre and scale. Navigation works in read-only projects and does not change the saved project. Reopening the map starts with the full route.
 
@@ -433,7 +459,7 @@ At startup, the application creates one [composition root](src/VanstersMapStudio
 
 The shell references four libraries. Core targets plain .NET 10 and has no project references. It converts between WGS84 and [a fixed local UTM grid](docs/accuracy.md#local-wgs84-transform) without a map provider. Routes, landmark anchors and rasters share [one project grid and screen transform](docs/accuracy.md#project-grid-and-layer-alignment). Infrastructure, Rendering and Export each reference only Core.
 
-Preview and offscreen output share the [intro frame evaluator](src/VanstersMapStudio.Core/Rendering/IntroSnapshot.cs). The CPU renderer uses Direct2D, Windows Imaging Component (WIC) and DirectWrite. See the [native rendering trial](docs/rendering-trial.md) for sample frames and measurements. The route viewport displays static frames. Animation playback is planned.
+Preview and offscreen output share the [intro frame evaluator](src/VanstersMapStudio.Core/Rendering/IntroSnapshot.cs). The [playback controls](src/VanstersMapStudio/ViewModels/MapViewportViewModel.Playback.cs) use elapsed time to select an integer frame index for preview. The CPU renderer uses Direct2D, Windows Imaging Component (WIC) and DirectWrite. See the [native rendering trial](docs/rendering-trial.md) for sample frames and measurements.
 
 GPS processing, map assets and exports will stay on the device. Keep personal recordings and licensed maps outside the repository or in the ignored `local/` directory at its root. Use synthetic data for shared test fixtures.
 

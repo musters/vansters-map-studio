@@ -7,6 +7,7 @@
         Loaded="LoadMap" PreviewKeyDown="Navigate" DpiChanged="DisplayChanged">
     <DockPanel>
         <DockPanel.Resources>
+            <BooleanToVisibilityConverter x:Key="VisibleWhenTrue"/>
             <Style x:Key="EditError" TargetType="TextBlock">
                 <Setter Property="TextWrapping" Value="Wrap"/>
                 <Setter Property="AutomationProperties.LiveSetting" Value="Polite"/>
@@ -88,22 +89,47 @@
             <DockPanel Margin="0,0,0,6">
                 <ToggleButton x:Name="LayerToggle" Content="La_yers" Padding="10,4" Margin="0,0,8,0"
                               ToolTip="Show visibility, opacity and color controls (Alt+Y)"/>
-                <Label Content="_Progress" Target="{Binding ElementName=ProgressSlider}"/>
                 <TextBlock DockPanel.Dock="Right" Width="64" TextAlignment="Right" VerticalAlignment="Center"
                            Text="{Binding ProgressLabel}"/>
-                <Slider x:Name="ProgressSlider" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10"
-                        IsMoveToPointEnabled="True" Value="{Binding ProgressPercent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                        VerticalAlignment="Center" ToolTip="Preview distance manually when Intro preview is off">
-                    <Slider.Style>
-                        <Style TargetType="Slider">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding ShowIntroCamera}" Value="True">
-                                    <Setter Property="IsEnabled" Value="False"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Slider.Style>
-                </Slider>
+                <Grid>
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding ShowIntroCamera, Converter={StaticResource VisibleWhenTrue}}">
+                        <Button x:Name="PlayPauseButton" Click="TogglePlayback" Width="58"
+                                ToolTip="Play at the project frame rate or pause on the current frame">
+                            <Button.Style>
+                                <Style TargetType="Button">
+                                    <Setter Property="Content" Value="Play"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                            <Setter Property="Content" Value="Pause"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button x:Name="StopButton" Click="StopPlayback" Content="Stop" Width="50" Margin="4,0,10,0"
+                                ToolTip="Stop and return to frame 0"/>
+                        <Button x:Name="StepBackButton" Click="StepBack" Content="−1" Width="38"
+                                AutomationProperties.Name="Previous frame" ToolTip="Pause and move back one frame"/>
+                        <Button x:Name="StepForwardButton" Click="StepForward" Content="+1" Width="38" Margin="4,0,0,0"
+                                AutomationProperties.Name="Next frame" ToolTip="Pause and move forward one frame"/>
+                    </StackPanel>
+                    <DockPanel>
+                        <DockPanel.Style>
+                            <Style TargetType="DockPanel">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ShowIntroCamera}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Setter Property="IsEnabled" Value="False"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DockPanel.Style>
+                        <Label Content="_Progress" Target="{Binding ElementName=ProgressSlider}"/>
+                        <Slider x:Name="ProgressSlider" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10"
+                                IsMoveToPointEnabled="True" Value="{Binding ProgressPercent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                VerticalAlignment="Center" ToolTip="Preview distance manually when Intro preview is off"/>
+                    </DockPanel>
+                </Grid>
             </DockPanel>
             <!-- Keep the map surface stable when a pan exits camera preview. -->
             <DockPanel Margin="0,0,0,6">
