@@ -426,6 +426,13 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
                 Publish(bitmap, warning);
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
+            catch (AttributionException error)
+            {
+                Pause();
+                Image = null;
+                LabelWarning = null;
+                Status = error.Message;
+            }
             catch (Exception error) when (error is COMException or ArgumentException or InvalidOperationException
                 or OverflowException or OutOfMemoryException)
             {
@@ -438,7 +445,7 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
     private Task<(BitmapSource Image, string? Warning, RouteOnlyMap Scene)> RenderAsync(MapLabelLayout? layout, MapTheme theme,
         SafeMargins margins, CancellationToken token)
     {
-        var scene = _scene!;
+        var scene = _scene!.WithCredits(SourceCredits.Capture(project));
         var camera = Camera;
         var size = Size;
         var display = project.Layers;

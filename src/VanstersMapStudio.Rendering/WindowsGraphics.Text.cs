@@ -24,12 +24,23 @@ internal static unsafe partial class WindowsGraphics
         float Height, float LayoutWidth, float LayoutHeight, uint MaxBidiReorderingDepth, uint LineCount);
 
     internal static TextMeasurement Text(nint factory, string text, ThemeFont font, CancellationToken token,
-        nint target = 0, Point origin = default, Rgba color = default, int halo = 0, FrameSize frame = default)
+        nint target = 0, Point origin = default, Rgba color = default, int halo = 0, FrameSize frame = default,
+        PixelBounds? creditArea = null)
     {
+        const int clearance = 6;
+        const string fitError = "Attribution does not fit. Enlarge the view or output, or reduce the title-safe margin.";
+        ArgumentException.ThrowIfNullOrEmpty(text);
+        float? wrapWidth = null;
+        if (creditArea is { } safe)
+        {
+            wrapWidth = (float)(safe.Right - safe.Left - 2 * clearance);
+            if (wrapWidth <= 0) throw new AttributionException(fitError);
+            if (text.Length > MaxLabelLength)
+                throw new AttributionException($"Combined attribution exceeds {MaxLabelLength} UTF-16 units. Review the visible sources.");
+        }
         if (halo is < 0 or > MapLabels.MaxHalo) throw new ArgumentOutOfRangeException(nameof(halo));
         ArgumentNullException.ThrowIfNull(font);
         font.Validate();
-        ArgumentException.ThrowIfNullOrEmpty(text);
         if (text.Length > MaxLabelLength || text.Contains('\0'))
             throw new ArgumentException($"Use at most {MaxLabelLength} UTF-16 units and no null characters.");
 
@@ -44,10 +55,12 @@ internal static unsafe partial class WindowsGraphics
                 faces[i] = Match(collection.Handle, families[i]);
             }
             int primary = Array.FindIndex(faces, face => face != null);
+            if (primary < 0 && creditArea.HasValue)
+                throw new AttributionException("Attribution needs an installed label font or fallback.");
             if (primary < 0)
                 throw new InvalidOperationException("Install the requested font or one of its fallback families.");
 
-            using var layout = CreateLayout(factory, collection.Handle, families[primary], font.SizePixels, text);
+            using var layout = CreateLayout(factory, collection.Handle, families[primary], font.SizePixels, text, wrapWidth);
             DisableSystemFallback(factory, layout.Handle);
             var unsupported = new SortedSet<int>();
             var resolved = ImmutableArray.CreateBuilder<FontIdentity>();
@@ -84,11 +97,22 @@ internal static unsafe partial class WindowsGraphics
             TextMetrics metrics;
             var measure = (delegate* unmanaged[Stdcall]<nint, TextMetrics*, int>)Methods(layout.Handle)[getMetrics];
             Check(measure(layout.Handle, &metrics));
+            if (creditArea is { } area)
+            {
+                if (unsupported.Count != 0)
+                    throw new AttributionException("Attribution contains unsupported characters. Choose a compatible label font.");
+                if (metrics.Height + 2 * clearance > area.Bottom - area.Top || metrics.Width > wrapWidth)
+                    throw new AttributionException(fitError);
+                origin = new((float)area.Left + clearance, (float)area.Bottom - clearance - metrics.Height);
+            }
             PixelBounds? ink = target == 0 ? null : DrawLabel(layout.Handle, metrics, target, origin, color, halo, token);
+            if (creditArea is { } bounds && (ink == null || !bounds.Contains(ink.Value)))
+                throw new AttributionException(fitError);
             return new(font, resolved.ToImmutable(), runs.ToImmutable(), primary != 0, glyphFallback, [.. unsupported],
                 metrics.WidthIncludingTrailingWhitespace, metrics.Height)
             {
                 InkBounds = ink,
+                IsAttribution = creditArea.HasValue,
                 MayClip = ink.HasValue && !new PixelBounds(0, 0, frame.Width, frame.Height).Contains(ink.Value)
             };
 
@@ -158,7 +182,7 @@ internal static unsafe partial class WindowsGraphics
         return true;
     }
 
-    private static Owned CreateLayout(nint factory, nint collection, string family, float size, string text)
+    private static Owned CreateLayout(nint factory, nint collection, string family, float size, string text, float? wrapWidth)
     {
         const int createTextFormat = 15, setWordWrapping = 5, createTextLayout = 18;
         const uint noWrap = 1;
@@ -169,10 +193,11 @@ internal static unsafe partial class WindowsGraphics
         fixed (char* name = family, locale = TextLocale)
             hr = create(factory, name, collection, NormalWeight, NormalStyle, NormalStretch, size, locale, &format);
         using var owner = new Owned(hr, format);
-        Check(((delegate* unmanaged[Stdcall]<nint, uint, int>)Methods(format)[setWordWrapping])(format, noWrap));
+        if (wrapWidth == null)
+            Check(((delegate* unmanaged[Stdcall]<nint, uint, int>)Methods(format)[setWordWrapping])(format, noWrap));
         var build = (delegate* unmanaged[Stdcall]<nint, char*, uint, nint, float, float, nint*, int>)Methods(factory)[createTextLayout];
         fixed (char* chars = text)
-            hr = build(factory, chars, (uint)text.Length, format, layoutExtent, layoutExtent, &layout);
+            hr = build(factory, chars, (uint)text.Length, format, wrapWidth ?? layoutExtent, layoutExtent, &layout);
         return new Owned(hr, layout);
     }
 

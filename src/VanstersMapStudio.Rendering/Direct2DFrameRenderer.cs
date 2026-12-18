@@ -117,6 +117,12 @@ public sealed class Direct2DFrameRenderer : IFrameRenderer
                     case LandmarkStar star:
                         DrawStar(d2d, target.Handle, Project(star.Position), star);
                         break;
+                    case AttributionBlock block:
+                        const int minimumPixels = 16, hdPixels = 22, hdHeight = 1080, halo = 2;
+                        var font = block.Font with { SizePixels = Math.Max(minimumPixels, hdPixels * (size.Height / (float)hdHeight)) };
+                        labels.Add(Text(write, block.Text, font, cancellationToken, target.Handle, default,
+                            new Rgba(255, 255, 255), halo, size, block.Margins.Title(size)));
+                        break;
                     case MapText label:
                         labels.Add(Text(write, label.Text, label.Font, cancellationToken,
                             target.Handle, Project(label.TopLeft), label.Color, label.HaloPixels, size));

@@ -16,12 +16,15 @@ public sealed class RouteOnlyMap
     private readonly ProjectProjection _projection;
     private readonly RouteProgress _progress;
     private readonly MapTheme _theme;
+    private readonly SourceCredits? _credits;
 
     public FrameScene Scene { get; }
     public double TotalMetres => _progress.Distances.TotalMetres;
 
-    private RouteOnlyMap(ProjectProjection projection, RouteProgress progress, MapTheme theme, FrameScene scene)
+    private RouteOnlyMap(ProjectProjection projection, RouteProgress progress, MapTheme theme, FrameScene scene,
+        SourceCredits? credits = null)
     {
+        _credits = credits;
         _projection = projection;
         _progress = progress;
         _theme = theme;
@@ -44,7 +47,7 @@ public sealed class RouteOnlyMap
         ArgumentNullException.ThrowIfNull(raster);
         var layers = Scene.Layers;
         layers = layers[^1] is MapRaster ? layers.SetItem(layers.Length - 1, raster) : layers.Add(raster);
-        return new(_projection, _progress, _theme, Scene with { Layers = layers });
+        return new(_projection, _progress, _theme, Scene with { Layers = layers }, _credits);
     }
 
     public RouteOnlyMap WithReference(ImmutableArray<ImmutableArray<MapPoint>> parts, CancellationToken token = default)
@@ -62,8 +65,11 @@ public sealed class RouteOnlyMap
                 { Layer = MapLayer.ReferenceRoute });
         }
         if (raster != null) layers.Add(raster);
-        return new(_projection, _progress, _theme, Scene with { Layers = layers.ToImmutable() });
+        return new(_projection, _progress, _theme, Scene with { Layers = layers.ToImmutable() }, _credits);
     }
+
+    public RouteOnlyMap WithCredits(SourceCredits credits) =>
+        credits == _credits ? this : new(_projection, _progress, _theme, Scene, credits);
 
     public RouteOnlyMap WithStyle(MapTheme theme, LayerSettings display, CancellationToken token = default)
     {
@@ -85,7 +91,7 @@ public sealed class RouteOnlyMap
         return new(_projection, _progress, theme, Scene with
         {
             Background = theme.Background, Layers = strokes, Display = display
-        });
+        }, _credits);
     }
 
     public FrameState At(int frameIndex, double metres, FrameCamera camera, FrameSize size,
@@ -100,6 +106,8 @@ public sealed class RouteOnlyMap
         int activityIndex = items.Length - 1;
         if (labels != null && Scene.Display.Labels.Draw)
             items = items.AddRange(labels.At(camera, size, margins, token, _theme.Text));
+        if (_credits?.ForFrame(Scene.Display, icon != null, margins, _theme.LabelFont) is { } block)
+            items = items.Add(block);
         if (landmarks.IsEmpty) return new(frameIndex, items);
 
         var transform = new FrameTransform(camera, size);

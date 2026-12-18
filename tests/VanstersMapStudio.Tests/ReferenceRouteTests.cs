@@ -97,6 +97,7 @@ public sealed class ReferenceRouteTests : IDisposable
         Assert.NotEqual(project.RecordingAssetId, asset.Id);
         Assert.NotEqual(project.Assets[project.RecordingAssetId!.Value].SourceId, asset.SourceId);
         Assert.Equal(SourceOrigin.ThirdParty, project.Sources.Find(asset.SourceId)!.Origin);
+        Assert.Equal("Fixture", SourceCredits.Capture(project).Reference);
         Assert.Equal(File.ReadAllBytes(At("official.gpx")), File.ReadAllBytes(At(asset.RelativePath)));
         Assert.False(project.Layers.ReferenceRoute.Visible);
         Assert.False(await HasReferencePixelsAsync());

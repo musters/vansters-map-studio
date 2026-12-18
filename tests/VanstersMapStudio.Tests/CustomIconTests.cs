@@ -111,6 +111,7 @@ public sealed class CustomIconTests : IDisposable
         Assert.Equal(SourceOrigin.ThirdParty, source.Origin);
         Assert.Equal(Rights.Licence, source.Licence);
         Assert.Equal(Rights.Credit, source.Attribution);
+        Assert.Equal(Rights.Credit, SourceCredits.Capture(trip).Icon);
         Assert.Equal(Rights.PermittedUse, source.PermittedUse);
         Assert.Empty(trip.CommercialUse.Approvals);
         var store = new IconStore(trip, _folder.FullName, _limits);
@@ -123,6 +124,9 @@ public sealed class CustomIconTests : IDisposable
         await snapshot.ResizeAsync(new(256, 128));
         await snapshot.LoadAsync();
         Assert.Contains("Artist", snapshot.IconStatus);
+        Assert.Contains("overlaps attribution", snapshot.LabelWarning);
+        await snapshot.ResizeAsync(new(960, 720));
+        Assert.Null(snapshot.LabelWarning);
         await snapshot.ImportIconAsync(Png(), Rights);
         Assert.Single(reader.Project!.Assets);
         await snapshot.UseBuiltInAsync();

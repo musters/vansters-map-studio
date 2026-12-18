@@ -72,7 +72,7 @@ public sealed class LayerRowViewModel(string name, LayerDisplay initial, Func<bo
 public sealed partial class MapViewportViewModel
 {
     public string LayerHelp => readOnly ? "Read-only project. Layer settings are locked." :
-        "Close the map and save the project to keep changes.";
+        "Required credits stay inside the title-safe area even with Labels off. Close the map and save the project to keep changes.";
 
     public ImmutableArray<LayerRowViewModel> LayerRows
     {

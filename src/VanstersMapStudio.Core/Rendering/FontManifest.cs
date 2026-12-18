@@ -21,6 +21,7 @@ public sealed record TextMeasurement(ThemeFont Requested, ImmutableArray<FontIde
 {
     public bool Substituted => MissingFamily || GlyphFallback || !UnsupportedCodePoints.IsEmpty;
     public bool MayClip { get; init; }
+    [JsonIgnore] public bool IsAttribution { get; init; }
     [JsonIgnore] public PixelBounds? InkBounds { get; init; }
 }
 

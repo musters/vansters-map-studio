@@ -668,7 +668,13 @@ Verification so far (REQ-039) — [Commercial video review](README.md#commercial
 **Acceptance criteria:**
 
 - [ ] Attribution remains inside safe area and visible in exported frames.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification so far (REQ-040)** — [Source attribution](README.md#check-source-attribution) follows visible offline maps, reference routes and custom icons. [Rendering tests](tests/VanstersMapStudio.Tests/AttributionTests.cs) checked safe ink bounds, contrasting pixels in HD and UHD intro output, decoded transparent PNGs, wrapping, hidden layers, duplicate credits, cancellation and rejection of unrenderable frames. Viewport tests covered source capture, overlap warnings and resize recovery. Release built with no warnings. All 433 tests passed with zero skips.
+
+**Visual checks** — Inspected a synthetic HD intro crop and 960×720 frame. White credits with black outlines remained legible across a red route. At 321×181, wrapping crossed the region label. The preview now warns on overlap.
+
+**Remaining** — Verify the final reviewed layer selection from REQ-039 in end-to-end exports and confirm credits in the integrated minimap under REQ-084. Keep REQ-040 open for these checks.
 
 ### REQ-041 --- Attribution manifest
 

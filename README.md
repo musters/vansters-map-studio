@@ -320,6 +320,16 @@ The viewport and export renderer use the same [drawing order](src/VanstersMapStu
 
 Each scene can reorder the middle layers in code. Background stays first and attribution stays last at full opacity. Within a layer, items draw in insertion order, with frame-specific items after static ones. This lets progress cover the recorded route while labels remain visible above it. Offline maps use the terrain layer. Separate water and roads await their import workflows. Reference routes default to hidden and draw beneath the recording after review.
 
+### Check source attribution
+
+Enter the exact required credit when importing an offline map, reference GPX or custom icon. Enter `None` only if no credit is required. The application uses this field as supplied. Check any additional licence requirements yourself. Displaying credit does not grant commercial rights.
+
+In **Open map**, check the lower left of the title-safe area. Visible sources share a block of white text with a black outline. Identical credits appear once. Hiding a source removes its credit. Reducing opacity to zero keeps the credit, as does turning off **Labels**. The built-in marker and the automatic provenance note for a personal recording require no on-screen credit.
+
+Credits wrap as the view narrows. If the preview warns that a label overlaps them, enlarge the view or adjust the label. If the text cannot fit inside the safe area, the renderer stops the frame instead of clipping it. Enlarge the view or reduce the title margin. For unsupported characters, choose a label font with the required glyphs.
+
+The shared renderer supports credits in intro frames and transparent PNGs. The full minimap composition and export controls remain in development.
+
 ### Surface distance
 
 The project summary shows the total WGS84 surface distance in metres for a verified GPX recording. Import and reopen calculate the running total at each original sample. Consecutive duplicate positions add exactly zero. The first sample after a gap keeps the previous total. Elevation, timestamps and display processing do not affect this measurement. A large jump within a segment still counts even when the app flags it for review.

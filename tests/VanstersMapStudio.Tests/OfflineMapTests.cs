@@ -84,6 +84,7 @@ public sealed class OfflineMapTests : IDisposable
         Assert.Equal(Edges, selection.Extent);
         Assert.Equal(new ProjectGrid(10, Hemisphere.North), project.Grid);
         Assert.Equal("Test map", project.Sources.Find(asset.SourceId)!.Attribution);
+        Assert.Equal("Test map", SourceCredits.Capture(project).Terrain);
         using (var reader = CompositionRoot.CreateDefault().CreateMainWindowViewModel())
         {
             Assert.True(await reader.OpenProjectAsync(path, () => false, confirmReadOnly: () => true), reader.OpenError);
@@ -115,6 +116,11 @@ public sealed class OfflineMapTests : IDisposable
         using var editor = shell.CreateViewport();
         await editor.ResizeAsync(Size);
         await editor.LoadAsync();
+        Assert.NotNull(editor.Image);
+        await editor.ResizeAsync(new(32, 24));
+        Assert.Null(editor.Image);
+        Assert.Contains("Attribution", editor.Status);
+        await editor.ResizeAsync(Size);
         Assert.NotNull(editor.Image);
         File.WriteAllBytes(At(asset.RelativePath), [1, 2, 3]);
         using var changed = shell.CreateViewport();
