@@ -140,6 +140,11 @@ public sealed class AssetVerificationTests : IDisposable
         var layer = Assert.Single(allowed.GetVerifiedLayers());
         Assert.Equal(route.SourceId, layer.Layer.SourceId);
         Assert.Equal(route.Sha256, layer.ContentSha256);
+        var credits = LicenceReviewWindow.ReviewVisible(null!, _project, allowed)!;
+        Assert.Equal(layer, Assert.Single(credits.Layers));
+        var staged = await credits.StageAsync(Path.Combine(_folder.FullName, "intro.mp4"));
+        Assert.DoesNotContain(_atlas.Provider, await File.ReadAllTextAsync(staged.Text));
+        Assert.DoesNotContain(_atlas.Provider, await File.ReadAllTextAsync(staged.Json));
         await Assert.ThrowsAsync<InvalidDataException>(() =>
             _store.CheckLayersAsync([required with { IsVisible = false }]));
         await File.WriteAllBytesAsync(Location(map), MapBytes);

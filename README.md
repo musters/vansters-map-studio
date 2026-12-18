@@ -442,6 +442,14 @@ The review dialog offers explicit confirmation, **Hide for this export** and **C
 
 The dialog is ready for the planned export workflow. Approval records survive saving and reopening. End-to-end export enforcement is still pending.
 
+### Export credit files
+
+The [attribution manifest](src/VanstersMapStudio.Export/AttributionManifest.cs) prepares two UTF-8 files for the reviewed selection. For example, `Lake.mp4` gets `Lake.mp4.credits.txt` and `Lake.mp4.credits.json`. For a frame sequence, both files sit beside the sequence folder and use its name. The export controls and final publication step are still in development.
+
+Both files list each source once, in order of first use. They include provider, dataset version, attribution, licence, permitted use, acquisition date and any public URL. JSON also includes the source ID. Hiding a layer during review removes its source unless another included layer uses it. An empty selection gives an explicit empty source list.
+
+Review these fields before sharing, including any URL query parameters. The writer copies the supplied notices and links without visiting them. It omits project and layer names, local asset paths and recorded coordinates.
+
 ## Project themes
 
 `ProjectTheme.CreateDefault()` creates an independent **Vansters (provisional)** theme. These editable starting colors are pending brand review.

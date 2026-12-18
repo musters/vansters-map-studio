@@ -687,7 +687,13 @@ Verification so far (REQ-039) — [Commercial video review](README.md#commercial
 **Acceptance criteria:**
 
 - [ ] Credits reflect only used sources and include required notices.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification so far (REQ-041)** — [Export credit files](README.md#export-credit-files) use the same verified and reviewed selection as the returned export layers. [Manifest tests](tests/VanstersMapStudio.Tests/AttributionManifestTests.cs) cover shared sources, exclusions, stale approvals, Unicode notices, privacy, deterministic output, sequence naming, cancellation, write failure and preservation of existing files. Release built without warnings. All 440 tests passed with zero skips.
+
+**Manual checks** — Inspected synthetic text and JSON files. Both listed the shared map once, retained the artist’s notice and omitted the source hidden during review.
+
+**Remaining** — Verify the staged pair against actual rendered layers and publish it with each output through REQ-098 and REQ-129. Keep open until the end-to-end checks pass.
 
 ### REQ-042 --- Local vector data
 

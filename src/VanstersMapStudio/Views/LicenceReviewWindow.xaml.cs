@@ -1,6 +1,6 @@
-using System.Collections.Immutable;
 using System.Windows;
 using VanstersMapStudio.Core;
+using VanstersMapStudio.Export;
 
 namespace VanstersMapStudio.Views;
 
@@ -27,9 +27,9 @@ public partial class LicenceReviewWindow : Window
         }
     }
 
-    public static ImmutableArray<ExportLayer>? ReviewVisible(Window owner, AdventureProject project,
+    public static AttributionManifest? ReviewVisible(Window owner, AdventureProject project,
         AssetCheck selection) =>
-        project.CommercialUse.ReviewVisible(project.Sources, selection.GetVerifiedLayers(), review =>
+        AttributionManifest.Review(project, selection, review =>
         {
             var dialog = new LicenceReviewWindow(review) { Owner = owner };
             return dialog.ShowDialog() == true ? dialog.Decision : ReviewDecision.Cancel;
