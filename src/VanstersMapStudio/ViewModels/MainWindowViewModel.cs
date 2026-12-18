@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using VanstersMapStudio.Core;
 using VanstersMapStudio.Core.Rendering;
+using VanstersMapStudio.Infrastructure;
 using VanstersMapStudio.Mvvm;
 
 namespace VanstersMapStudio.ViewModels;
@@ -566,6 +567,25 @@ public sealed class MainWindowViewModel(
     public string? BaseMapSummary { get; private set => SetProperty(ref field, value); }
     public string MapAction { get; private set => SetProperty(ref field, value); } = "Import map…";
     public bool CanManageMap => CanOpenMap && !IsReadOnly && ProjectPath != null;
+    public string ReferenceAction { get; private set => SetProperty(ref field, value); } = "Import reference…";
+    public string? ReferenceSummary { get; private set => SetProperty(ref field, value); }
+
+    public void ToggleReference(Func<LicenceReview, bool> confirm)
+    {
+        if (!CanManageMap || Project?.ReferenceTerms is not { } terms) return;
+        var layers = Project.Layers;
+        if (layers.ReferenceRoute.Visible)
+            Project.SetLayers(layers with { ReferenceRoute = new(false, layers.ReferenceRoute.OpacityPercent) });
+        else
+        {
+            WorkspacePreview?.Pause();
+            var review = new LicenceReview(new ExportLayer(
+                new LayerSource("Official reference route", terms.Source.Id, true), terms.ContentSha256), terms.Source);
+            if (Project.ReferencePermission != terms && (!confirm(review) || !review.CanConfirm)) return;
+            Project.ShowReference(terms);
+        }
+        RefreshWorkspace(WorkspacePreview?.IntroFrame ?? 0);
+    }
 
     public void ToggleMap()
     {
@@ -576,18 +596,22 @@ public sealed class MainWindowViewModel(
     }
 
     private OfflineMapStore MapStore() => new(Project!, Path.GetDirectoryName(ProjectPath!)!, new ResourceLimits(settings.Current));
+    private ReferenceRouteStore ReferenceStore() => new(Project!, Path.GetDirectoryName(ProjectPath!)!, new ResourceLimits(settings.Current));
 
     public async Task ImportMapAsync(MapImportViewModel draft, CancellationToken token)
     {
-        if (!CanManageMap || Project!.BaseMap != null)
-            throw new InvalidOperationException("Save a writable project with a route and no existing map first.");
+        if (!CanManageMap || (draft.IsReference ? Project!.ReferenceAssetId.HasValue : Project!.BaseMap != null))
+            throw new InvalidOperationException("Use a saved writable project with a recording and no existing layer of this kind.");
         WorkspacePreview?.Pause();
         _importingMap = true;
         try
         {
-            await draft.ImportAsync(MapStore(), token);
+            if (draft.IsReference) await draft.ImportReferenceAsync(ReferenceStore(), token);
+            else await draft.ImportAsync(MapStore(), token);
             RefreshWorkspace(WorkspacePreview?.IntroFrame ?? 0);
-            SaveStatus = "Offline map imported. Save the project to keep its placement and source.";
+            SaveStatus = draft.IsReference
+                ? "Reference GPX imported and hidden. Save the project to keep it. Review the terms before showing it."
+                : "Offline map imported. Save the project to keep its placement and source.";
         }
         finally { _importingMap = false; }
     }
@@ -597,6 +621,12 @@ public sealed class MainWindowViewModel(
         SuspendWorkspace();
         if (Project == null) return;
         MapAction = Project.BaseMap == null ? "Import map…" : Project.Layers.Terrain.Visible ? "Hide map" : "Show map";
+        ReferenceAction = Project.ReferenceAssetId == null ? "Import reference…" :
+            Project.Layers.ReferenceRoute.Visible ? "Hide reference" :
+            Project.ReferencePermission == null ? "Review reference…" : "Show reference";
+        ReferenceSummary = Project.ReferenceTerms is { } terms
+            ? $"{terms.Source.Provider} · {terms.Source.DatasetVersion}\nReference GPX · {(Project.Layers.ReferenceRoute.Visible ? "Visible" : "Hidden")}"
+            : null;
         BaseMapSummary = null;
         if (Project.BaseMap is { } map)
         {
@@ -623,7 +653,8 @@ public sealed class MainWindowViewModel(
 
     private MapViewportViewModel NewViewport(bool readOnly) => new(Project!, renderer!, readOnly,
         ProjectPath == null ? null : new IconStore(Project!, Path.GetDirectoryName(ProjectPath)!, new ResourceLimits(settings.Current)),
-        maps: ProjectPath == null || Project!.BaseMap == null ? null : MapStore());
+        maps: ProjectPath == null || Project!.BaseMap == null ? null : MapStore(),
+        references: ProjectPath == null || Project!.ReferenceAssetId == null ? null : ReferenceStore());
 
     public bool CanExport => export.CanExport;
 }

@@ -7,6 +7,9 @@ namespace VanstersMapStudio.Core;
 
 public enum AdventureActivity { Hiking, Canoeing, RoadTrip }
 
+// Local display permission is separate from commercial video approval.
+public sealed record ReferencePreviewPermission(MapSource Source, string ContentSha256);
+
 public sealed class AdventureProject
 {
     public Guid ProjectId { get; }
@@ -39,6 +42,8 @@ public sealed class AdventureProject
     public void SetLayers(LayerSettings layers)
     {
         ArgumentNullException.ThrowIfNull(layers);
+        if (ReferenceAssetId.HasValue && layers.ReferenceRoute.Visible && ReferencePermission == null)
+            throw new InvalidOperationException("Review the reference licence before showing the route.");
         if (Layers == layers) return;
         Layers = layers;
         LayersChanged?.Invoke(this, EventArgs.Empty);
@@ -95,6 +100,33 @@ public sealed class AdventureProject
         if (IconAssetId == id) return;
         IconAssetId = id;
         IconChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public Guid? ReferenceAssetId { get; private set; }
+    public ReferencePreviewPermission? ReferencePermission { get; private set; }
+
+    public void AttachReference(Guid id, ReferencePreviewPermission? permission)
+    {
+        if (ReferenceAssetId.HasValue || id == RecordingAssetId || !Assets.TryGetValue(id, out var asset) ||
+            asset.Kind != AssetKind.Gpx || Sources.Find(asset.SourceId)?.Origin != SourceOrigin.ThirdParty)
+            throw new System.IO.InvalidDataException("Invalid third-party reference GPX.");
+        ReferenceAssetId = id;
+        if (permission != null && permission == ReferenceTerms && !LicenceReview.MissingTerms(permission.Source))
+            ReferencePermission = permission;
+        else
+            SetLayers(Layers with { ReferenceRoute = new(false, Layers.ReferenceRoute.OpacityPercent) });
+    }
+
+    public ReferencePreviewPermission? ReferenceTerms => ReferenceAssetId is Guid id
+        ? new(Sources.Find(Assets[id].SourceId)!, Assets[id].Sha256) : null;
+
+    public void ShowReference(ReferencePreviewPermission reviewed)
+    {
+        ArgumentNullException.ThrowIfNull(reviewed);
+        if (reviewed != ReferenceTerms || LicenceReview.MissingTerms(reviewed.Source))
+            throw new InvalidOperationException("Review the current reference licence and permitted use first.");
+        ReferencePermission = reviewed;
+        SetLayers(Layers with { ReferenceRoute = new(true, Layers.ReferenceRoute.OpacityPercent) });
     }
 
     public Guid? RecordingAssetId { get; private set; }

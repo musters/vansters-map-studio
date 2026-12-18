@@ -22,11 +22,8 @@ internal static class GpxReader
         }
     }
 
-    private static RecordedGpx Parse(Stream input, ResourceLimits limits, CancellationToken token)
-    {
-        token.ThrowIfCancellationRequested();
-        using var bounded = new LimitedInputStream(input, InputKind.Gpx, limits);
-        using var xml = XmlReader.Create(bounded, new XmlReaderSettings
+    private static XmlReader OpenReader(Stream input, ResourceLimits limits) =>
+        XmlReader.Create(input, new XmlReaderSettings
         {
             DtdProcessing = DtdProcessing.Prohibit,
             XmlResolver = null,
@@ -34,13 +31,74 @@ internal static class GpxReader
             IgnoreComments = true,
             IgnoreProcessingInstructions = true
         });
+
+    private static string ReadHeader(XmlReader xml)
+    {
         if (xml.MoveToContent() != XmlNodeType.Element || xml.LocalName != "gpx")
-            throw new InvalidDataException("Select a GPX recording.");
+            throw new InvalidDataException("Select a GPX file.");
         string? version = xml.GetAttribute("version");
         string ns = xml.NamespaceURI;
         if (version is not ("1.0" or "1.1") ||
             ns != (version == "1.0" ? "http://www.topografix.com/GPX/1/0" : "http://www.topografix.com/GPX/1/1"))
             throw new InvalidDataException("Expected a GPX 1.0 or 1.1 document with the matching namespace.");
+        return version;
+    }
+
+    // Reference geometry never enters the recorded sample, timing or distance pipeline.
+    internal static ImmutableArray<ImmutableArray<MapPoint>> ReadReference(Stream input,
+        ProjectProjection projection, ResourceLimits limits, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        using var bounded = new LimitedInputStream(input, InputKind.Gpx, limits);
+        using var xml = OpenReader(bounded, limits);
+        var lines = ImmutableArray.CreateBuilder<ImmutableArray<MapPoint>>();
+        int count = 0, parts = 0;
+        try
+        {
+            ReadHeader(xml);
+            string ns = xml.NamespaceURI;
+            foreach (string element in Children(xml, ns, token))
+            {
+                if (element == "rte") ReadLine("rtept");
+                else if (element == "trk")
+                    foreach (string child in Children(xml, ns, token))
+                        if (child == "trkseg") ReadLine("trkpt");
+            }
+            while (xml.Read()) token.ThrowIfCancellationRequested();
+            if (lines.Count == 0)
+                throw new InvalidDataException("Choose a GPX with two distinct points in one route or track segment.");
+            return lines.ToImmutable();
+
+            void ReadLine(string pointName)
+            {
+                limits.AddSamples(parts, 1);
+                parts++;
+                var points = ImmutableArray.CreateBuilder<MapPoint>();
+                int index = 0;
+                foreach (string child in Children(xml, ns, token))
+                {
+                    if (child != pointName) continue;
+                    limits.AddSamples(count, 1);
+                    count++;
+                    var point = projection.Project(ReadPosition(xml, parts, null, ++index));
+                    if (points.Count == 0 || points[^1] != point) points.Add(point);
+                }
+                if (points.Count >= 2) lines.Add(points.ToImmutable());
+            }
+        }
+        catch (XmlException error)
+        {
+            throw new InvalidDataException("Invalid reference GPX. Check the XML and remove any DTD.", error);
+        }
+    }
+
+    private static RecordedGpx Parse(Stream input, ResourceLimits limits, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        using var bounded = new LimitedInputStream(input, InputKind.Gpx, limits);
+        using var xml = OpenReader(bounded, limits);
+        string version = ReadHeader(xml);
+        string ns = xml.NamespaceURI;
 
         var segments = ImmutableArray.CreateBuilder<RecordedSegment>();
         var geometry = ImmutableArray.CreateBuilder<ImmutableArray<Wgs84Point>>();
@@ -101,20 +159,26 @@ internal static class GpxReader
         }
     }
 
-    private static RecordedSample ReadSample(XmlReader xml, string ns, char[] field,
-        int track, int segment, int point, CancellationToken token)
+    private static Wgs84Point ReadPosition(XmlReader xml, int track, int? segment, int point)
     {
         double Coordinate(string attribute, string axis, int limit)
         {
             if (double.TryParse(xml.GetAttribute(attribute), NumberStyles.Float, CultureInfo.InvariantCulture, out double value)
                 && double.IsFinite(value) && Math.Abs(value) <= limit)
                 return value;
-            throw new InvalidDataException($"Track {track}, segment {segment}, point {point} has missing or invalid {axis}. " +
+            string location = segment.HasValue ? $"Track {track}, segment {segment}, point {point}"
+                : $"Reference part {track}, point {point}";
+            throw new InvalidDataException($"{location} has missing or invalid {axis}. " +
                 $"Expected a finite value from -{limit} to {limit} degrees. Check the source GPX.");
         }
 
-        double lon = Coordinate("lon", "longitude", 180);
-        double lat = Coordinate("lat", "latitude", 90);
+        return new(Coordinate("lon", "longitude", 180), Coordinate("lat", "latitude", 90));
+    }
+
+    private static RecordedSample ReadSample(XmlReader xml, string ns, char[] field,
+        int track, int segment, int point, CancellationToken token)
+    {
+        var position = ReadPosition(xml, track, segment, point);
         double? elevation = null;
         DateTimeOffset? time = null;
         foreach (string name in Children(xml, ns, token))
@@ -152,7 +216,7 @@ internal static class GpxReader
             }
             else throw new InvalidDataException("Duplicate elevation or time on a track point.");
         }
-        return new RecordedSample(new Wgs84Point(lon, lat), elevation, time);
+        return new RecordedSample(position, elevation, time);
     }
 
     private static double Number(string? text)

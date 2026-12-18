@@ -19,6 +19,13 @@ public partial class MapImportWindow : Window
         InitializeComponent();
         _shell = shell;
         DataContext = _draft = draft;
+        if (draft.IsReference)
+        {
+            Title = "Import official reference route";
+            RasterFields.Visibility = Visibility.Collapsed;
+            ReferenceHint.Visibility = Visibility.Visible;
+            Permission.Content = "I have permission to copy this GPX into the project.";
+        }
     }
 
     private void Browse(object sender, RoutedEventArgs e)
@@ -44,7 +51,7 @@ public partial class MapImportWindow : Window
         using var cancellation = new CancellationTokenSource();
         _pending = cancellation;
         Form.IsEnabled = ImportButton.IsEnabled = false;
-        _draft.Error = "Checking and copying the offline map…";
+        _draft.Error = "Checking and copying the selected file…";
         try { await _shell.ImportMapAsync(_draft, cancellation.Token); }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
         catch (Exception error) when (error is ArgumentException or InvalidOperationException or InvalidDataException
@@ -52,7 +59,7 @@ public partial class MapImportWindow : Window
             or COMException or OverflowException or OutOfMemoryException)
         {
             _draft.Error = error is InvalidDataException or ArgumentException ? error.Message :
-                "Check the PNG and world file, available memory and project folder permissions.";
+                "Check the selected files, available memory and project folder permissions.";
             return;
         }
         finally

@@ -8,13 +8,14 @@ using System.Threading.Tasks;
 using System.Windows.Media.Imaging;
 using VanstersMapStudio.Core;
 using VanstersMapStudio.Core.Rendering;
+using VanstersMapStudio.Infrastructure;
 using VanstersMapStudio.Mvvm;
 
 namespace VanstersMapStudio.ViewModels;
 
 public sealed partial class MapViewportViewModel(AdventureProject project,
     IFrameRenderer renderer, bool readOnly = false, IconStore? icons = null, TimeProvider? clock = null,
-    OfflineMapStore? maps = null)
+    OfflineMapStore? maps = null, ReferenceRouteStore? references = null)
     : ObservableObject, IDisposable
 {
     private readonly RouteGeometry _route = new(project);
@@ -299,6 +300,21 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
                 {
                     string detail = error is InvalidDataException ? error.Message : "Check the managed PNG and Settings.";
                     Status = $"Offline map unavailable. {detail} Restore it or hide the map in Project explorer.";
+                    return;
+                }
+            }
+            if (project.ReferenceAssetId is Guid referenceId && display.ReferenceRoute.Visible)
+            {
+                try
+                {
+                    if (references == null) throw new InvalidDataException("Open the saved project to verify the reference.");
+                    var parts = await references.LoadAsync(referenceId, bounds.Projection, token);
+                    map = await Task.Run(() => map.WithReference(parts, token), token);
+                    if (token.IsCancellationRequested) return;
+                }
+                catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
+                {
+                    Status = "Reference GPX unavailable. Restore the managed file or hide the reference in Project explorer.";
                     return;
                 }
             }

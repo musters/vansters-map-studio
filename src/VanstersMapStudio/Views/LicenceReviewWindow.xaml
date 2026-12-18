@@ -16,11 +16,11 @@
         <StackPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
             <CheckBox x:Name="Confirmed" IsEnabled="{Binding CanConfirm}" Margin="0,0,0,14"
                       AutomationProperties.Name="Confirm commercial video rights">
-                <TextBlock Text="I reviewed these terms and confirm that I have permission to use this content in commercial video."/>
+                <TextBlock Name="ConfirmationText" Text="I reviewed these terms and confirm that I have permission to use this content in commercial video."/>
             </CheckBox>
             <WrapPanel HorizontalAlignment="Right">
                 <Button IsCancel="True" Content="Cancel" Padding="12,6"/>
-                <Button Content="_Hide for this export" Click="Exclude" Padding="12,6" Margin="8,0"/>
+                <Button Name="HideForExport" Content="_Hide for this export" Click="Exclude" Padding="12,6" Margin="8,0"/>
                 <Button x:Name="Approve" Content="_Approve" Padding="12,6" Click="Confirm"
                         IsEnabled="{Binding IsChecked, ElementName=Confirmed}"/>
             </WrapPanel>
@@ -28,7 +28,7 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,14,0">
                 <TextBlock x:Name="LayerName" Text="{Binding Item.Layer.LayerName}" FontSize="22" FontWeight="SemiBold"/>
-                <TextBlock Text="{Binding Message}" Margin="0,8,0,2"/>
+                <TextBlock x:Name="ReviewMessage" Text="{Binding Message}" Margin="0,8,0,2"/>
                 <TextBlock Style="{StaticResource Heading}" Text="Provider and dataset version"/>
                 <TextBlock Text="{Binding Source.Provider}"/>
                 <TextBlock Text="{Binding Source.DatasetVersion}"/>

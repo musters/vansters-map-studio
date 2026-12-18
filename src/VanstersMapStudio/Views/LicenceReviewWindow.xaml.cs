@@ -8,10 +8,23 @@ public partial class LicenceReviewWindow : Window
 {
     public ReviewDecision Decision { get; private set; } = ReviewDecision.Cancel;
 
-    public LicenceReviewWindow(LicenceReview review)
+    private readonly bool _previewOnly;
+
+    public LicenceReviewWindow(LicenceReview review, bool previewOnly = false)
     {
         InitializeComponent();
         DataContext = review;
+        _previewOnly = previewOnly;
+        if (previewOnly)
+        {
+            Title = "Reference route preview rights";
+            if (review.CanConfirm)
+                ReviewMessage.Text = "Review the terms for this GPX. If permission is uncertain, cancel to keep it hidden.";
+            HideForExport.Visibility = Visibility.Collapsed;
+            ConfirmationText.Text = "I reviewed these terms and have permission to display this GPX locally. Commercial video rights require separate approval.";
+            Confirmed.SetValue(System.Windows.Automation.AutomationProperties.NameProperty, "Confirm local preview permission");
+            Approve.Content = "_Show reference";
+        }
     }
 
     public static ImmutableArray<ExportLayer>? ReviewVisible(Window owner, AdventureProject project,
@@ -32,7 +45,7 @@ public partial class LicenceReviewWindow : Window
     {
         if (Confirmed.IsChecked != true || !Confirmed.IsEnabled)
             return;
-        Decision = ReviewDecision.ConfirmCommercialVideoRights;
+        if (!_previewOnly) Decision = ReviewDecision.ConfirmCommercialVideoRights;
         DialogResult = true;
     }
 }

@@ -390,15 +390,19 @@ Verification so far (REQ-013) — [File → Save](README.md#save-a-project) init
 ### REQ-022 --- Import official route
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-021, REQ-038, REQ-039
 
 **Requirement:** Import separate GPX track or route as reference geometry. Keep it hidden by default pending licence review. Never substitute it for the recording or snap the recording to it.
 
 **Acceptance criteria:**
 
-- [ ] Recorded and official layers retain independent identities and visibility.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Recorded and official layers retain independent identities and visibility.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Reference GPX tests](tests/VanstersMapStudio.Tests/ReferenceRouteTests.cs) cover track and route parsing, independent sources and visibility, recording preservation, preview permission, save and reopen, changed assets, cancellation and basemap replacement. Release build clean. All 427 tests passed with no skips.
+
+**Visual checks** — Inspected offscreen WPF renders of the [import and review workflow](README.md#import-an-official-reference-route) and a synthetic route. The cyan reference draws beneath the recording and the marker follows the recording. Dashed comparison remains in REQ-035.
 
 ### REQ-023 --- Import GeoJSON
 
@@ -636,7 +640,7 @@ Verification so far (REQ-013) — [File → Save](README.md#save-a-project) init
 
 Verification so far (REQ-038) — The [project registry](README.md#map-sources) resolves visible layer references in order and identifies missing links. Tests cover shared records, local recordings and artwork, offline third-party data, JSON round trips, invalid metadata, duplicate IDs and separate projects. The Release build passed with all 141 tests. Keep open until actual imported and composited layers supply their source references.
 
-REQ-036 now links the managed terrain asset to a persisted source record. Other imported layers and the full visible composition still need verification.
+REQ-036 and REQ-022 link managed terrain and reference assets to independent persisted source records. Other imported layers and the full visible composition still need verification.
 
 ### REQ-039 --- Licence approval
 

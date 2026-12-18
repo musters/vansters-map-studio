@@ -5,12 +5,14 @@ using System.Threading;
 using System.Threading.Tasks;
 using VanstersMapStudio.Core;
 using VanstersMapStudio.Core.Geography;
+using VanstersMapStudio.Infrastructure;
 using VanstersMapStudio.Mvvm;
 
 namespace VanstersMapStudio.ViewModels;
 
-public sealed class MapImportViewModel(string path, int? projectEpsg) : ObservableObject
+public sealed class MapImportViewModel(string path, int? projectEpsg, bool reference = false) : ObservableObject
 {
+    public bool IsReference => reference;
     public string FileName => Path.GetFileName(path);
     public string GridHint => projectEpsg is int code ? $"Project grid · EPSG:{code}" : "Use the route’s WGS84 UTM grid.";
     public string Epsg { get; set; } = "";
@@ -30,22 +32,30 @@ public sealed class MapImportViewModel(string path, int? projectEpsg) : Observab
     public DateTime? Acquired { get; set; } = DateTime.Today;
     public string Error { get; set => SetProperty(ref field, value); } = "";
 
-    internal Task ImportAsync(OfflineMapStore store, CancellationToken token)
+    private MapSource BuildSource()
     {
-        if (!Approved) throw new InvalidDataException("Confirm permission to copy this map into the project.");
-        if (!int.TryParse(Epsg.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int epsg))
-            throw new InvalidDataException("Enter the map’s numeric EPSG code.");
+        if (!Approved) throw new InvalidDataException("Confirm permission to copy this file into the project.");
         if (Acquired == null) throw new InvalidDataException("Choose an acquisition date.");
         if (string.IsNullOrWhiteSpace(Provider) || string.IsNullOrWhiteSpace(Version) ||
             string.IsNullOrWhiteSpace(Licence) || string.IsNullOrWhiteSpace(Credit) || string.IsNullOrWhiteSpace(Permitted))
             throw new InvalidDataException("Fill in the provider, version, licence, attribution and permitted use.");
-        var source = new MapSource
+        return new MapSource
         {
-            Id = Guid.NewGuid(), Origin = Original ? SourceOrigin.OriginalArtwork : SourceOrigin.ThirdParty,
+            Id = Guid.NewGuid(), Origin = !IsReference && Original ? SourceOrigin.OriginalArtwork : SourceOrigin.ThirdParty,
             Provider = Provider.Trim(), DatasetVersion = Version.Trim(), Licence = Licence.Trim(),
             Attribution = Credit.Trim(), PermittedUse = Permitted.Trim(), AcquiredOn = DateOnly.FromDateTime(Acquired.Value),
             PublicUrl = string.IsNullOrWhiteSpace(Url) ? null : Url.Trim()
         };
+    }
+
+    internal Task ImportReferenceAsync(ReferenceRouteStore store, CancellationToken token) =>
+        store.ImportAsync(path, BuildSource(), token);
+
+    internal Task ImportAsync(OfflineMapStore store, CancellationToken token)
+    {
+        var source = BuildSource();
+        if (!int.TryParse(Epsg.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int epsg))
+            throw new InvalidDataException("Enter the map’s numeric EPSG code.");
         var world = WorldPath.Trim();
         if (world.Length == 0)
         {

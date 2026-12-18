@@ -47,7 +47,7 @@ Drag the vertical dividers to resize the side panes. Drag the horizontal divider
 
 | Pane | What you can do |
 | --- | --- |
-| Project explorer | Save the project, import a recorded GPX or [offline map](#import-an-offline-map), review managed asset paths or jump to a section in Properties. |
+| Project explorer | Save the project, import a recorded GPX, [reference route](#import-an-official-reference-route) or [offline map](#import-an-offline-map), review managed asset paths or jump to a section in Properties. |
 | Map preview | Inspect the current frame. Choose **Open map** for detailed navigation, styling, labels and layers. Closing the editor returns to the selected frame with applied changes. |
 | Properties | Review the project summary, edit timing and presets, check fonts and inspect the route. Scroll for processing controls and asset warnings. |
 | Timeline | Drag to seek, play or pause, stop or step one frame at a time. For exact frame entry, choose **Open map → Intro preview**. |
@@ -156,6 +156,17 @@ The version 2 JSON document stores a persistent project ID, adventure details, i
 The importer preserves track order, segment boundaries, longitude, latitude, optional elevation in metres and optional timestamps. It converts times to UTC and treats timestamps without a zone as UTC. GPX file and sample limits come from Settings. The reader rejects DTDs and external entities. **Cancel GPX import** stops an import before the managed copy is committed. If import fails, check the status bar for guidance and the local diagnostic ID.
 
 The original file stays untouched. Import creates a copy in `Assets/Tracks` before you save the project, so discarding the edits can leave an unreferenced copy there. Keep this folder with the project. Version 2 projects with a recording store its asset ID alongside the route coordinates. Opening verifies the managed GPX before reading track details. If it is missing or changed, you can still inspect the saved geometry. Restore the original copy and reopen to recover the details.
+
+### Import an official reference route
+
+1. In a saved, writable project with your recording, choose **Project explorer → Import reference**. Select a GPX 1.0 or 1.1 track or route that you have permission to copy.
+2. Enter the provider, dataset version, licence, attribution, permitted use and acquisition date. The public source URL is optional. Confirm permission to copy and choose **Import**. The project keeps one separate reference in `Assets/Tracks`, hidden by default.
+3. Choose **Review reference**. Confirm local display permission and choose **Show reference**, or cancel to keep it hidden. An unknown licence or permitted use blocks confirmation. Local preview approval does not grant commercial export rights.
+4. Use **Hide reference** or **Show reference** in Project explorer. To hide the recorded stroke independently, use **Open map → Layers → Recorded route**. Press **Ctrl+S** to save.
+
+The cyan line follows the GPX in the recording’s UTM grid and preserves gaps between segments. Each drawable part needs two distinct positions. The recording still controls distance, timing, framing and the marker. It never snaps to the reference.
+
+Changes to the saved source terms invalidate the preview approval. If a visible reference copy is missing or fails its integrity check, restore the original managed copy or hide the reference to continue previewing the recording.
 
 ### Route validation
 
@@ -307,7 +318,7 @@ Enter a six-digit color such as `#F7D36B`. Valid changes appear immediately and 
 
 The viewport and export renderer use the same [drawing order](src/VanstersMapStudio.Core/Rendering/LayerOrder.cs). From back to front, the default is background → terrain → water → roads → reference route → recorded route → markers → labels → attribution.
 
-Each scene can reorder the middle layers in code. Background stays first and attribution stays last at full opacity. Within a layer, items draw in insertion order, with frame-specific items after static ones. This lets progress cover the recorded route while labels remain visible above it. Offline maps use the terrain layer. Separate water, roads and reference routes await their import workflows. Reference routes default to hidden in projects.
+Each scene can reorder the middle layers in code. Background stays first and attribution stays last at full opacity. Within a layer, items draw in insertion order, with frame-specific items after static ones. This lets progress cover the recorded route while labels remain visible above it. Offline maps use the terrain layer. Separate water and roads await their import workflows. Reference routes default to hidden and draw beneath the recording after review.
 
 ### Surface distance
 

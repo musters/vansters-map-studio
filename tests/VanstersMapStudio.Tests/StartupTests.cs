@@ -45,6 +45,13 @@ public class StartupTests
                         Assert.True(mapDraft.Approved);
                     }
                     finally { mapDialog.Close(); }
+                    var reference = new MapImportWindow(model, new ViewModels.MapImportViewModel("route.gpx", null, reference: true));
+                    try
+                    {
+                        Assert.Equal(System.Windows.Visibility.Collapsed, Assert.IsType<StackPanel>(reference.FindName("RasterFields")).Visibility);
+                        Assert.Contains("GPX", Assert.IsType<CheckBox>(reference.FindName("Permission")).Content.ToString());
+                    }
+                    finally { reference.Close(); }
                     var projectDialog = new NewProjectWindow(model);
                     try
                     {

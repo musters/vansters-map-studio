@@ -37,6 +37,10 @@ internal sealed record ProjectDocument(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Guid? RecordingAssetId { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? ReferenceAssetId { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ReferencePreviewPermission? ReferencePermission { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public RouteProcessingSettings? Processing { get; init; }
     internal bool WasMigrated { get; init; }
 
@@ -58,6 +62,8 @@ internal sealed record ProjectDocument(
             IconAssetId = project.IconAssetId,
             BaseMap = project.BaseMap,
             RecordingAssetId = project.RecordingAssetId,
+            ReferenceAssetId = project.ReferenceAssetId,
+            ReferencePermission = project.ReferencePermission,
             Processing = project.Processing == RouteProcessingSettings.Original ? null : project.Processing
         };
 }

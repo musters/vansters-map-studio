@@ -131,6 +131,23 @@ public partial class MainWindow : Window
     private void ShortIntro(object sender, RoutedEventArgs e) => _model.ChooseIntroLength(shortIntro: true);
     private void StandardIntro(object sender, RoutedEventArgs e) => _model.ChooseIntroLength(shortIntro: false);
 
+    public static RoutedUICommand ManageReference { get; } = new("Reference GPX", nameof(ManageReference), typeof(MainWindow));
+    private void ManageReferenceRoute(object sender, ExecutedRoutedEventArgs e)
+    {
+        if (_model.Project?.ReferenceAssetId != null)
+        {
+            _model.ToggleReference(review =>
+                new LicenceReviewWindow(review, previewOnly: true) { Owner = this }.ShowDialog() == true);
+            return;
+        }
+        _preview?.Pause();
+        var dialog = new OpenFileDialog { Title = "Choose an official reference route", Filter = "GPX track or route|*.gpx" };
+        if (dialog.ShowDialog(this) != true) return;
+        var draft = new MapImportViewModel(dialog.FileName, _preview?.MapEpsg, reference: true);
+        new MapImportWindow(_model, draft) { Owner = this }.ShowDialog();
+        CommandManager.InvalidateRequerySuggested();
+    }
+
     public static RoutedUICommand ManageMap { get; } = new("Offline map", nameof(ManageMap), typeof(MainWindow));
     private void CanManageMap(object sender, CanExecuteRoutedEventArgs e) =>
         e.CanExecute = _settingsLoaded && _model.CanManageMap;

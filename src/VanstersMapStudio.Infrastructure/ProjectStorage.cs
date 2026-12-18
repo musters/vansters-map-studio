@@ -55,7 +55,7 @@ public sealed class ProjectStorage : IProjectStorage
             var store = new ManagedAssetStore(project, files, limits);
             var layers = project.Assets.Values.OrderBy(asset => asset.RelativePath, StringComparer.Ordinal)
                 .Select(asset => new AssetLayer(asset.Id,
-                    $"{(asset.Kind == AssetKind.Gpx ? "GPX" : asset.Kind.ToString())} · {project.Sources.Find(asset.SourceId)!.Provider}"));
+                    $"{(asset.Id == project.ReferenceAssetId ? "Reference GPX" : asset.Kind == AssetKind.Gpx ? "GPX" : asset.Kind.ToString())} · {project.Sources.Find(asset.SourceId)!.Provider}"));
             var check = await store.CheckLayersAsync(layers, token).ConfigureAwait(false);
             if (project.RecordingAssetId is Guid id && !check.Issues.Any(issue => issue.Asset.Id == id))
             {
@@ -230,6 +230,10 @@ public sealed class ProjectStorage : IProjectStorage
             project.AttachBaseMap(map, project.Grid ?? throw new InvalidDataException("Offline maps need a saved UTM grid."));
         if (document.RecordingAssetId is Guid recordingId)
             project.AttachRecording(recordingId, null);
+        if (document.ReferenceAssetId is Guid referenceId)
+            project.AttachReference(referenceId, document.ReferencePermission);
+        else if (document.ReferencePermission != null)
+            throw new InvalidDataException("Missing reference GPX for the saved preview permission.");
         if (document.Processing != null)
         {
             if (document.RecordingAssetId == null)

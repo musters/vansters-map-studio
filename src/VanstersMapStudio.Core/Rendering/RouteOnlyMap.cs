@@ -47,6 +47,24 @@ public sealed class RouteOnlyMap
         return new(_projection, _progress, _theme, Scene with { Layers = layers });
     }
 
+    public RouteOnlyMap WithReference(ImmutableArray<ImmutableArray<MapPoint>> parts, CancellationToken token = default)
+    {
+        const float width = 4;
+        var color = new Rgba(88, 198, 229);
+        var layers = Scene.Layers.ToBuilder();
+        // WithBaseMap keeps the optional raster in the final slot for replacement.
+        var raster = layers[^1] as MapRaster;
+        if (raster != null) layers.RemoveAt(layers.Count - 1);
+        foreach (var points in parts)
+        {
+            token.ThrowIfCancellationRequested();
+            layers.Add(new RouteStroke(points, color, width, StrokeCap.Round, StrokeJoin.Round)
+                { Layer = MapLayer.ReferenceRoute });
+        }
+        if (raster != null) layers.Add(raster);
+        return new(_projection, _progress, _theme, Scene with { Layers = layers.ToImmutable() });
+    }
+
     public RouteOnlyMap WithStyle(MapTheme theme, LayerSettings display, CancellationToken token = default)
     {
         token.ThrowIfCancellationRequested();
@@ -56,8 +74,13 @@ public sealed class RouteOnlyMap
         if (theme.Route != _theme.Route || theme.RouteWidthPixels != _theme.RouteWidthPixels ||
             theme.RouteCap != _theme.RouteCap || theme.RouteJoin != _theme.RouteJoin)
         {
-            strokes = _progress.CreateBaseStrokes(theme, token);
-            if (Scene.Layers[^1] is MapRaster raster) strokes = strokes.Add(raster);
+            var updated = _progress.CreateBaseStrokes(theme, token).ToBuilder();
+            foreach (var layer in Scene.Layers)
+            {
+                token.ThrowIfCancellationRequested();
+                if (layer.Layer != MapLayer.RecordedRoute) updated.Add(layer);
+            }
+            strokes = updated.ToImmutable();
         }
         return new(_projection, _progress, theme, Scene with
         {
