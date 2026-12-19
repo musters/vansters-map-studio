@@ -50,8 +50,11 @@ public readonly record struct Rgba(
     [property: JsonRequired] byte B,
     byte A = 255);
 
+public sealed record MinimapPanel(MinimapLayout Layout, PixelBounds Content);
+
 public sealed record FrameScene(Rgba Background, ImmutableArray<DrawItem> Layers)
 {
+    public MinimapPanel? Panel { get; init; }
     public LayerOrder Order { get; init; } = LayerOrder.Default;
     // Standalone scenes draw all supplied items. Projects start with their reference route hidden.
     public LayerSettings Display { get; init; } = AllVisible;
@@ -109,6 +112,7 @@ public sealed record ActivityMarker(MapPoint Position, ActivityIcon Icon, float 
 public sealed record MapText(MapPoint TopLeft, string Text, ThemeFont Font, Rgba Color) : DrawItem(MapLayer.Labels)
 {
     public int HaloPixels { get; init; }
+    public float? AutoPlacementGap { get; init; }
     public float Opacity
     {
         get;

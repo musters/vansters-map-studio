@@ -97,7 +97,11 @@ public sealed class EditHistoryTests : IDisposable
         trip.ApplyMinimap(map, null, lookup);
         Assert.True(_shell.HasUnsavedProject);
         Assert.True(await _shell.SaveProjectAsync(PathToTrip));
-        var edited = map with { Name = "Wide", Width = 1280, Camera = new() { Local = true, Zoom = 8, XPercent = 25 } };
+        var edited = map with
+        {
+            Name = "Wide", Width = 1280, Camera = new() { Local = true, Zoom = 8, XPercent = 25 },
+            Layout = MinimapLayout.Default with { OpacityPercent = 60, Labels = MinimapLabels.None }
+        };
         trip.ApplyMinimap(edited, map, lookup);
         Assert.True(_shell.HasUnsavedProject);
         _shell.Undo();

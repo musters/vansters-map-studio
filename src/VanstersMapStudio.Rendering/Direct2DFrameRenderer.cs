@@ -13,6 +13,37 @@ namespace VanstersMapStudio.Rendering;
 // No COM pointer or pinned memory is retained between calls or shared by worker threads.
 public sealed class Direct2DFrameRenderer : IFrameRenderer
 {
+    // Apply one antialiased mask to the completed premultiplied image, including
+    // any local-view strokes extending beyond the panel. No second frame buffer.
+    private static void RoundCorners(Span<byte> pixels, FrameSize size, int radius, CancellationToken token)
+    {
+        int stride = size.Stride;
+        for (int y = 0; y < radius; y++)
+        {
+            token.ThrowIfCancellationRequested();
+            double dy = radius - y - 0.5;
+            int top = y * stride, bottom = (size.Height - 1 - y) * stride;
+            for (int x = 0; x < radius; x++)
+            {
+                double dx = radius - x - 0.5;
+                double coverage = radius + 0.5 - Math.Sqrt(dx * dx + dy * dy);
+                if (coverage >= 1) break;
+                int alpha = (int)Math.Round(Math.Max(0, coverage) * 255);
+                int left = x * FrameSize.BytesPerPixel, right = stride - left - FrameSize.BytesPerPixel;
+                Mask(pixels, top + left, alpha);
+                Mask(pixels, top + right, alpha);
+                Mask(pixels, bottom + left, alpha);
+                Mask(pixels, bottom + right, alpha);
+            }
+        }
+
+        static void Mask(Span<byte> bytes, int offset, int alpha)
+        {
+            for (int i = offset; i < offset + FrameSize.BytesPerPixel; i++)
+                bytes[i] = (byte)((bytes[i] * alpha + 127) / 255);
+        }
+    }
+
     public TextMeasurement Measure(string text, ThemeFont font, CancellationToken token = default)
     {
         token.ThrowIfCancellationRequested();
@@ -30,6 +61,8 @@ public sealed class Direct2DFrameRenderer : IFrameRenderer
         var items = scene.InDrawOrder(state, cancellationToken);
         if (size.ByteCount != destination.Length)
             throw new ArgumentException("Expected one tightly packed BGRA frame.", nameof(destination));
+        scene.Panel?.Layout.Validate(size);
+        bool fadePanel = scene.Panel?.Layout.OpacityPercent < 100;
         var transform = new FrameTransform(camera, size);
 
         int init = CoInitializeEx(0, MultiThreadedApartment);
@@ -45,7 +78,7 @@ public sealed class Direct2DFrameRenderer : IFrameRenderer
             using var surface = CreateSurface(wic, size);
             using var target = CreateTarget(d2d, surface.Handle);
 
-            Begin(target.Handle, scene.Display.Background == LayerDisplay.Full ? scene.Background : default);
+            Begin(target.Handle, !fadePanel && scene.Display.Background == LayerDisplay.Full ? scene.Background : default);
             int result;
             try
             {
@@ -59,6 +92,8 @@ public sealed class Direct2DFrameRenderer : IFrameRenderer
             Check(result);
             cancellationToken.ThrowIfCancellationRequested();
             CopyPixels(surface.Handle, size, destination);
+            if (scene.Panel?.Layout.CornerRadius is > 0 and var radius)
+                RoundCorners(destination, size, radius, cancellationToken);
             return new FontManifest(labels.ToImmutable());
 
             void DrawLayers()
@@ -69,13 +104,24 @@ public sealed class Direct2DFrameRenderer : IFrameRenderer
                 bool more = cursor.MoveNext();
                 Owned? buffer = null;
                 Owned? labelBuffer = null;
+                using var backing = fadePanel ? CreateLayer(target.Handle) : null;
+                bool backingActive = backing != null;
+                if (backing != null)
+                    PushLayer(target.Handle, backing.Handle, size, scene.Panel!.Layout.OpacityPercent / 100f);
                 try
                 {
                     foreach (var layer in scene.Order.Layers)
                     {
+                        // Composite the background and terrain together so opaque terrain
+                        // cannot cover a faded fill or change the opacity of the route.
+                        if (backingActive && layer is not (MapLayer.Background or MapLayer.Terrain))
+                        {
+                            PopLayer(target.Handle);
+                            backingActive = false;
+                        }
                         var display = scene.Display[layer];
                         if (!display.Draw) continue;
-                        bool fill = layer == MapLayer.Background && display != LayerDisplay.Full;
+                        bool fill = layer == MapLayer.Background && (fadePanel || display != LayerDisplay.Full);
                         if (!fill && (!more || cursor.Current.Layer != layer)) continue;
                         bool fade = display.OpacityPercent < 100;
                         if (fade)
@@ -105,6 +151,7 @@ public sealed class Direct2DFrameRenderer : IFrameRenderer
                 }
                 finally
                 {
+                    if (backingActive) PopLayer(target.Handle);
                     labelBuffer?.Dispose();
                     buffer?.Dispose();
                 }
@@ -134,11 +181,12 @@ public sealed class Direct2DFrameRenderer : IFrameRenderer
                         const int minimumPixels = 16, hdPixels = 22, hdHeight = 1080, halo = 2;
                         var font = block.Font with { SizePixels = Math.Max(minimumPixels, hdPixels * (size.Height / (float)hdHeight)) };
                         labels.Add(Text(write, block.Text, font, cancellationToken, target.Handle, default,
-                            new Rgba(255, 255, 255), halo, size, block.Margins.Title(size)));
+                            new Rgba(255, 255, 255), halo, size, scene.Panel?.Content ?? block.Margins.Title(size)));
                         break;
                     case MapText label:
                         labels.Add(Text(write, label.Text, label.Font, cancellationToken,
-                            target.Handle, Project(label.TopLeft), label.Color, label.HaloPixels, size));
+                            target.Handle, Project(label.TopLeft), label.Color, label.HaloPixels, size,
+                            panelArea: scene.Panel?.Content, placementGap: label.AutoPlacementGap));
                         break;
                     default:
                         throw new ArgumentException("Unknown drawing item.");

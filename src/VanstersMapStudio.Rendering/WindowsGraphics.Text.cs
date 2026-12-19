@@ -25,7 +25,7 @@ internal static unsafe partial class WindowsGraphics
 
     internal static TextMeasurement Text(nint factory, string text, ThemeFont font, CancellationToken token,
         nint target = 0, Point origin = default, Rgba color = default, int halo = 0, FrameSize frame = default,
-        PixelBounds? creditArea = null)
+        PixelBounds? creditArea = null, PixelBounds? panelArea = null, float? placementGap = null)
     {
         const int clearance = 6;
         const string fitError = "Attribution does not fit. Enlarge the view or output, or reduce the title-safe margin.";
@@ -37,6 +37,17 @@ internal static unsafe partial class WindowsGraphics
             if (wrapWidth <= 0) throw new AttributionException(fitError);
             if (text.Length > MaxLabelLength)
                 throw new AttributionException($"Combined attribution exceeds {MaxLabelLength} UTF-16 units. Review the visible sources.");
+        }
+        const string labelFitError = "The visit label does not fit. Reduce label density or padding, or enlarge the minimap.";
+        float labelInset = halo + clearance;
+        if (panelArea is { } panel && placementGap is float gap)
+        {
+            // Keep the shaped text on one side of the symbol. DirectWrite wraps
+            // within the larger available width, including fallback glyphs.
+            double left = origin.X - 2 * gap - panel.Left;
+            double right = panel.Right - origin.X;
+            wrapWidth = (float)Math.Min(panel.Right - panel.Left, Math.Max(left, right)) - 2 * labelInset;
+            if (wrapWidth <= 0) throw new ArgumentException(labelFitError);
         }
         if (halo is < 0 or > MapLabels.MaxHalo) throw new ArgumentOutOfRangeException(nameof(halo));
         ArgumentNullException.ThrowIfNull(font);
@@ -105,7 +116,19 @@ internal static unsafe partial class WindowsGraphics
                     throw new AttributionException(fitError);
                 origin = new((float)area.Left + clearance, (float)area.Bottom - clearance - metrics.Height);
             }
+            if (panelArea is { } content && placementGap is float spacing)
+            {
+                if (metrics.Width > wrapWidth || metrics.Height + 2 * labelInset > content.Bottom - content.Top)
+                    throw new ArgumentException(labelFitError);
+                float x = origin.X;
+                if (x + metrics.Width + labelInset > content.Right)
+                    x -= 2 * spacing + metrics.Width;
+                origin = new(Math.Clamp(x, (float)content.Left + labelInset, (float)content.Right - labelInset - metrics.Width),
+                    Math.Clamp(origin.Y, (float)content.Top + labelInset, (float)content.Bottom - labelInset - metrics.Height));
+            }
             PixelBounds? ink = target == 0 ? null : DrawLabel(layout.Handle, metrics, target, origin, color, halo, token);
+            if (placementGap.HasValue && panelArea is { } fitted && ink.HasValue && !fitted.Contains(ink.Value))
+                throw new ArgumentException(labelFitError);
             if (creditArea is { } bounds && (ink == null || !bounds.Contains(ink.Value)))
                 throw new AttributionException(fitError);
             return new(font, resolved.ToImmutable(), runs.ToImmutable(), primary != 0, glyphFallback, [.. unsupported],

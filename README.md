@@ -301,9 +301,9 @@ New and older landmarks start with all three values at zero. Each landmark has i
 3. Choose **Preview** after changing the name or size. **Apply** adds the minimap to **Project minimaps**. **Close** discards the draft.
 4. Close the map and press **Ctrl+S**. To make changes later, select an entry under **Project minimaps** and choose **Open minimap**. Read-only projects allow preview.
 
-Each minimap keeps its own name, size and camera. Several can use the same visit. A linked landmark supplies its current symbol, label, description and offset. A route visit uses the minimap name as its label and creates no landmark. Both use the shared route, map layers and project theme.
+Each minimap keeps its own name, size, camera and panel layout. Several can use the same visit. A linked landmark supplies its current symbol, label, description and offset. A route visit uses the minimap name as its label and creates no landmark. Both use the shared route, map layers and project theme.
 
-The static preview shows the chosen visit at full visibility. Previews larger than 1440 pixels on the longest side are reduced for display. The saved dimensions stay unchanged. Panel layout and PNG export are still in development.
+The static preview shows the chosen visit at full visibility. Previews larger than 1440 pixels on the longest side are reduced for display. The saved dimensions stay unchanged. PNG export is still in development.
 
 ### Set the minimap camera
 
@@ -312,6 +312,19 @@ New minimaps and older projects start with the whole route in view. In **New min
 Use **Marker X** and **Marker Y** to move the view without changing the recorded visit. Enter percentages from 0 to 100, measured from the left and top. For example, X 25 and Y 50 put the marker a quarter of the way across and halfway down. Both default to 50. The camera moves edge positions inward to keep the symbol in frame. If the symbol cannot fit, increase the minimap dimensions.
 
 Choose **Preview** to check framing and label warnings, then **Apply**. Clear **Local zoom around the visit** to restore the overview. Camera edits leave the intro, other minimaps and route progress unchanged.
+
+### Set the minimap layout
+
+The starting preset is 960×720 pixels. Change **Width** and **Height** for an individual minimap. The preview checkerboard shows transparent areas.
+
+- **Opacity** starts at 100%. Set it to 0 to hide the background and terrain together. The route, marker, text and credits keep their own opacity.
+- **Radius** starts at 24 pixels. The corners outside the rounded panel are transparent. Enter 0 for square corners or any whole number up to half the shorter side.
+- **Padding** starts at 16 pixels. It reserves space at the edges for the camera, marker and automatic labels. Rounded corners and title-safe margins can move content farther inward.
+- **Label density** starts at **Full** for the name and description. Choose **Name** for just the name or **None** to hide the visit text. The marker and credits keep their existing settings.
+
+Choose **Preview** after edits. Automatic labels can wrap or move to the left of the marker to fit. If the label is too large, reduce the density or padding, or enlarge the minimap. A linked landmark’s manual offsets take precedence. Check the preview for warnings before choosing **Apply**.
+
+Minimaps saved before layout controls were added open with square corners, no extra padding, full opacity and full labels.
 
 ### Check minimap progress
 
@@ -404,7 +417,7 @@ In **Open map**, check the lower left of the title-safe area. Visible sources sh
 
 Credits wrap as the view narrows. If the preview warns that a label overlaps them, enlarge the view or adjust the label. If the text cannot fit inside the safe area, the renderer stops the frame instead of clipping it. Enlarge the view or reduce the title margin. For unsupported characters, choose a label font with the required glyphs.
 
-The shared renderer supports credits in intro frames and transparent PNGs. Final minimap layout and export controls remain in development.
+The shared renderer supports credits in intro frames and transparent PNGs. Minimap export controls remain in development.
 
 ### Surface distance
 

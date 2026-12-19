@@ -362,6 +362,10 @@ public sealed class LandmarkTests
                 Assert.IsType<TextBox>(dialog.FindName("NameInput")).Text = "Return map";
                 Assert.IsType<TextBox>(dialog.FindName("WidthInput")).Text = "800";
                 var local = Assert.IsType<CheckBox>(dialog.FindName("LocalCamera"));
+                Assert.IsType<TextBox>(dialog.FindName("OpacityInput")).Text = "72";
+                Assert.IsType<TextBox>(dialog.FindName("RadiusInput")).Text = "36";
+                Assert.IsType<TextBox>(dialog.FindName("PaddingInput")).Text = "28";
+                Assert.IsType<ComboBox>(dialog.FindName("DensityInput")).SelectedItem = MinimapLabels.Name;
                 var zoom = Assert.IsType<TextBox>(dialog.FindName("ZoomInput"));
                 Assert.False(zoom.IsEnabled);
                 local.IsChecked = true;
@@ -372,6 +376,8 @@ public sealed class LandmarkTests
                 Assert.True(composition.Apply());
                 Assert.Equal(new MinimapCamera { Local = true, Zoom = 6, XPercent = 35, YPercent = 65 },
                     Assert.Single(trip.Minimaps).Camera);
+                Assert.Equal(new MinimapLayout { OpacityPercent = 72, CornerRadius = 36, Padding = 28, Labels = MinimapLabels.Name },
+                    Assert.Single(trip.Minimaps).Layout);
                 await dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
                 var maps = Assert.IsType<ComboBox>(window.FindName("MinimapList"));
                 Assert.Same(Assert.Single(trip.Minimaps), maps.SelectedItem);

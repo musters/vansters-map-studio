@@ -422,7 +422,10 @@ public sealed class MinimapTests
         var saved = trip.AddLandmark("Creek", visit, lookup);
         var first = new Minimap(Guid.NewGuid(), "Creek", 960, 720, saved.Id, null);
         var second = new Minimap(Guid.NewGuid(), "Visit", 700, 500, null, visit)
-            { Camera = new() { Local = true, Zoom = 2.5, XPercent = 40, YPercent = 60 } };
+            {
+                Camera = new() { Local = true, Zoom = 2.5, XPercent = 40, YPercent = 60 },
+                Layout = new() { OpacityPercent = 65, Padding = 6, CornerRadius = 12, Labels = MinimapLabels.Name }
+            };
         trip.ApplyMinimap(first, null, lookup);
         trip.ApplyMinimap(second, null, lookup);
         saved = trip.EditLandmark(saved, "Waterfall", new() { Icon = LandmarkIcon.Triangle,
@@ -481,14 +484,21 @@ public sealed class MinimapTests
             await Reject(copy => copy[1]!["LandmarkId"] = saved.Id);
             await Reject(copy => copy[1]!["Visit"] = null);
             await Reject(copy => copy[0]!["Width"] = -1);
+            await Reject(copy => copy[1]!["Layout"]!["OpacityPercent"] = 101);
+            await Reject(copy => copy[1]!["Layout"]!["CornerRadius"] = 9999);
+            await Reject(copy => copy[1]!["Layout"]!["Padding"] = -1);
+            await Reject(copy => copy[1]!["Layout"]!["Labels"] = 99);
             await Reject(copy => copy[1]!["Camera"]!["Zoom"] = 0);
             await Reject(copy => copy[1]!["Camera"]!["YPercent"] = -1);
             await Reject(copy => copy[1]!["Id"] = first.Id);
             var legacy = maps.DeepClone().AsArray();
             legacy[1]!.AsObject().Remove("Camera");
+            legacy[1]!.AsObject().Remove("Layout");
             document["Minimaps"] = legacy;
             File.WriteAllText(path, document.ToJsonString());
-            Assert.Equal(new MinimapCamera(), (await storage.OpenAsync(path, limits)).Project.Minimaps[1].Camera);
+            var oldMap = (await storage.OpenAsync(path, limits)).Project.Minimaps[1];
+            Assert.Equal(new MinimapCamera(), oldMap.Camera);
+            Assert.Equal(new MinimapLayout(), oldMap.Layout);
             document.Remove("Minimaps");
             File.WriteAllText(path, document.ToJsonString());
             Assert.Empty((await storage.OpenAsync(path, limits)).Project.Minimaps);

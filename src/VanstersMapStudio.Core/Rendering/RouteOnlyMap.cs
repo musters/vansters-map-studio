@@ -127,19 +127,20 @@ public sealed class RouteOnlyMap
     }
 
     internal EvaluatedFrame MinimapPreview(FrameCamera camera, FrameSize size, double metres, VisibleLandmark anchor,
-        SafeMargins margins, int haloPixels, CancellationToken token = default)
+        SafeMargins margins, int haloPixels, MinimapLayout layout, CancellationToken token = default)
     {
         token.ThrowIfCancellationRequested();
         // The stroke follows recorded distance. At a gap the chosen symbol can be on either endpoint.
         var items = _progress.Travelled(metres, _theme, token).ToBuilder();
-        AddLandmarks(items, [anchor], camera, size, haloPixels, token);
+        AddLandmarks(items, [anchor], camera, size, haloPixels, token, layout);
         if (_credits?.ForFrame(Scene.Display, false, margins, _theme.LabelFont) is { } block)
             items.Add(block);
-        return new(Scene, camera, size, new(0, items.ToImmutable()));
+        var panel = new MinimapPanel(layout, layout.Content(size, margins));
+        return new(Scene with { Panel = panel }, camera, size, new(0, items.ToImmutable()));
     }
 
     private void AddLandmarks(ImmutableArray<DrawItem>.Builder result, ImmutableArray<VisibleLandmark> landmarks,
-        FrameCamera camera, FrameSize size, int haloPixels, CancellationToken token)
+        FrameCamera camera, FrameSize size, int haloPixels, CancellationToken token, MinimapLayout? panel = null)
     {
         var transform = new FrameTransform(camera, size);
         const int labelGapPixels = 6;
@@ -158,13 +159,18 @@ public sealed class RouteOnlyMap
             var color = style.Color ?? _theme.Landmark;
             color = color with { A = (byte)MathF.Round(color.A * landmark.Opacity) };
             result.Add(new LandmarkSymbol(anchor, _theme.StarSizePixels * landmark.Scale, color, style.Icon));
+            if (panel?.Labels == MinimapLabels.None) continue;
             var pixel = transform.WorldToScreen(anchor);
-            string text = style.Description.Length == 0 ? landmark.Name : landmark.Name + "\n" + style.Description;
+            string text = style.Description.Length == 0 || panel?.Labels == MinimapLabels.Name
+                ? landmark.Name : landmark.Name + "\n" + style.Description;
             double height = lineHeight * (1 + text.AsSpan().Count('\n'));
             double top = pixel.Y >= height + clearance ? pixel.Y - height : pixel.Y + labelGapPixels;
             var origin = transform.ScreenToWorld(new(pixel.X + clearance + style.OffsetX, top + style.OffsetY));
             result.Add(new MapText(origin, text, _theme.LabelFont, _theme.Text)
-                { HaloPixels = haloPixels, Opacity = landmark.Opacity });
+            {
+                HaloPixels = haloPixels, Opacity = landmark.Opacity,
+                AutoPlacementGap = panel != null && style.OffsetX == 0 && style.OffsetY == 0 ? clearance : null
+            });
         }
     }
 }

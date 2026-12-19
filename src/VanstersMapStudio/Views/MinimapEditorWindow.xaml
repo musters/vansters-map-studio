@@ -32,6 +32,25 @@
                             <TextBox Name="HeightInput" Text="{Binding Height, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
                         </DockPanel>
                     </UniformGrid>
+                    <UniformGrid Columns="3" Margin="0,2">
+                        <StackPanel Margin="0,0,6,0">
+                            <Label Content="_Opacity (%)" Target="{Binding ElementName=OpacityInput}"/>
+                            <TextBox Name="OpacityInput" Text="{Binding Opacity, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,6,0">
+                            <Label Content="_Radius (px)" Target="{Binding ElementName=RadiusInput}"/>
+                            <TextBox Name="RadiusInput" Text="{Binding Radius, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <Label Content="Paddin_g (px)" Target="{Binding ElementName=PaddingInput}"/>
+                            <TextBox Name="PaddingInput" Text="{Binding Padding, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
+                        </StackPanel>
+                    </UniformGrid>
+                    <DockPanel Margin="0,6,0,4">
+                        <Label Content="Label _density" Target="{Binding ElementName=DensityInput}"/>
+                        <ComboBox Name="DensityInput" ItemsSource="{Binding Densities}" SelectedItem="{Binding Density}"/>
+                    </DockPanel>
+                    <TextBlock TextWrapping="Wrap" Text="The checkerboard shows transparency. Opacity (0–100%) affects the background and terrain. Set radius to zero for square corners. Padding moves content inward. Full includes the description. Name shows just the name. None hides the visit text."/>
                     <CheckBox Name="LocalCamera" Content="_Local zoom around the visit" Margin="0,8,0,4"
                               IsChecked="{Binding Local}" />
                     <TextBlock TextWrapping="Wrap" Text="Leave unchecked to fit the whole route. Local zoom places the marker by percentage from the left and top. Use 50 for centre. Edge positions move inward to fit the symbol."/>
@@ -53,6 +72,18 @@
                 <TextBlock TextWrapping="Wrap" Margin="0,4" Text="{Binding PreviewHelp}"/>
             </StackPanel>
         </ScrollViewer>
-        <Image Source="{Binding Preview}" Stretch="Uniform" Margin="0,10" AutomationProperties.Name="Static minimap preview"/>
+        <Border Margin="0,10" ClipToBounds="True">
+            <Border.Background>
+                <DrawingBrush TileMode="Tile" Viewport="0,0,20,20" ViewportUnits="Absolute">
+                    <DrawingBrush.Drawing>
+                        <DrawingGroup>
+                            <GeometryDrawing Brush="#E0E0E0" Geometry="M0,0 H20 V20 H0 Z"/>
+                            <GeometryDrawing Brush="#BDBDBD" Geometry="M0,0 H10 V10 H0 Z M10,10 H20 V20 H10 Z"/>
+                        </DrawingGroup>
+                    </DrawingBrush.Drawing>
+                </DrawingBrush>
+            </Border.Background>
+            <Image Source="{Binding Preview}" Stretch="Uniform" AutomationProperties.Name="Static minimap preview"/>
+        </Border>
     </DockPanel>
 </Window>

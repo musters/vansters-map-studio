@@ -33,7 +33,8 @@ public sealed partial class MapViewportViewModel
             }
             var size = project.Output.Preset.MinimapSize;
             draft = new(Guid.NewGuid(), SelectedLandmark?.Name ?? $"Minimap {project.Minimaps.Length + 1}",
-                size.Width, size.Height, SelectedLandmark?.Id, SelectedVisit?.Candidate.Occurrence);
+                size.Width, size.Height, SelectedLandmark?.Id, SelectedVisit?.Candidate.Occurrence)
+                { Layout = MinimapLayout.Default };
         }
         else if (original != null && project.Minimaps.Contains(original)) draft = original;
         else
@@ -76,6 +77,11 @@ public sealed class MinimapEditorViewModel : ObservableObject, IDisposable
     public string Zoom { get; set => Change(ref field, value); }
     public string MarkerX { get; set => Change(ref field, value); }
     public string MarkerY { get; set => Change(ref field, value); }
+    public string Opacity { get; set => Change(ref field, value); }
+    public string Radius { get; set => Change(ref field, value); }
+    public string Padding { get; set => Change(ref field, value); }
+    public MinimapLabels[] Densities { get; } = Enum.GetValues<MinimapLabels>();
+    public MinimapLabels Density { get; set => Change(ref field, value); }
     public string? Error { get; private set => SetProperty(ref field, value); }
     public BitmapSource? Preview { get; private set => SetProperty(ref field, value); }
     public bool Ready { get; private set => SetProperty(ref field, value); } = true;
@@ -96,6 +102,10 @@ public sealed class MinimapEditorViewModel : ObservableObject, IDisposable
         Zoom = draft.Camera.Zoom.ToString(CultureInfo.CurrentCulture);
         MarkerX = draft.Camera.XPercent.ToString(CultureInfo.CurrentCulture);
         MarkerY = draft.Camera.YPercent.ToString(CultureInfo.CurrentCulture);
+        Opacity = draft.Layout.OpacityPercent.ToString(CultureInfo.CurrentCulture);
+        Radius = draft.Layout.CornerRadius.ToString(CultureInfo.CurrentCulture);
+        Padding = draft.Layout.Padding.ToString(CultureInfo.CurrentCulture);
+        Density = draft.Layout.Labels;
         _snapshot = snapshot;
         _renderer = renderer;
         var visit = snapshot.Visit;
@@ -107,9 +117,16 @@ public sealed class MinimapEditorViewModel : ObservableObject, IDisposable
         double factor = Math.Min(1, (double)PreviewLimit / Math.Max(settings.Width, settings.Height));
         var size = new FrameSize(Math.Max(1, (int)Math.Round(settings.Width * factor)),
             Math.Max(1, (int)Math.Round(settings.Height * factor)));
-        var frame = _snapshot.EvaluatePreview(settings.Name, size, token, settings.Camera);
+        var layout = settings.Layout;
+        if (factor < 1)
+            layout = layout with
+            {
+                CornerRadius = (int)Math.Floor(layout.CornerRadius * factor),
+                Padding = (int)Math.Floor(layout.Padding * factor)
+            };
+        var frame = _snapshot.EvaluatePreview(settings.Name, size, token, settings.Camera, layout);
         var image = PreviewBitmap.Render(_renderer, frame.Scene, frame.Camera, size, frame.State, out var fonts, token);
-        return (image, MapViewportViewModel.DescribeLabels(null, fonts, _snapshot.TitleArea(size)));
+        return (image, MapViewportViewModel.DescribeLabels(null, fonts, _snapshot.TitleArea(size, layout)));
     }
 
     private void Change<T>(ref T fieldValue, T value, [System.Runtime.CompilerServices.CallerMemberName] string? property = null)
@@ -128,9 +145,13 @@ public sealed class MinimapEditorViewModel : ObservableObject, IDisposable
         var camera = Local
             ? new MinimapCamera { Local = true, Zoom = Number(Zoom), XPercent = Number(MarkerX), YPercent = Number(MarkerY) }
             : _draft.Camera with { Local = false };
-        var map = _draft with { Name = Name.Trim(), Width = width, Height = height, Camera = camera };
+        if (!int.TryParse(Opacity, out int opacity) || !int.TryParse(Radius, out int radius) ||
+            !int.TryParse(Padding, out int padding))
+            throw new ArgumentException("Enter whole numbers for opacity, corner radius and padding.");
+        var layout = new MinimapLayout { OpacityPercent = opacity, CornerRadius = radius, Padding = padding, Labels = Density };
+        var map = _draft with { Name = Name.Trim(), Width = width, Height = height, Camera = camera, Layout = layout };
         map.ValidateSettings();
-        _snapshot.CameraFor(map.Size, camera);
+        _snapshot.CameraFor(map.Size, camera, layout);
         return map;
 
         static double Number(string input) =>
