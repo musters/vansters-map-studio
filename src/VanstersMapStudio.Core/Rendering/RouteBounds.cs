@@ -8,7 +8,7 @@ namespace VanstersMapStudio.Core.Rendering;
 // Projected extents can be reused when a viewport changes size or padding.
 public sealed class RouteBounds
 {
-    private const double DefaultPaddingFraction = 0.05;
+    internal const double DefaultPaddingFraction = 0.05;
     private const double SingleLocationSpanMetres = 100;
 
     public ProjectProjection Projection { get; }

@@ -301,9 +301,17 @@ New and older landmarks start with all three values at zero. Each landmark has i
 3. Choose **Preview** after changing the name or size. **Apply** adds the minimap to **Project minimaps**. **Close** discards the draft.
 4. Close the map and press **Ctrl+S**. To make changes later, select an entry under **Project minimaps** and choose **Open minimap**. Read-only projects allow preview.
 
-Each minimap keeps its own name and size. Several can use the same visit. A linked landmark supplies its current symbol, label, description and offset. A route visit uses the minimap name as its label and creates no landmark. Both use the shared route, map layers and project theme.
+Each minimap keeps its own name, size and camera. Several can use the same visit. A linked landmark supplies its current symbol, label, description and offset. A route visit uses the minimap name as its label and creates no landmark. Both use the shared route, map layers and project theme.
 
-The static preview fits the full route and shows the chosen visit at full visibility. Previews larger than 1440 pixels on the longest side are reduced for display. The saved dimensions stay unchanged. Camera controls, panel layout and PNG export are still in development.
+The static preview shows the chosen visit at full visibility. Previews larger than 1440 pixels on the longest side are reduced for display. The saved dimensions stay unchanged. Panel layout and PNG export are still in development.
+
+### Set the minimap camera
+
+New minimaps and older projects start with the whole route in view. In **New minimap** or **Open minimap**, select **Local zoom around the visit** to centre the camera on the saved visit. The starting zoom is 4×. Enter a factor from 1 to 4096 relative to the whole-route view.
+
+Use **Marker X** and **Marker Y** to move the view without changing the recorded visit. Enter percentages from 0 to 100, measured from the left and top. For example, X 25 and Y 50 put the marker a quarter of the way across and halfway down. Both default to 50. The camera moves edge positions inward to keep the symbol in frame. If the symbol cannot fit, increase the minimap dimensions.
+
+Choose **Preview** to check framing and label warnings, then **Apply**. Clear **Local zoom around the visit** to restore the overview. Camera edits leave the intro, other minimaps and route progress unchanged.
 
 ### Check minimap progress
 

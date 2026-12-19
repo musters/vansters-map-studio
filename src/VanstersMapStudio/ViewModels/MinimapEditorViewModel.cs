@@ -66,12 +66,16 @@ public sealed class MinimapEditorViewModel : ObservableObject, IDisposable
     private readonly IFrameRenderer _renderer;
     public string? Warning { get; private set => SetProperty(ref field, value); }
 
-    public string PreviewHelp => $"The route shows how far you travelled by this visit. The default colors are red for travel and gray for the rest. Choose Preview after edits. Previews fit within {PreviewLimit} px per side.";
+    public string PreviewHelp => $"Progress ends at this visit. Choose Preview after edits. Previews fit within {PreviewLimit} px per side.";
     public bool CanEdit { get; }
     public string Anchor { get; }
     public string Name { get; set => Change(ref field, value); }
     public string Width { get; set => Change(ref field, value); }
     public string Height { get; set => Change(ref field, value); }
+    public bool Local { get; set => Change(ref field, value); }
+    public string Zoom { get; set => Change(ref field, value); }
+    public string MarkerX { get; set => Change(ref field, value); }
+    public string MarkerY { get; set => Change(ref field, value); }
     public string? Error { get; private set => SetProperty(ref field, value); }
     public BitmapSource? Preview { get; private set => SetProperty(ref field, value); }
     public bool Ready { get; private set => SetProperty(ref field, value); } = true;
@@ -88,6 +92,10 @@ public sealed class MinimapEditorViewModel : ObservableObject, IDisposable
         Name = draft.Name;
         Width = draft.Width.ToString(CultureInfo.CurrentCulture);
         Height = draft.Height.ToString(CultureInfo.CurrentCulture);
+        Local = draft.Camera.Local;
+        Zoom = draft.Camera.Zoom.ToString(CultureInfo.CurrentCulture);
+        MarkerX = draft.Camera.XPercent.ToString(CultureInfo.CurrentCulture);
+        MarkerY = draft.Camera.YPercent.ToString(CultureInfo.CurrentCulture);
         _snapshot = snapshot;
         _renderer = renderer;
         var visit = snapshot.Visit;
@@ -99,12 +107,12 @@ public sealed class MinimapEditorViewModel : ObservableObject, IDisposable
         double factor = Math.Min(1, (double)PreviewLimit / Math.Max(settings.Width, settings.Height));
         var size = new FrameSize(Math.Max(1, (int)Math.Round(settings.Width * factor)),
             Math.Max(1, (int)Math.Round(settings.Height * factor)));
-        var frame = _snapshot.EvaluatePreview(settings.Name, size, token);
+        var frame = _snapshot.EvaluatePreview(settings.Name, size, token, settings.Camera);
         var image = PreviewBitmap.Render(_renderer, frame.Scene, frame.Camera, size, frame.State, out var fonts, token);
         return (image, MapViewportViewModel.DescribeLabels(null, fonts, _snapshot.TitleArea(size)));
     }
 
-    private void Change(ref string fieldValue, string value, [System.Runtime.CompilerServices.CallerMemberName] string? property = null)
+    private void Change<T>(ref T fieldValue, T value, [System.Runtime.CompilerServices.CallerMemberName] string? property = null)
     {
         if (!SetProperty(ref fieldValue, value, property)) return;
         _revision++;
@@ -117,9 +125,17 @@ public sealed class MinimapEditorViewModel : ObservableObject, IDisposable
     {
         if (!int.TryParse(Width, out int width) || !int.TryParse(Height, out int height))
             throw new ArgumentException("Enter whole pixel dimensions.");
-        var map = _draft with { Name = Name.Trim(), Width = width, Height = height };
+        var camera = Local
+            ? new MinimapCamera { Local = true, Zoom = Number(Zoom), XPercent = Number(MarkerX), YPercent = Number(MarkerY) }
+            : _draft.Camera with { Local = false };
+        var map = _draft with { Name = Name.Trim(), Width = width, Height = height, Camera = camera };
         map.ValidateSettings();
+        _snapshot.CameraFor(map.Size, camera);
         return map;
+
+        static double Number(string input) =>
+            double.TryParse(input, NumberStyles.Float, CultureInfo.CurrentCulture, out double value) && double.IsFinite(value)
+                ? value : throw new ArgumentException("Enter numbers for zoom and both marker positions.");
     }
 
     public async Task PreviewAsync()

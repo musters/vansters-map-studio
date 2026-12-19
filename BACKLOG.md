@@ -1253,7 +1253,7 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 
 **Verification** — [Create a minimap](README.md#create-a-minimap) from a saved landmark or a selected route visit. [Minimap tests](tests/VanstersMapStudio.Tests/MinimapTests.cs) checked independent settings, shared route and theme, linked edits, gap endpoints, persistence, malformed links, older projects, read-only access, clipping warnings and discarded previews. [History tests](tests/VanstersMapStudio.Tests/EditHistoryTests.cs) covered dirty state, undo and redo. [Compiled WPF tests](tests/VanstersMapStudio.Tests/LandmarkTests.cs) exercised the editor fields and project list. Locked restore passed. Release built without warnings and all 469 tests passed with zero skips.
 
-**Manual checks** — No live desktop check performed. Automated checks used synthetic routes and offscreen rendering. The preview is static. REQ-078 added travel progress. Camera controls remain under REQ-079 and panel layout under REQ-081.
+**Manual checks** — No live desktop check performed. Automated checks used synthetic routes and offscreen rendering. The preview is static. REQ-078 added travel progress. REQ-079 added camera controls. Panel layout remains under REQ-081.
 
 ### REQ-078 --- Minimap progress
 
@@ -1275,15 +1275,19 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 ### REQ-079 --- Minimap camera
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-077, REQ-047
 
 **Requirement:** Support whole-route overview and local zoom around current position.
 
 **Acceptance criteria:**
 
-- [ ] Marker remains visible and camera can be overridden.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Marker remains visible and camera can be overridden.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Minimap camera](README.md#set-the-minimap-camera) defaults to whole-route overview. Local zoom follows the saved visit with independent zoom and marker position overrides. [Minimap tests](tests/VanstersMapStudio.Tests/MinimapTests.cs) checked portrait and landscape bounds, edge placement, high zoom on a short route, gap endpoints, unchanged progress, capped preview pixels, invalid inputs, older projects and restored framing. Compiled WPF and history tests checked controls, undo and redo. Locked restore passed. Release built without warnings and all 482 tests passed twice with no skips.
+
+**Manual checks** — No live desktop check performed. Automated checks used synthetic routes and offscreen rendering. Label fitting and panel padding remain under REQ-081.
 
 ### REQ-080 --- Minimap animation
 

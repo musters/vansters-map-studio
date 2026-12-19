@@ -9,13 +9,33 @@ using VanstersMapStudio.Core.Rendering;
 
 namespace VanstersMapStudio.Core;
 
+public sealed record MinimapCamera
+{
+    public const double MaximumZoom = 4096;
+    public bool Local { get; init; }
+    public double Zoom { get; init; } = 4;
+    public double XPercent { get; init; } = 50;
+    public double YPercent { get; init; } = 50;
+
+    public void Validate()
+    {
+        if (Zoom is not (>= 1 and <= MaximumZoom))
+            throw new ArgumentException($"Enter a zoom from 1 to {MaximumZoom}.");
+        if (XPercent is not (>= 0 and <= 100) || YPercent is not (>= 0 and <= 100))
+            throw new ArgumentException("Enter marker positions from 0 to 100 percent.");
+    }
+}
+
 // Store exactly one anchor. A linked landmark owns its visit and styling.
 public sealed record Minimap(Guid Id, string Name, int Width, int Height, Guid? LandmarkId, RouteOccurrence? Visit)
 {
+    public MinimapCamera Camera { get; init; } = new();
     [JsonIgnore] public FrameSize Size => new(Width, Height);
 
     public void ValidateSettings()
     {
+        ArgumentNullException.ThrowIfNull(Camera);
+        Camera.Validate();
         if (string.IsNullOrWhiteSpace(Name) || Name.Length > MapLabels.MaxPlaceLength || Name.Contains('\0'))
             throw new ArgumentException($"Enter a minimap name up to {MapLabels.MaxPlaceLength} characters.");
         if (Width <= 0 || Height <= 0 || (long)Width * Height > Array.MaxLength / FrameSize.BytesPerPixel)

@@ -178,6 +178,111 @@ public sealed class MinimapTests
         Assert.Throws<OperationCanceledException>(() => snapshot.EvaluatePreview(item.Name, item.Size, new(true)));
     }
 
+    [Theory]
+    [InlineData(960, 720, 50, 50)]
+    [InlineData(701, 421, 25, 75)]
+    [InlineData(180, 320, 0, 100)]
+    [InlineData(320, 180, 100, 0)]
+    public void LocalCameraMovesTheFrameWithoutChangingProgress(int width, int height, double x, double y)
+    {
+        var trip = Trip();
+        var map = Prepare(trip);
+        var bounds = new RouteGeometry(trip).GetBounds()!;
+        var visit = map.LandmarkRoute(trip).AtDistance(map.TotalMetres)[0].Occurrence;
+        var composition = new Minimap(Guid.NewGuid(), "Finish", width, height, null, visit);
+        var snapshot = new MinimapSnapshot(trip, composition, map, bounds);
+        var size = composition.Size;
+        var overview = snapshot.EvaluatePreview(composition.Name, size);
+        var transform = new FrameTransform(overview.Camera, size);
+        var symbol = Assert.Single(overview.State.Foreground.OfType<LandmarkSymbol>());
+        double radius = symbol.SizePixels / 2;
+        foreach (var point in trip.RouteSegments[0])
+        {
+            var pixel = transform.WorldToScreen(bounds.Projection.Project(point));
+            Assert.InRange(pixel.X, radius, width - radius);
+            Assert.InRange(pixel.Y, radius, height - radius);
+        }
+        var settings = new MinimapCamera { Local = true, Zoom = 3.5, XPercent = x, YPercent = y };
+        var local = snapshot.EvaluatePreview(composition.Name, size, camera: settings);
+        Assert.Equal(overview.Camera.MetresPerPixel / 3.5, local.Camera.MetresPerPixel);
+        Assert.Equal(symbol, Assert.Single(local.State.Foreground.OfType<LandmarkSymbol>()));
+        Assert.Equal(overview.State.Foreground.OfType<RouteStroke>(), local.State.Foreground.OfType<RouteStroke>());
+        var marker = new FrameTransform(local.Camera, size).WorldToScreen(symbol.Position);
+        Assert.InRange(marker.X, radius, width - radius);
+        Assert.InRange(marker.Y, radius, height - radius);
+        if (x is > 0 and < 100) Assert.Equal(width * x / 100, marker.X, 5);
+        if (y is > 0 and < 100) Assert.Equal(height * y / 100, marker.Y, 5);
+        Assert.Equal(overview.Camera, snapshot.EvaluatePreview(composition.Name, size).Camera);
+    }
+
+    [Fact]
+    public void MaximumZoomOnVeryShortRoutesKeepsTheSymbolInsideTheFrame()
+    {
+        var trip = new AdventureProject("Short", AdventureActivity.Hiking, "Trip", "North")
+        {
+            RouteSegments = [[new(-75, 46), new(-75, 46.000000001)]]
+        };
+        var map = Prepare(trip);
+        var visit = map.LandmarkRoute(trip).AtDistance(0)[0].Occurrence;
+        var composition = new Minimap(Guid.NewGuid(), "Start", 960, 720, null, visit)
+            { Camera = new() { Local = true, Zoom = MinimapCamera.MaximumZoom, YPercent = 0 } };
+        var bounds = new RouteGeometry(trip).GetBounds()!;
+        var snapshot = new MinimapSnapshot(trip, composition, map, bounds);
+        var frame = snapshot.EvaluatePreview(composition.Name, composition.Size);
+        var symbol = Assert.Single(frame.State.Foreground.OfType<LandmarkSymbol>());
+        var pixel = new FrameTransform(frame.Camera, frame.Size).WorldToScreen(symbol.Position);
+        Assert.InRange(pixel.Y, symbol.SizePixels / 2, frame.Size.Height - symbol.SizePixels / 2);
+        Assert.Equal(bounds.Fit(frame.Size).MetresPerPixel / MinimapCamera.MaximumZoom, frame.Camera.MetresPerPixel);
+    }
+
+    [Fact]
+    public async Task LocalCameraDraftValidatesAndRendersAtTheRequestedPosition()
+    {
+        var trip = Trip();
+        using var view = new MapViewportViewModel(trip, new Direct2DFrameRenderer());
+        await view.LoadAsync();
+        view.DistanceInput = "100";
+        await view.FindDistanceAsync();
+        using var editor = view.OpenMinimap(true)!;
+        Assert.False(editor.Local);
+        editor.Local = true;
+        editor.Width = "32";
+        Assert.False(editor.Apply());
+        editor.Width = "3840";
+        editor.Height = "2160";
+        foreach (string invalid in new[] { "0", "-1", "4097", "NaN", "Infinity", "bad" })
+        {
+            editor.Zoom = invalid;
+            Assert.False(editor.Apply());
+        }
+        editor.Zoom = "5";
+        editor.MarkerX = "-1";
+        Assert.False(editor.Apply());
+        editor.MarkerX = "25";
+        editor.MarkerY = "101";
+        Assert.False(editor.Apply());
+        Assert.Empty(trip.Minimaps);
+        editor.MarkerY = "75";
+        await editor.PreviewAsync();
+        Assert.Null(editor.Error);
+        var image = Assert.IsAssignableFrom<System.Windows.Media.Imaging.BitmapSource>(editor.Preview);
+        Assert.Equal(1440, image.PixelWidth);
+        var pixel = new byte[4];
+        image.CopyPixels(new System.Windows.Int32Rect(image.PixelWidth / 4, image.PixelHeight * 3 / 4, 1, 1), pixel, 4, 0);
+        Assert.Equal(trip.Theme.Current.Landmark, new Rgba(pixel[2], pixel[1], pixel[0], pixel[3]));
+        editor.Zoom = "7";
+        Assert.Null(editor.Preview);
+        Assert.True(editor.Apply());
+        var saved = Assert.Single(trip.Minimaps);
+        Assert.Equal(new MinimapCamera { Local = true, Zoom = 7, XPercent = 25, YPercent = 75 }, saved.Camera);
+        using var restore = view.OpenMinimap(false)!;
+        Assert.Equal("7", restore.Zoom);
+        restore.Local = false;
+        Assert.True(restore.Apply());
+        Assert.False(trip.Minimaps[0].Camera.Local);
+        Assert.Equal(saved.Visit, trip.Minimaps[0].Visit);
+    }
+
     [Fact]
     public async Task IndependentSettingsAndLinkedStyleFollowTheSharedRouteAndTheme()
     {
@@ -280,6 +385,9 @@ public sealed class MinimapTests
         Assert.Equal(bounds.Projection.Project(trip.RouteSegments[0][1]), completed.Points[^1]);
         var symbol = Assert.Single(frame.State.Foreground.OfType<LandmarkSymbol>());
         Assert.Equal(bounds.Projection.Project(trip.RouteSegments[2][0]), symbol.Position);
+        var local = snapshot.EvaluatePreview(item.Name, item.Size, camera: new() { Local = true });
+        Assert.Equal(symbol.Position, local.Camera.Center);
+        Assert.Equal(frame.Camera.MetresPerPixel / 4, local.Camera.MetresPerPixel);
         using var reader = new MapViewportViewModel(trip, new Direct2DFrameRenderer(), readOnly: true);
         await reader.LoadAsync();
         Assert.Null(reader.OpenMinimap(true));
@@ -313,7 +421,8 @@ public sealed class MinimapTests
         var visit = lookup.AtDistance(100)[0].Occurrence;
         var saved = trip.AddLandmark("Creek", visit, lookup);
         var first = new Minimap(Guid.NewGuid(), "Creek", 960, 720, saved.Id, null);
-        var second = new Minimap(Guid.NewGuid(), "Visit", 700, 500, null, visit);
+        var second = new Minimap(Guid.NewGuid(), "Visit", 700, 500, null, visit)
+            { Camera = new() { Local = true, Zoom = 2.5, XPercent = 40, YPercent = 60 } };
         trip.ApplyMinimap(first, null, lookup);
         trip.ApplyMinimap(second, null, lookup);
         saved = trip.EditLandmark(saved, "Waterfall", new() { Icon = LandmarkIcon.Triangle,
@@ -332,7 +441,15 @@ public sealed class MinimapTests
             Assert.Equal(saved, opened.LinkedLandmark(first));
             var restored = opened.Minimaps[0];
             var bounds = new RouteGeometry(opened).GetBounds()!;
-            var snapshot = new MinimapSnapshot(opened, restored, Prepare(opened), bounds);
+            var prepared = Prepare(opened);
+            var snapshot = new MinimapSnapshot(opened, restored, prepared, bounds);
+            var local = new MinimapSnapshot(opened, opened.Minimaps[1], prepared, bounds);
+            var zoomed = local.EvaluatePreview(second.Name, second.Size);
+            var position = new FrameTransform(zoomed.Camera, second.Size)
+                .WorldToScreen(bounds.Projection.Project(visit.Location));
+            Assert.Equal(280, position.X, 5);
+            Assert.Equal(300, position.Y, 5);
+            Assert.Equal(bounds.Fit(second.Size).MetresPerPixel / 2.5, zoomed.Camera.MetresPerPixel);
             opened.EditLandmark(opened.LinkedLandmark(restored)!, "Renamed", new() { OffsetX = 2000 });
             var frame = snapshot.EvaluatePreview(restored.Name, restored.Size);
             var symbol = Assert.Single(frame.State.Foreground.OfType<LandmarkSymbol>());
@@ -364,7 +481,14 @@ public sealed class MinimapTests
             await Reject(copy => copy[1]!["LandmarkId"] = saved.Id);
             await Reject(copy => copy[1]!["Visit"] = null);
             await Reject(copy => copy[0]!["Width"] = -1);
+            await Reject(copy => copy[1]!["Camera"]!["Zoom"] = 0);
+            await Reject(copy => copy[1]!["Camera"]!["YPercent"] = -1);
             await Reject(copy => copy[1]!["Id"] = first.Id);
+            var legacy = maps.DeepClone().AsArray();
+            legacy[1]!.AsObject().Remove("Camera");
+            document["Minimaps"] = legacy;
+            File.WriteAllText(path, document.ToJsonString());
+            Assert.Equal(new MinimapCamera(), (await storage.OpenAsync(path, limits)).Project.Minimaps[1].Camera);
             document.Remove("Minimaps");
             File.WriteAllText(path, document.ToJsonString());
             Assert.Empty((await storage.OpenAsync(path, limits)).Project.Minimaps);
