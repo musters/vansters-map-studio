@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
+using System.Linq;
 using System.Text.Json.Serialization;
 using System.Threading;
 using VanstersMapStudio.Core.Geography;
@@ -68,6 +69,26 @@ public sealed partial class AdventureProject
         Landmarks = Landmarks.SetItem(index, updated);
         LandmarksChanged?.Invoke(this, EventArgs.Empty);
         return updated;
+    }
+
+    public bool TryDeleteLandmark(Landmark original, Func<ImmutableArray<Minimap>, bool> confirm)
+    {
+        var landmarks = Landmarks;
+        var maps = Minimaps;
+        int index = landmarks.IndexOf(original);
+        if (index < 0) return false;
+
+        ImmutableArray<Minimap> linked = [.. maps.Where(map => map.LandmarkId == original.Id)];
+        // A modal confirmation can dispatch more work. Only apply the reviewed change.
+        if (!confirm(linked) || landmarks != Landmarks || maps != Minimaps) return false;
+
+        var remaining = linked.IsEmpty ? maps : maps.RemoveAll(map => map.LandmarkId == original.Id);
+        Landmarks = landmarks.RemoveAt(index);
+        Minimaps = remaining;
+        // Both notifications must expose the same complete history entry.
+        LandmarksChanged?.Invoke(this, EventArgs.Empty);
+        if (!linked.IsEmpty) MinimapsChanged?.Invoke(this, EventArgs.Empty);
+        return true;
     }
 
     public Landmark AddLandmark(string name, RouteOccurrence occurrence, LandmarkRoute route)

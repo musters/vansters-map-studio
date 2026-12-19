@@ -199,10 +199,10 @@
                 <Label Content="Saved landmarks" Target="{Binding ElementName=SavedList}"/>
                 <ComboBox x:Name="SavedList" ItemsSource="{Binding SavedLandmarks}" DisplayMemberPath="Name"
                           SelectedItem="{Binding SelectedLandmark}" IsSynchronizedWithCurrentItem="False"/>
-                <Button x:Name="EditLandmarkButton" Content="_Edit landmark…" Click="EditLandmark" Padding="5,3" Margin="0,4"
-                        ToolTip="Select a saved landmark to change its label, icon, color, description or offset.">
-                    <Button.Style>
+                <UniformGrid Columns="2" Margin="0,4">
+                    <UniformGrid.Resources>
                         <Style TargetType="Button">
+                            <Setter Property="Padding" Value="3,4"/>
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding CanEditStroke}" Value="False">
                                     <Setter Property="IsEnabled" Value="False"/>
@@ -212,8 +212,12 @@
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
-                    </Button.Style>
-                </Button>
+                    </UniformGrid.Resources>
+                    <Button x:Name="EditLandmarkButton" Content="_Edit landmark…" Click="EditLandmark" Margin="0,0,3,0"
+                            ToolTip="Change the label, icon, color, description, offset or animation."/>
+                    <Button x:Name="DeleteLandmarkButton" Content="Delete…" Click="DeleteLandmark" Margin="3,0,0,0"
+                            AutomationProperties.Name="Delete landmark" ToolTip="Review the landmark and linked minimaps before deleting."/>
+                </UniformGrid>
                 <UniformGrid Columns="2" Margin="0,6,0,0">
                     <Label Content="Longitude" Target="{Binding ElementName=Longitude}"/>
                     <Label Content="Latitude" Target="{Binding ElementName=Latitude}"/>

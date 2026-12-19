@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using VanstersMapStudio.Core;
 using VanstersMapStudio.Core.Rendering;
@@ -31,6 +32,58 @@ public sealed class EditHistoryTests : IDisposable
         Assert.True(await _shell.OpenProjectAsync(PathToTrip, () => false));
         Assert.False(_shell.CanUndo);
         return _shell.Project!;
+    }
+
+    [Fact]
+    public async Task ConfirmedLandmarkDeletionAndLinkedMinimapsShareOneUndoAndSaveCheckpoint()
+    {
+        var trip = await OpenAsync();
+        var route = new RouteGeometry(trip);
+        var projection = route.GetBounds()!.Projection;
+        var lookup = RouteOnlyMap.Prepare(route, projection, trip.Theme.Current, trip.Layers).LandmarkRoute(trip);
+        var visits = lookup.Near(projection.Project(new(-75, 46)), 1);
+        var first = trip.AddLandmark("Falls", visits[0].Occurrence, lookup);
+        var second = trip.AddLandmark("Falls", visits[1].Occurrence, lookup);
+        second = trip.EditLandmark(second, "Falls", new() { Icon = LandmarkIcon.Diamond, FadeMilliseconds = 250 });
+        var linked = new Minimap(Guid.NewGuid(), "Return", 960, 720, second.Id, null);
+        var other = linked with { Id = Guid.NewGuid(), LandmarkId = first.Id };
+        var wide = linked with { Id = Guid.NewGuid(), Width = 1280 };
+        var standalone = linked with { Id = Guid.NewGuid(), LandmarkId = null, Visit = second.Occurrence };
+        foreach (var map in new[] { linked, other, wide, standalone }) trip.ApplyMinimap(map, null, lookup);
+        var landmarks = trip.Landmarks;
+        var maps = trip.Minimaps;
+        Assert.True(await _shell.SaveProjectAsync(PathToTrip));
+        using (var view = new MapViewportViewModel(trip, new Rendering.Direct2DFrameRenderer()))
+        {
+            await view.LoadAsync();
+            Assert.Same(second, view.SelectedLandmark);
+            Assert.False(view.DeleteLandmark(review =>
+            {
+                Assert.Same(second, review.Landmark);
+                Assert.Equal([linked, wide], review.Linked.ToArray());
+                return false;
+            }));
+            Assert.True(landmarks == trip.Landmarks && maps == trip.Minimaps);
+            Assert.False(_shell.HasUnsavedProject);
+            Assert.Same(second, view.SelectedLandmark);
+            Assert.True(view.DeleteLandmark(_ => true));
+            Assert.Null(view.SelectedLandmark);
+            Assert.Same(standalone, view.SelectedMinimap);
+            Assert.Equal([other, standalone], view.SavedMinimaps.ToArray());
+            Assert.Same(first, Assert.Single(view.SavedLandmarks));
+        }
+        Assert.True(_shell.HasUnsavedProject);
+        _shell.Undo();
+        Assert.False(_shell.HasUnsavedProject);
+        Assert.True(landmarks == trip.Landmarks && maps == trip.Minimaps);
+        _shell.Redo();
+        Assert.True(_shell.HasUnsavedProject);
+        Assert.Same(first, Assert.Single(trip.Landmarks));
+        Assert.Equal([other, standalone], trip.Minimaps.ToArray());
+        Assert.True(await _shell.SaveProjectAsync(PathToTrip));
+        Assert.True(await _shell.OpenProjectAsync(PathToTrip, () => false));
+        Assert.Equal(first, Assert.Single(_shell.Project!.Landmarks));
+        Assert.Equal([other, standalone], _shell.Project.Minimaps.ToArray());
     }
 
     [Fact]

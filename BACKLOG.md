@@ -1021,15 +1021,19 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 ### REQ-063 --- Delete landmark
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-061, REQ-076, REQ-077
 
 **Requirement:** Remove landmark with undo support.
 
 **Acceptance criteria:**
 
-- [ ] Associated minimap is flagged or removed only with confirmation.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Associated minimap is flagged or removed only with confirmation.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Delete a landmark](README.md#delete-a-landmark) lists linked minimaps and defaults to Cancel. [History tests](tests/VanstersMapStudio.Tests/EditHistoryTests.cs) verified one-step undo and redo, the saved checkpoint, save and reopen, and preservation of standalone visits and other links at repeated crossings. [Viewport tests](tests/VanstersMapStudio.Tests/LandmarkTests.cs) covered the compiled confirmation list, stale review, read-only and disposed views, cleared selections and refreshed intro pixels. The initial build needed a test import and the first WPF check inspected the list before binding completed. After correcting both tests, Release built without warnings and all 472 tests passed twice with zero skips.
+
+**Manual checks** — No live desktop check performed. Automated tests exercised compiled controls and offscreen rendering.
 
 ### REQ-064 --- Landmark reveal
 

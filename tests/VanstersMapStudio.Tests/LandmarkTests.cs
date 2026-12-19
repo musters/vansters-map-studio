@@ -161,6 +161,65 @@ public sealed class LandmarkTests
     }
 
     [Fact]
+    public async Task DeletionRejectsStaleReviewReadOnlyAndDisposedViews()
+    {
+        var trip = Loop();
+        var lookup = Search(trip, out var projection);
+        var visit = lookup.Near(projection.Project(Crossing), 1)[1].Occurrence;
+        var item = trip.AddLandmark("Return", visit, lookup);
+        using var reader = new MapViewportViewModel(trip, new Direct2DFrameRenderer(), readOnly: true);
+        await reader.LoadAsync();
+        Assert.False(reader.DeleteLandmark(_ => throw new InvalidOperationException()));
+        using var view = new MapViewportViewModel(trip, new Direct2DFrameRenderer());
+        await view.LoadAsync();
+        var added = new Minimap(Guid.NewGuid(), "New", 800, 600, item.Id, null);
+        Assert.False(view.DeleteLandmark(review =>
+        {
+            Assert.Empty(review.Linked);
+            trip.ApplyMinimap(added, null, lookup);
+            return true;
+        }));
+        Assert.Same(item, Assert.Single(trip.Landmarks));
+        Assert.Same(added, Assert.Single(trip.Minimaps));
+        Assert.Contains("changed", view.LandmarkHint);
+        Assert.False(view.DeleteLandmark(_ => { view.Dispose(); return true; }));
+        Assert.False(view.DeleteLandmark(_ => throw new InvalidOperationException()));
+        Assert.Same(item, Assert.Single(trip.Landmarks));
+        Assert.Same(added, Assert.Single(trip.Minimaps));
+    }
+
+    [Fact]
+    public async Task DeletingAnUnlinkedLandmarkPreservesThePausedFrameAndRefreshesItsPixels()
+    {
+        var trip = Loop();
+        var lookup = Search(trip, out var projection);
+        trip.AddLandmark("Return", lookup.Near(projection.Project(Crossing), 1)[1].Occurrence, lookup);
+        using var view = new MapViewportViewModel(trip, new Direct2DFrameRenderer());
+        await view.ResizeAsync(Size);
+        await view.LoadAsync();
+        view.ShowIntroCamera = true;
+        view.SeekText = view.LastIntroFrame.ToString(CultureInfo.CurrentCulture);
+        await view.SeekAsync();
+        var before = new byte[Size.ByteCount];
+        view.Image!.CopyPixels(before, Size.Stride, 0);
+        var maps = trip.Minimaps;
+        Assert.True(view.DeleteLandmark(review =>
+        {
+            Assert.Empty(review.Linked);
+            return true;
+        }));
+        await view.SeekAsync();
+        Assert.Equal(view.LastIntroFrame, view.IntroFrame);
+        Assert.True(view.ShowIntroCamera);
+        Assert.Empty(trip.Landmarks);
+        Assert.True(maps == trip.Minimaps);
+        Assert.False(view.DeleteLandmark(_ => throw new InvalidOperationException()));
+        var after = new byte[Size.ByteCount];
+        view.Image!.CopyPixels(after, Size.Stride, 0);
+        Assert.False(before.AsSpan().SequenceEqual(after));
+    }
+
+    [Fact]
     public void CompiledVisitListSelectsSecondPassAndRestoresHighlight()
     {
         Exception? failure = null;
@@ -310,6 +369,30 @@ public sealed class LandmarkTests
                 Assert.Equal(800, view.SelectedMinimap.Width);
             }
             finally { dialog.Close(); }
+            var delete = Assert.IsType<Button>(window.FindName("DeleteLandmarkButton"));
+            Assert.True(delete.IsEnabled);
+            LandmarkDeletion? pending = null;
+            Assert.False(view.DeleteLandmark(review => { pending = review; return false; }));
+            Assert.NotNull(pending);
+            var prompt = new DeleteLandmarkWindow(pending);
+            try
+            {
+                await dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                var linked = Assert.IsType<ListBox>(prompt.FindName("LinkedList"));
+                Assert.Same(view.SelectedMinimap, Assert.Single(linked.Items.Cast<Minimap>()));
+                var cancel = Assert.IsType<Button>(prompt.FindName("CancelButton"));
+                Assert.True(cancel.IsDefault && cancel.IsCancel);
+                var confirm = Assert.IsType<Button>(prompt.FindName("ConfirmButton"));
+                Assert.False(confirm.IsDefault);
+                Assert.Equal("Delete all listed items", confirm.Content);
+            }
+            finally { prompt.Close(); }
+            Assert.True(view.DeleteLandmark(_ => true));
+            await view.FitAsync();
+            Assert.Null(view.SelectedMinimap);
+            Assert.Empty(view.SavedMinimaps);
+            Assert.False(delete.IsEnabled);
+            Assert.Empty(Assert.IsType<ComboBox>(window.FindName("SavedList")).Items);
             reader.DistanceInput = "10";
             await reader.FindDistanceAsync();
             reader.LandmarkName = "Blocked";

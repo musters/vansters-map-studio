@@ -87,6 +87,12 @@ public partial class MapViewportWindow : Window
         if (editor != null) new MinimapEditorWindow(editor) { Owner = this }.ShowDialog();
     }
 
+    private void DeleteLandmark(object sender, RoutedEventArgs e)
+    {
+        if (_model.DeleteLandmark(review => new DeleteLandmarkWindow(review) { Owner = this }.ShowDialog() == true))
+            SavedList.Focus();
+    }
+
     private void EditLandmark(object sender, RoutedEventArgs e)
     {
         _model.Pause();

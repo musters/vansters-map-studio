@@ -11,6 +11,18 @@ using VanstersMapStudio.Core.Rendering;
 
 namespace VanstersMapStudio.ViewModels;
 
+public sealed record LandmarkDeletion(Landmark Landmark, ImmutableArray<Minimap> Linked)
+{
+    public string Visit => $"Segment {Landmark.Occurrence.SegmentIndex + 1} · {Landmark.Occurrence.DistanceMetres:F2} m";
+    public string Impact => Linked.Length switch
+    {
+        0 => "No minimaps are linked to this landmark.",
+        1 => "This linked minimap will also be deleted.",
+        _ => $"These {Linked.Length} linked minimaps will also be deleted."
+    };
+    public string Action => Linked.IsEmpty ? "Delete landmark" : "Delete all listed items";
+}
+
 public sealed record VisitChoice(LandmarkCandidate Candidate)
 {
     public string Description
@@ -193,6 +205,37 @@ public sealed partial class MapViewportViewModel
             draft.Error = error.Message;
             return false;
         }
+    }
+
+    public bool DeleteLandmark(Func<LandmarkDeletion, bool> confirm)
+    {
+        if (readOnly || !CanEditStroke || _lifetime.IsCancellationRequested || SelectedLandmark is not { } item)
+            return false;
+        Pause();
+        bool cancelled = false;
+        bool deleted = project.TryDeleteLandmark(item, linked =>
+        {
+            cancelled = !confirm(new(item, linked));
+            return !cancelled && !_lifetime.IsCancellationRequested && CanEditStroke && SelectedLandmark == item;
+        });
+        if (!deleted)
+        {
+            if (!cancelled && !_lifetime.IsCancellationRequested)
+                LandmarkHint = "Selection or project changed. Reopen the map to review the landmark again.";
+            return false;
+        }
+
+        ClearHighlight();
+        SavedLandmarks = project.Landmarks;
+        if (SavedMinimaps != project.Minimaps)
+        {
+            var previous = SelectedMinimap;
+            SavedMinimaps = project.Minimaps;
+            SelectedMinimap = previous?.LandmarkId == item.Id ? null : previous;
+        }
+        LandmarkHint = "Landmark deleted. Close the map and choose Edit → Undo project edit to restore it.";
+        if (Size != default) _ = RefreshAsync();
+        return true;
     }
 
     public void CreateLandmark()

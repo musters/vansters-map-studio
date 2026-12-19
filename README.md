@@ -264,6 +264,14 @@ Reopening the map highlights the most recently added landmark. Choose another un
 
 Older landmarks default to a theme-colored star with no offset or description. Watch for clipping and title-safe warnings.
 
+### Delete a landmark
+
+In **Open map → Landmarks**, choose a saved landmark and select **Delete…**. Check the name, segment and distance, especially on a return visit. The confirmation lists every linked minimap with its dimensions. **Cancel** is the default and leaves the project unchanged.
+
+Choose **Delete landmark** if there are no links, or **Delete all listed items** to remove the landmark and its linked minimaps together. Minimap links use the landmark’s ID. Other landmarks and standalone route visits at the same position stay intact. Existing files and exports are untouched.
+
+To restore the landmark and all its linked minimaps in one step, close the map and choose **Edit → Undo project edit** before reopening the project. Press **Ctrl+S** to save your changes.
+
 ### Preview landmark reveals
 
 Play or scrub the workspace timeline, or turn on **Intro preview** in **Open map**. Each saved landmark’s symbol, name and description appear together on the first frame that reaches its recorded distance. By default they stay visible through the final hold. Seek back before that visit to hide them again. A landmark at the start appears from frame zero.
@@ -406,7 +414,7 @@ Choose **Reset processing** to restore the exact original positions, order and s
 
 In the main window, choose **Edit → Undo project edit** (Ctrl+Z) or **Redo project edit** (Ctrl+Y). Close **Open map** first to undo an edit made there. While typing, the text box can handle these shortcuts itself. Use the Edit menu to target the project.
 
-The project keeps up to 100 steps for landmark and minimap creation and editing, theme and layer settings, activity icon selection, labels and margins, route processing and intro output settings. Intro settings include camera phases, duration, frame rate, presets and easing. One **Apply** in **Labels and margins** reverses together. One opacity drag also counts as one step.
+The project keeps up to 100 steps for landmark and minimap creation and editing, landmark deletion, theme and layer settings, activity icon selection, labels and margins, route processing and intro output settings. Intro settings include camera phases, duration, frame rate, presets and easing. One **Apply** in **Labels and margins** reverses together. One opacity drag also counts as one step.
 
 Saving keeps the history. Returning to the saved step clears the unsaved marker if there are no other changes. A new edit after undo clears redo. Opening or creating a project starts a new history. Imports, managed files, source registrations and commercial approvals stay in place. Undoing a custom icon selection leaves the imported file available. Project commands are disabled during file operations and in read-only sessions.
 
