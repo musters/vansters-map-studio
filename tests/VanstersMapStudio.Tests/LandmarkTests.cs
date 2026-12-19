@@ -13,6 +13,7 @@ using VanstersMapStudio.Core.Geography;
 using VanstersMapStudio.Core.Rendering;
 using VanstersMapStudio.Infrastructure;
 using VanstersMapStudio.Rendering;
+using VanstersMapStudio.Tests.Fixtures;
 using VanstersMapStudio.ViewModels;
 using VanstersMapStudio.Views;
 using Xunit;
@@ -258,11 +259,51 @@ public sealed class LandmarkTests
             view.Image!.CopyPixels(before, Size.Stride, 0);
             reader.Image!.CopyPixels(after, Size.Stride, 0);
             Assert.True(before.AsSpan().SequenceEqual(after));
+            var geometry = new RouteGeometry(loaded);
+            var bounds = geometry.GetBounds()!;
+            var theme = loaded.Theme.Current;
+            var renderer = new Direct2DFrameRenderer();
+            var map = RouteOnlyMap.Prepare(geometry, bounds.Projection, theme, loaded.Layers);
+            var layout = MapLabelLayout.Prepare(loaded.Labels, theme, bounds.Projection, renderer);
+            var snapshot = new IntroSnapshot(loaded.Output, map, bounds, layout, loaded.Margins,
+                landmarks: loaded.Landmarks);
+            int reveal = Enumerable.Range(0, snapshot.Schedule.FrameCount).First(index =>
+                snapshot.Schedule.DistanceAt(index, map.TotalMetres) >= edited.Occurrence.DistanceMetres);
+            reader.ShowIntroCamera = true;
+            foreach (int index in new[] { reveal, reveal - 1, reveal + 1, 0 })
+            {
+                reader.SeekText = index.ToString(CultureInfo.CurrentCulture);
+                await reader.SeekAsync();
+                var expected = snapshot.EvaluatePreview(index, Size);
+                var symbols = expected.State.Foreground.OfType<LandmarkSymbol>();
+                if (index >= reveal)
+                {
+                    Assert.Equal(LandmarkIcon.Diamond, Assert.Single(symbols).Icon);
+                    Assert.Contains(expected.State.Foreground.OfType<MapText>(), text => text.Text == "Falls\nReturn visit");
+                }
+                else Assert.Empty(symbols);
+                renderer.Render(expected.Scene, expected.Camera, Size, expected.State, before);
+                reader.Image!.CopyPixels(after, Size.Stride, 0);
+                Assert.True(Accuracy.ChannelsMatch(before, after, Accuracy.RenderChannel));
+            }
+            reader.ShowIntroCamera = false;
+            await reader.FitAsync();
+            Assert.Equal(edited, reader.SelectedLandmark);
+            Assert.Equal(view.ProgressPercent, reader.ProgressPercent);
             reader.DistanceInput = "10";
             await reader.FindDistanceAsync();
             reader.LandmarkName = "Blocked";
             reader.CreateLandmark();
             Assert.Single(loaded.Landmarks);
+            Assert.NotNull(reader.SelectedVisit);
+            Assert.Null(reader.SelectedLandmark);
+            reader.ShowIntroCamera = true;
+            reader.SeekText = reader.LastIntroFrame.ToString(CultureInfo.CurrentCulture);
+            await reader.SeekAsync();
+            var final = snapshot.EvaluatePreview(reader.LastIntroFrame, Size);
+            renderer.Render(final.Scene, final.Camera, Size, final.State, before);
+            reader.Image!.CopyPixels(after, Size.Stride, 0);
+            Assert.True(Accuracy.ChannelsMatch(before, after, Accuracy.RenderChannel));
         }
         finally { window.Close(); folder.Delete(true); }
     }

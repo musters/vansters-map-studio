@@ -96,6 +96,38 @@ public sealed class LandmarkEditingTests
         finally { directory.Delete(true); }
     }
 
+    [Fact]
+    public void RevealsFollowExactEasedDistanceInAnySeekOrder()
+    {
+        var trip = Trip();
+        var route = new RouteGeometry(trip);
+        var bounds = route.GetBounds()!;
+        var map = RouteOnlyMap.Prepare(route, bounds.Projection, trip.Theme.Current, trip.Layers);
+        var search = map.LandmarkRoute(trip);
+        trip.AddLandmark("Finish", search.AtDistance(map.TotalMetres)[0].Occurrence, search);
+        var output = new ProjectOutput(10, ExportPreset.Default, new PhaseStarts(1, 2, 8), TravelEasing.EaseIn);
+        var snapshot = new IntroSnapshot(output, map, bounds, null, trip.Margins, landmarks: trip.Landmarks);
+        trip.EditLandmark(trip.Landmarks[1], "Changed", new());
+        // Halfway through travel the eased route has covered only a quarter of its length.
+        Check(240, "First", "Falls", "Finish");
+        Check(150, "First");
+        Check(239, "First", "Falls");
+        Check(0, "First");
+        Check(299, "First", "Falls", "Finish");
+
+        void Check(int index, params string[] names)
+        {
+            var outputFrame = snapshot.Evaluate(index);
+            var preview = snapshot.EvaluatePreview(index, new(640, 360));
+            foreach (var frame in new[] { preview, outputFrame })
+            {
+                var items = frame.State.Foreground;
+                Assert.Equal(names, items.OfType<MapText>().Select(text => text.Text));
+                Assert.Equal(names.Length, items.OfType<LandmarkSymbol>().Count());
+            }
+        }
+    }
+
     [Theory]
     [InlineData(LandmarkIcon.Star)]
     [InlineData(LandmarkIcon.Diamond)]
@@ -111,11 +143,12 @@ public sealed class LandmarkEditingTests
         var style = new LandmarkStyle { Icon = icon, Color = new Rgba(10, 180, 255),
             Description = "River", OffsetX = 11, OffsetY = -9 };
         var item = trip.EditLandmark(trip.Landmarks[1], "Falls", style);
-        var snapshot = new IntroSnapshot(trip.Output, map, bounds, null, trip.Margins, landmarks: [new(item)]);
+        var snapshot = new IntroSnapshot(trip.Output, map, bounds, null, trip.Margins, landmarks: [item]);
         var renderer = new Direct2DFrameRenderer();
-        var frame = snapshot.Evaluate(0);
+        int hold = snapshot.Schedule.HoldFrame;
+        var frame = snapshot.Evaluate(hold);
         var intro = new byte[frame.Size.ByteCount];
-        snapshot.RenderOutput(renderer, 0, intro);
+        snapshot.RenderOutput(renderer, hold, intro);
         Check(frame, intro);
         var size = new FrameSize(960, 720);
         var camera = bounds.Fit(size);

@@ -15,13 +15,13 @@ public sealed class IntroSnapshot
     private readonly MapLabelLayout? _labels;
     private readonly SafeMargins _margins;
     private readonly IconImage? _icon;
-    private readonly ImmutableArray<VisibleLandmark> _landmarks;
+    private readonly ImmutableArray<Landmark> _landmarks;
     public IntroSchedule Schedule { get; }
     public FrameSize OutputSize { get; }
 
     public IntroSnapshot(ProjectOutput output, RouteOnlyMap map, RouteBounds bounds,
         MapLabelLayout? labels, SafeMargins margins, IconImage? icon = null,
-        ImmutableArray<VisibleLandmark> landmarks = default)
+        ImmutableArray<Landmark> landmarks = default)
     {
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(map);
@@ -65,7 +65,21 @@ public sealed class IntroSnapshot
         var camera = Schedule.CameraAt(frameIndex, _bounds, size);
         // A rounded display percentage can cross a segment boundary at a gap.
         double metres = Schedule.DistanceAt(frameIndex, _map.TotalMetres);
-        var state = _map.At(frameIndex, metres, camera, size, _labels, _margins, _landmarks, _icon, token);
+        var state = _map.At(frameIndex, metres, camera, size, _labels, _margins,
+            VisibleAt(metres, token), _icon, token);
         return new(_map.Scene, camera, size, state);
+    }
+
+    private ImmutableArray<VisibleLandmark> VisibleAt(double metres, CancellationToken token)
+    {
+        if (_landmarks.IsEmpty) return [];
+        var visible = ImmutableArray.CreateBuilder<VisibleLandmark>();
+        foreach (var item in _landmarks)
+        {
+            token.ThrowIfCancellationRequested();
+            // Repeated visits can share a position and gap endpoints can share a distance.
+            if (item.Occurrence.DistanceMetres <= metres) visible.Add(new(item));
+        }
+        return visible.ToImmutable();
     }
 }

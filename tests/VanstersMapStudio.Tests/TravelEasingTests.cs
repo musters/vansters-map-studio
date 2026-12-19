@@ -56,6 +56,41 @@ public sealed class TravelEasingTests
     }
 
     [Fact]
+    public void BothGapEndpointsRevealAtTheExactThresholdWithDistinctAnchors()
+    {
+        const double step = 1d / 1024;
+        var trip = new AdventureProject("Gap", AdventureActivity.Hiking, "Lake", "North")
+        {
+            RouteSegments = [[new(-75 - 2 * step, 0), new(-75 - step, 0)],
+                [new(-75 + step, 0), new(-75 + 2 * step, 0)]]
+        };
+        var route = new RouteGeometry(trip);
+        var bounds = route.GetBounds()!;
+        var map = RouteOnlyMap.Prepare(route, bounds.Projection, trip.Theme.Current, trip.Layers);
+        var search = map.LandmarkRoute(trip);
+        var visits = search.AtDistance(map.TotalMetres / 2);
+        trip.AddLandmark("Arrival", visits[0].Occurrence, search);
+        trip.AddLandmark("Departure", visits[1].Occurrence, search);
+        var output = new ProjectOutput(10, ExportPreset.Default, Starts, TravelEasing.EaseInOut);
+        var snapshot = new IntroSnapshot(output, map, bounds, null, trip.Margins, landmarks: trip.Landmarks);
+        Assert.Equal(visits[0].Occurrence.DistanceMetres, snapshot.Schedule.DistanceAt(150, map.TotalMetres));
+        foreach (int index in new[] { 151, 149, 150, 149 })
+        {
+            var items = snapshot.Evaluate(index).State.Foreground;
+            var symbols = items.OfType<LandmarkSymbol>().Select(symbol => symbol.Position);
+            var labels = items.OfType<MapText>().Select(label => label.Text);
+            if (index < 150)
+            {
+                Assert.Empty(symbols);
+                Assert.Empty(labels);
+                continue;
+            }
+            Assert.Equal(visits.Select(v => bounds.Projection.Project(v.Occurrence.Location)), symbols);
+            Assert.Equal(["Arrival", "Departure"], labels);
+        }
+    }
+
+    [Fact]
     public void MarkerAndProgressShareTheEasedDistanceAcrossGapsAndRepeatedPositions()
     {
         // Equal travel on each side of a gap, with unequal sample counts.

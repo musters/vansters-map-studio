@@ -139,7 +139,7 @@
             <DockPanel Margin="0,0,0,6">
                 <CheckBox x:Name="CameraToggle" Content="Intro preview" IsChecked="{Binding ShowIntroCamera}"
                           IsEnabled="{Binding HasIntroCamera}" VerticalAlignment="Center" Margin="0,0,10,0"
-                          ToolTip="Preview camera and route progress together. Switch off to restore manual progress."/>
+                          ToolTip="Preview camera and route progress. Each saved landmark appears when you reach its chosen visit. Switch off to restore manual progress."/>
                 <TextBlock DockPanel.Dock="Right" Width="178" TextAlignment="Right" TextTrimming="CharacterEllipsis"
                            ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}"
                            VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite">
@@ -195,7 +195,7 @@
                       Visibility="{Binding IsChecked, ElementName=LandmarkToggle, Converter={StaticResource VisibleWhenTrue}}">
             <StackPanel Margin="10,0,8,8">
                 <TextBlock FontWeight="SemiBold" Text="Landmarks"/>
-                <TextBlock TextWrapping="Wrap" Margin="0,4" Text="Click the recorded line or search below. Drag to pan. Choose a visit to preview its progress."/>
+                <TextBlock TextWrapping="Wrap" Margin="0,4" Text="Click the recorded line or search below. Drag to pan. Choose a visit to preview its progress. Intro preview shows all saved landmarks as the route reaches them."/>
                 <Label Content="Saved landmarks" Target="{Binding ElementName=SavedList}"/>
                 <ComboBox x:Name="SavedList" ItemsSource="{Binding SavedLandmarks}" DisplayMemberPath="Name"
                           SelectedItem="{Binding SelectedLandmark}" IsSynchronizedWithCurrentItem="False"/>

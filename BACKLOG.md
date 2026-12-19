@@ -623,7 +623,7 @@ Verification so far (REQ-013) — [File → Save](README.md#save-a-project) init
 
 **Visual checks** — Inspected two offscreen 960×540 frames. The activity icon stayed readable while passing a star, both stars appeared once it moved on and both names fit inside the frame.
 
-**Remaining** — REQ-061 connects the selected project landmark to the route preview. Connect reveal timing under REQ-064. Verify offline intro and minimap exports through the shared export safeguards when REQ-089 and REQ-092 are available.
+**Remaining** — REQ-061 and REQ-064 connected saved landmarks and timed reveals to the route preview. Verify offline intro and minimap exports through the shared export safeguards when REQ-089 and REQ-092 are available.
 
 ### REQ-038 --- Map source registry
 
@@ -997,7 +997,7 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 
 **Visual checks** — Inspected the [landmark panel](README.md#create-a-landmark) offscreen on a synthetic crossing. The second visit showed the return leg in red and the gold star at the crossing with its chosen name.
 
-**Remaining** — Verify physical keyboard navigation, timed reveal under REQ-064 and the same occurrence in minimap progress under REQ-077 and REQ-078. Keep open for those checks.
+**Remaining** — REQ-064 verified timed reveal at the reopened second visit. Verify physical keyboard navigation and the same occurrence in minimap progress under REQ-077 and REQ-078. Keep open for those checks.
 
 ### REQ-062 --- Edit landmark
 
@@ -1016,7 +1016,7 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 
 **Visual checks** — Inspected an offscreen WPF editor and synthetic map. A custom teal diamond stayed at the visit while the name and description moved together by +12 px horizontally and −8 px vertically.
 
-**Remaining** — Check the edited landmark in timed intro reveals (REQ-064) and the independent minimap composition (REQ-077). Keep open until both are integrated.
+**Remaining** — REQ-064 verified edited landmarks in timed intro reveals. Keep open for the independent minimap composition (REQ-077).
 
 ### REQ-063 --- Delete landmark
 
@@ -1034,15 +1034,19 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 ### REQ-064 --- Landmark reveal
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-061, REQ-069, REQ-056
 
 **Requirement:** Reveal star and label when progress crosses configured route distance.
 
 **Acceptance criteria:**
 
-- [ ] Seeking before/after threshold gives correct visibility without playback history.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Seeking before/after threshold gives correct visibility without playback history.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Landmark reveals](README.md#preview-landmark-reveals) use the same scheduled distance as the progress stroke and activity marker. [Seek tests](tests/VanstersMapStudio.Tests/LandmarkEditingTests.cs) covered easing, start and finish, reverse seeks, snapshot isolation and preview and output agreement. [Gap tests](tests/VanstersMapStudio.Tests/TravelEasingTests.cs) checked both endpoints before, at and after the shared threshold. [Viewport tests](tests/VanstersMapStudio.Tests/LandmarkTests.cs) compared rendered pixels after reopening an edited second visit, restoring manual inspection and highlighting an unsaved candidate. After adding a missing test namespace, Release built without warnings and all 459 tests passed twice with zero skips.
+
+**Manual checks** — No live desktop check performed. Automated checks used synthetic routes, WPF and Direct2D.
 
 ### REQ-065 --- Landmark animation
 

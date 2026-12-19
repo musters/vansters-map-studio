@@ -262,7 +262,15 @@ Reopening the map highlights the most recently added landmark. Choose another un
 4. Enter whole-pixel offsets relative to the automatic text position. Positive X moves the text right and positive Y moves it down. Both lines move together. The icon stays at the original recorded visit.
 5. Choose **Apply** to update the preview or **Cancel** to discard the draft. Close the map and press **Ctrl+S** to save.
 
-Turn on **Intro preview** in the map editor to inspect the selected saved landmark across frames. Watch for clipping and title-safe warnings. This preview keeps the selection visible throughout the intro. Timed reveals and independent minimaps are still in development. Older landmarks default to a theme-colored star with no offset or description.
+Older landmarks default to a theme-colored star with no offset or description. Watch for clipping and title-safe warnings.
+
+### Preview landmark reveals
+
+Play or scrub the workspace timeline, or turn on **Intro preview** in **Open map**. Each saved landmark’s symbol, name and description appear together on the first frame that reaches its recorded distance. They stay visible through the final hold. Seek back before that visit to hide them again. A landmark at the start appears from frame zero.
+
+On a loop, a landmark saved for the return visit stays hidden on the first pass. Landmarks at opposite ends of a recording gap share a reveal frame and keep their separate positions. The activity marker can briefly cover a symbol as it passes.
+
+Intro preview includes all saved landmarks, regardless of selection. Search results appear only in manual inspection. Switch off **Intro preview** to return to your manual progress or highlighted visit.
 
 ### Check safe areas
 
