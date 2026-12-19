@@ -1322,15 +1322,19 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 ### REQ-082 --- Overlay placement preview
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-081, REQ-059
 
 **Requirement:** Preview the overlay bottom left over a neutral background or sample footage. Suggest approximately 10% of the target frame area, preserving aspect ratio. Allow placement and scale adjustment with safe margins. Keep placement independent of the exported PNG pixel dimensions.
 
 **Acceptance criteria:**
 
-- [ ] Show export dimensions, displayed size and percentage of target area. On 3840×2160, 960×720 at native size covers about 8.3% and 1052×789 covers about 10%. Preview scaling leaves the PNG dimensions unchanged. Exclude placement, footage and guides from the PNG.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Show export dimensions, displayed size and percentage of target area. On 3840×2160, 960×720 at native size covers about 8.3% and 1052×789 covers about 10%. Preview scaling leaves the PNG dimensions unchanged. Exclude placement, footage and guides from the PNG.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Overlay placement](README.md#preview-minimap-placement) uses the project intro resolution and safe margins. [Placement tests](tests/VanstersMapStudio.Tests/OverlayPlacementTests.cs) checked both UHD examples, suggested size, fractional margins and extreme aspect ratios. [Compiled WPF tests](tests/VanstersMapStudio.Tests/LandmarkTests.cs) changed scale and position, sampled the neutral frame, minimap and guide, and confirmed the original pixels and decoded PNG stayed independent of placement. Locked restore succeeded. Release built without warnings and all 499 tests passed twice with no skips.
+
+**Manual checks** — No live desktop check performed. Rendering and PNG checks ran offscreen. PNG export controls remain under REQ-092.
 
 ### REQ-083 --- Minimap batch generation
 

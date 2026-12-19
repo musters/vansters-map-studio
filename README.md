@@ -326,6 +326,16 @@ Choose **Preview** after edits. Automatic labels can wrap or move to the left of
 
 Minimaps saved before layout controls were added open with square corners, no extra padding, full opacity and full labels.
 
+### Preview minimap placement
+
+In the minimap editor, choose **Preview** after changing the minimap, then open **Overlay placement**. The gray frame uses the project’s intro resolution. The gold line marks the action-safe area and the dashed cyan line marks the title-safe area.
+
+- Leave **Scale** blank to start at about 10% of the frame area. Enter 100 for native size or 50 for half the width and height. The preview keeps the aspect ratio and reduces oversized overlays to fit the action-safe area.
+- **From left** and **From bottom** each use 0–100% of the space left for movement inside the gold line. Both start at 0 for bottom left. Enter 50 in both fields to centre the overlay.
+- Compare the PNG dimensions with the displayed size and percentage of the full frame. At native size on 3840×2160, a 960×720 minimap covers 8.3% and a 1052×789 minimap covers 10.0%.
+
+Placement updates immediately and resets when you close the editor. **Apply** saves the minimap settings only. Placement, the gray background and guides stay out of the PNG.
+
 ### Check minimap progress
 
 With the default theme, the full route is gray and the travelled portion is red. Progress ends at the saved visit’s exact distance, even between samples. On a return trip, choosing the later visit includes the intervening travel. The minimap keeps the selected symbol and label visible regardless of the intro playhead or landmark animation.

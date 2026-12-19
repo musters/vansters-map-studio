@@ -44,7 +44,7 @@ public sealed partial class MapViewportViewModel
         }
 
         var snapshot = new MinimapSnapshot(project, draft, _scene, _bounds);
-        return new(draft, snapshot, !readOnly && CanEditStroke, renderer, _lifetime.Token, Apply);
+        return new(draft, snapshot, new(project.Output.Preset.IntroSize, project.Margins), !readOnly && CanEditStroke, renderer, _lifetime.Token, Apply);
 
         void Apply(Minimap edited)
         {
@@ -67,6 +67,7 @@ public sealed class MinimapEditorViewModel : ObservableObject, IDisposable
     private readonly IFrameRenderer _renderer;
     public string? Warning { get; private set => SetProperty(ref field, value); }
 
+    public OverlayPlacementViewModel Placement { get; }
     public string PreviewHelp => $"Progress ends at this visit. Choose Preview after edits. Previews fit within {PreviewLimit} px per side.";
     public bool CanEdit { get; }
     public string Anchor { get; }
@@ -88,9 +89,10 @@ public sealed class MinimapEditorViewModel : ObservableObject, IDisposable
     private int _revision;
     private bool _disposed;
 
-    internal MinimapEditorViewModel(Minimap draft, MinimapSnapshot snapshot, bool canEdit,
+    internal MinimapEditorViewModel(Minimap draft, MinimapSnapshot snapshot, OverlayPlacementViewModel placement, bool canEdit,
         IFrameRenderer renderer, CancellationToken token, Action<Minimap> apply)
     {
+        Placement = placement;
         _draft = draft;
         _apply = apply;
         _lifetime = CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -132,6 +134,7 @@ public sealed class MinimapEditorViewModel : ObservableObject, IDisposable
     private void Change<T>(ref T fieldValue, T value, [System.Runtime.CompilerServices.CallerMemberName] string? property = null)
     {
         if (!SetProperty(ref fieldValue, value, property)) return;
+        if (property is nameof(Width) or nameof(Height)) Placement.SetSize(Width, Height);
         _revision++;
         Preview = null;
         Warning = null;
