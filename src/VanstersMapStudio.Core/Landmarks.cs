@@ -5,6 +5,7 @@ using System.IO;
 using System.Text.Json.Serialization;
 using System.Threading;
 using VanstersMapStudio.Core.Geography;
+using VanstersMapStudio.Core.Rendering;
 
 namespace VanstersMapStudio.Core;
 
@@ -17,13 +18,52 @@ public sealed record RouteOccurrence(
     [property: JsonRequired] Wgs84Point Location,
     [property: JsonRequired] double DistanceMetres);
 
-public sealed record Landmark(Guid Id, string Name, RouteOccurrence Occurrence);
+[JsonConverter(typeof(JsonStringEnumConverter<LandmarkIcon>))]
+public enum LandmarkIcon { Star, Diamond, Triangle, Square }
+
+public sealed record LandmarkStyle
+{
+    public const int MaxDescription = 512;
+    public LandmarkIcon Icon { get; init; } = LandmarkIcon.Star;
+    public Rgba? Color { get; init; }
+    public string Description { get; init; } = "";
+    public int OffsetX { get; init; }
+    public int OffsetY { get; init; }
+
+    public void Validate()
+    {
+        if (!Enum.IsDefined(Icon) || Color is { A: not 255 })
+            throw new ArgumentException("Choose a landmark icon and an opaque color.");
+        if (Description == null || Description.Length > MaxDescription || Description.Contains('\0'))
+            throw new ArgumentException($"Enter a description of up to {MaxDescription} characters.");
+    }
+}
+
+public sealed record Landmark(Guid Id, string Name, RouteOccurrence Occurrence)
+{
+    public LandmarkStyle Style { get; init; } = new();
+}
 public sealed record LandmarkCandidate(RouteOccurrence Occurrence, DateTimeOffset? TimeUtc);
 
 public sealed partial class AdventureProject
 {
     public ImmutableArray<Landmark> Landmarks { get; private set; } = [];
     public event EventHandler? LandmarksChanged;
+
+    public Landmark EditLandmark(Landmark original, string label, LandmarkStyle style)
+    {
+        ArgumentNullException.ThrowIfNull(style);
+        style.Validate();
+        if (string.IsNullOrWhiteSpace(label) || label.Length > MapLabels.MaxPlaceLength || label.Contains('\0'))
+            throw new ArgumentException($"Enter a label up to {MapLabels.MaxPlaceLength} characters.");
+        int index = Landmarks.IndexOf(original);
+        if (index < 0) throw new InvalidOperationException("The landmark changed. Select it again.");
+        var updated = original with { Name = label.Trim(), Style = style };
+        if (updated == original) return original;
+        Landmarks = Landmarks.SetItem(index, updated);
+        LandmarksChanged?.Invoke(this, EventArgs.Empty);
+        return updated;
+    }
 
     public Landmark AddLandmark(string name, RouteOccurrence occurrence, LandmarkRoute route)
     {
@@ -47,6 +87,9 @@ public sealed partial class AdventureProject
         {
             token.ThrowIfCancellationRequested();
             route.Validate(this, item);
+            if (item.Style == null) throw new InvalidDataException("Missing landmark style.");
+            try { item.Style.Validate(); }
+            catch (ArgumentException error) { throw new InvalidDataException("Invalid landmark style.", error); }
             if (!ids.Add(item.Id)) throw new InvalidDataException("Duplicate landmark ID.");
         }
         Landmarks = items;

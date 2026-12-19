@@ -251,7 +251,17 @@ The status line shows the UTM grid's EPSG code and metres per rendered pixel. Th
 
 Clicks search within 10 rendered pixels. Coordinate searches use a 10 m radius. Zoom in or use distance to narrow crowded results. A gap adds no travel distance. Its two ends can appear at the same distance, each on its own segment. The space between them is never selectable as a route leg.
 
-Reopening the map highlights the most recently added landmark. Choose another under **Saved landmarks** or move **Progress** to return to the activity marker. The star and name follow the Markers and Labels layer settings. Read-only projects support inspection. Timed intro reveals and independent minimaps are still in development.
+Reopening the map highlights the most recently added landmark. Choose another under **Saved landmarks** or move **Progress** to return to the activity marker. Landmark symbols and text follow the Markers and Labels layer settings. Read-only projects support inspection.
+
+### Edit a landmark
+
+1. Choose **Open map → Landmarks** (Alt+K), select a saved landmark and choose **Edit landmark** (Alt+E).
+2. Change the label and optional description. The description appears on the map below the label, so use only text you want viewers to see.
+3. Choose a star, diamond, triangle or square. Keep **Use theme color** selected to follow the project theme, or clear it and enter a custom icon color in `#RRGGBB` format.
+4. Enter whole-pixel offsets relative to the automatic text position. Positive X moves the text right and positive Y moves it down. Both lines move together. The icon stays at the original recorded visit.
+5. Choose **Apply** to update the preview or **Cancel** to discard the draft. Close the map and press **Ctrl+S** to save.
+
+Turn on **Intro preview** in the map editor to inspect the selected saved landmark across frames. Watch for clipping and title-safe warnings. This preview keeps the selection visible throughout the intro. Timed reveals and independent minimaps are still in development. Older landmarks default to a theme-colored star with no offset or description.
 
 ### Check safe areas
 

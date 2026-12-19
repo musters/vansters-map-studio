@@ -1010,7 +1010,13 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 **Acceptance criteria:**
 
 - [ ] Changes persist and appear in both compositions.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification so far (REQ-062)** — [Edit a landmark](README.md#edit-a-landmark) changes the selected label, icon, color, on-map description and text offset without changing its ID or recorded visit. [Editor tests](tests/VanstersMapStudio.Tests/LandmarkTests.cs) exercised the compiled dialog, read-only protection and save/reopen pixel agreement. [Style tests](tests/VanstersMapStudio.Tests/LandmarkEditingTests.cs) covered discarded drafts, stale and invalid edits, theme inheritance, older projects, intro output and decoded 960×720 PNGs. Release built without warnings. All 451 tests passed with zero skips.
+
+**Visual checks** — Inspected an offscreen WPF editor and synthetic map. A custom teal diamond stayed at the visit while the name and description moved together by +12 px horizontally and −8 px vertically.
+
+**Remaining** — Check the edited landmark in timed intro reveals (REQ-064) and the independent minimap composition (REQ-077). Keep open until both are integrated.
 
 ### REQ-063 --- Delete landmark
 

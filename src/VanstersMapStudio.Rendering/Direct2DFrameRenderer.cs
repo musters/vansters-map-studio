@@ -114,8 +114,8 @@ public sealed class Direct2DFrameRenderer : IFrameRenderer
                     case ActivityMarker marker:
                         DrawMarker(d2d, target.Handle, Project(marker.Position), marker);
                         break;
-                    case LandmarkStar star:
-                        DrawStar(d2d, target.Handle, Project(star.Position), star);
+                    case LandmarkSymbol symbol:
+                        DrawLandmark(d2d, target.Handle, Project(symbol.Position), symbol);
                         break;
                     case AttributionBlock block:
                         const int minimumPixels = 16, hdPixels = 22, hdHeight = 1080, halo = 2;

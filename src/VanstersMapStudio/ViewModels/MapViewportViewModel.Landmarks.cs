@@ -77,7 +77,7 @@ public sealed partial class MapViewportViewModel
         _highlight = item;
         var o = item.Occurrence;
         _manualPercent = 100 * (o.DistanceMetres / _scene!.TotalMetres);
-        DisplayProgress(_manualPercent);
+        if (!ShowIntroCamera) DisplayProgress(_manualPercent);
         LandmarkHint = $"{item.Name} · segment {o.SegmentIndex + 1} · {o.DistanceMetres:F2} m\n" +
             $"{o.Location.Longitude:F7}, {o.Location.Latitude:F7}";
     }
@@ -163,6 +163,35 @@ public sealed partial class MapViewportViewModel
             if (!search.IsCancellationRequested) LandmarkHint = error.Message;
         }
         finally { if (_search == search) _search = null; }
+    }
+
+    public LandmarkEditorViewModel? CreateLandmarkEditor() =>
+        CanEditStroke && !readOnly && !_lifetime.IsCancellationRequested && SelectedLandmark is { } item
+            ? new(item, ProjectTheme.Current.Landmark) : null;
+
+    public bool ApplyLandmark(LandmarkEditorViewModel draft)
+    {
+        if (readOnly || !CanEditStroke || _lifetime.IsCancellationRequested || draft.Original != SelectedLandmark)
+        {
+            draft.Error = "Select the saved landmark again in a writable project.";
+            return false;
+        }
+        try
+        {
+            var updated = project.EditLandmark(draft.Original, draft.Label, draft.Build());
+            draft.Error = null;
+            if (updated == draft.Original) return true;
+            SavedLandmarks = project.Landmarks;
+            SetProperty(ref _saved, updated, nameof(SelectedLandmark));
+            Highlight(updated);
+            if (Size != default) _ = RefreshAsync();
+            return true;
+        }
+        catch (Exception error) when (error is ArgumentException or InvalidOperationException)
+        {
+            draft.Error = error.Message;
+            return false;
+        }
     }
 
     public void CreateLandmark()

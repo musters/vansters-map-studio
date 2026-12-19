@@ -1,0 +1,70 @@
+<Window x:Class="VanstersMapStudio.Views.LandmarkEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Edit landmark" Width="464" Height="555" MinWidth="360" MinHeight="380"
+        WindowStartupLocation="CenterOwner" KeyboardNavigation.TabNavigation="Cycle">
+    <DockPanel Margin="18">
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+            <TextBlock Text="{Binding Error}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
+                <Button IsCancel="True" Content="Cancel" Padding="16,6"/>
+                <Button x:Name="ApplyButton" IsDefault="True" Click="Apply" Content="_Apply" Padding="16,6" Margin="8,0,0,0"/>
+            </StackPanel>
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,8,0">
+                <TextBlock Text="Map text" FontWeight="SemiBold" FontSize="16"/>
+                <Label Content="_Label" Target="{Binding ElementName=LabelInput}"/>
+                <TextBox Name="LabelInput" Text="{Binding Label, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
+                <Label Content="_Description (appears below the label)" Target="{Binding ElementName=DescriptionInput}"/>
+                <TextBox Name="DescriptionInput" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
+                         TextWrapping="Wrap" Height="64" Padding="4"
+                         Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBlock Text="Symbol" FontWeight="SemiBold" FontSize="16" Margin="0,14,0,4"/>
+                <DockPanel>
+                    <Label Content="_Icon" Target="{Binding ElementName=IconInput}"/>
+                    <ComboBox Name="IconInput" ItemsSource="{Binding Icons}" SelectedItem="{Binding Icon}"/>
+                </DockPanel>
+                <CheckBox Name="ThemeCheck" Content="Use _theme color" IsChecked="{Binding UseTheme}" Margin="0,10,0,6"/>
+                <DockPanel>
+                    <Label Content="_Color (#RRGGBB)" Target="{Binding ElementName=ColorInput}"/>
+                    <Border Width="26" BorderBrush="Gray" BorderThickness="1" Margin="4,0,6,0">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="{Binding Color.Swatch}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding UseTheme}" Value="True">
+                                        <Setter Property="Background" Value="{Binding ThemeSwatch}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                    </Border>
+                    <TextBox Name="ColorInput" Text="{Binding Color.Text, UpdateSourceTrigger=PropertyChanged}" Padding="4">
+                        <TextBox.Style>
+                            <Style TargetType="TextBox">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding UseTheme}" Value="True">
+                                        <Setter Property="IsEnabled" Value="False"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBox.Style>
+                    </TextBox>
+                </DockPanel>
+                <TextBlock Text="Label offset" FontWeight="SemiBold" FontSize="16" Margin="0,14,0,4"/>
+                <TextBlock TextWrapping="Wrap" Text="Use whole pixels. Positive values move text right and down. Zero keeps automatic placement."/>
+                <UniformGrid Columns="2" Margin="0,6,0,0">
+                    <DockPanel Margin="0,0,6,0">
+                        <Label Content="_X (px)" Target="{Binding ElementName=OffsetX}"/>
+                        <TextBox Name="OffsetX" Text="{Binding Horizontal, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
+                    </DockPanel>
+                    <DockPanel>
+                        <Label Content="_Y (px)" Target="{Binding ElementName=OffsetY}"/>
+                        <TextBox Name="OffsetY" Text="{Binding Vertical, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
+                    </DockPanel>
+                </UniformGrid>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

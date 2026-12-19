@@ -214,6 +214,33 @@ public sealed class LandmarkTests
             await view.FitAsync();
             var saved = Assert.Single(trip.Landmarks);
             Assert.Equal(4, saved.Occurrence.StartIndex);
+            Assert.True(Assert.IsType<Button>(window.FindName("EditLandmarkButton")).IsEnabled);
+            var draft = view.CreateLandmarkEditor()!;
+            var editor = new LandmarkEditorWindow(view, draft);
+            try
+            {
+                await dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                Assert.IsType<TextBox>(editor.FindName("LabelInput")).Text = "Falls";
+                Assert.IsType<TextBox>(editor.FindName("DescriptionInput")).Text = "Return visit";
+                Assert.IsType<ComboBox>(editor.FindName("IconInput")).SelectedItem = LandmarkIcon.Diamond;
+                var color = Assert.IsType<TextBox>(editor.FindName("ColorInput"));
+                Assert.False(color.IsEnabled);
+                Assert.IsType<CheckBox>(editor.FindName("ThemeCheck")).IsChecked = false;
+                Assert.True(color.IsEnabled);
+                color.Text = "#12AB34";
+                Assert.IsType<TextBox>(editor.FindName("OffsetX")).Text = "-8";
+                Assert.IsType<TextBox>(editor.FindName("OffsetY")).Text = "12";
+                Assert.Same(saved, Assert.Single(trip.Landmarks));
+                Assert.True(view.ApplyLandmark(draft), draft.Error);
+            }
+            finally { editor.Close(); }
+            var edited = Assert.Single(trip.Landmarks);
+            Assert.Equal(saved.Id, edited.Id);
+            Assert.Same(saved.Occurrence, edited.Occurrence);
+            Assert.Equal("Falls", edited.Name);
+            Assert.Equal(new LandmarkStyle { Icon = LandmarkIcon.Diamond, Color = new Rgba(18, 171, 52),
+                Description = "Return visit", OffsetX = -8, OffsetY = 12 }, edited.Style);
+            await view.FitAsync();
             var path = Path.Combine(folder.FullName, "Loop.vmsproj");
             var storage = new ProjectStorage();
             var limits = new ResourceLimits(new());
@@ -222,7 +249,9 @@ public sealed class LandmarkTests
             using var reader = new MapViewportViewModel(loaded, new Direct2DFrameRenderer(), readOnly: true);
             await reader.ResizeAsync(Size);
             await reader.LoadAsync();
-            Assert.Equal(saved, reader.SelectedLandmark);
+            Assert.Equal(edited, reader.SelectedLandmark);
+            Assert.Null(reader.CreateLandmarkEditor());
+            Assert.False(reader.ApplyLandmark(view.CreateLandmarkEditor()!));
             Assert.Equal(view.ProgressPercent, reader.ProgressPercent);
             var before = new byte[Size.ByteCount];
             var after = new byte[Size.ByteCount];

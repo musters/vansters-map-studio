@@ -266,22 +266,31 @@ internal static unsafe partial class WindowsGraphics
         }
     }
 
-    internal static void DrawStar(nint factory, nint target, Point center, LandmarkStar star)
+    internal static void DrawLandmark(nint factory, nint target, Point center, LandmarkSymbol symbol)
     {
-        const int fillGeometry = 23, tips = 5;
+        const int fillGeometry = 23;
         const float innerRatio = 0.4f;
-        if (!float.IsFinite(star.SizePixels) || star.SizePixels <= 0)
-            throw new ArgumentOutOfRangeException(nameof(star));
-        Span<Point> vertices = stackalloc Point[2 * tips];
+        if (!float.IsFinite(symbol.SizePixels) || symbol.SizePixels <= 0)
+            throw new ArgumentOutOfRangeException(nameof(symbol));
+        int count = symbol.Icon switch
+        {
+            LandmarkIcon.Star => 10,
+            LandmarkIcon.Diamond or LandmarkIcon.Square => 4,
+            LandmarkIcon.Triangle => 3,
+            _ => throw new ArgumentOutOfRangeException(nameof(symbol))
+        };
+        float rotation = symbol.Icon == LandmarkIcon.Square ? MathF.PI / 4 : 0;
+        Span<Point> vertices = stackalloc Point[count];
         for (int i = 0; i < vertices.Length; i++)
         {
-            float radius = star.SizePixels / 2 * (i % 2 == 0 ? 1 : innerRatio);
-            var (sin, cos) = MathF.SinCos(i * MathF.PI / tips);
+            float radius = symbol.SizePixels / 2;
+            if (symbol.Icon == LandmarkIcon.Star && i % 2 != 0) radius *= innerRatio;
+            var (sin, cos) = MathF.SinCos(rotation + i * MathF.Tau / count);
             vertices[i] = new(center.X + radius * sin, center.Y - radius * cos);
         }
         using var path = CreatePath(factory);
         WriteFigure(path.Handle, vertices, solid: true);
-        using var brush = Brush(target, star.Color);
+        using var brush = Brush(target, symbol.Color);
         ((delegate* unmanaged[Stdcall]<nint, nint, nint, nint, void>)Methods(target)[fillGeometry])(
             target, path.Handle, brush.Handle, 0);
     }

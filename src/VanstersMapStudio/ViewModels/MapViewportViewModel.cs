@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Immutable;
 using System.Globalization;
 using System.IO;
 using System.Xml;
@@ -459,15 +460,17 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
         var output = _output;
         int? frame = PreviewFrame;
         var highlight = _highlight;
+        ImmutableArray<VisibleLandmark> landmarks = highlight == null ? [] : [new(highlight)];
         double manualMetres = highlight?.Occurrence.DistanceMetres ?? _manualPercent / 100 * scene.TotalMetres;
         return Task.Run(() =>
         {
             var styled = scene.WithStyle(theme, display, token);
             var evaluated = frame is int index
-                ? new IntroSnapshot(output, styled, bounds, layout, margins, icon).EvaluatePreview(index, size, token)
+                ? new IntroSnapshot(output, styled, bounds, layout, margins, icon,
+                    highlight?.Id == Guid.Empty ? [] : landmarks).EvaluatePreview(index, size, token)
                 : new EvaluatedFrame(styled.Scene, camera, size,
                     styled.At(0, manualMetres, camera, size, layout, margins,
-                        highlight == null ? [] : [new(highlight.Occurrence.Location, highlight.Name)],
+                        landmarks,
                         icon, token, highlight != null));
             var image = PreviewBitmap.Render(renderer, evaluated.Scene, evaluated.Camera, evaluated.Size,
                 evaluated.State, out var fonts, token);

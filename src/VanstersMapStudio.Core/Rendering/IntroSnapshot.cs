@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Immutable;
 using System.Threading;
 
 namespace VanstersMapStudio.Core.Rendering;
@@ -14,11 +15,13 @@ public sealed class IntroSnapshot
     private readonly MapLabelLayout? _labels;
     private readonly SafeMargins _margins;
     private readonly IconImage? _icon;
+    private readonly ImmutableArray<VisibleLandmark> _landmarks;
     public IntroSchedule Schedule { get; }
     public FrameSize OutputSize { get; }
 
     public IntroSnapshot(ProjectOutput output, RouteOnlyMap map, RouteBounds bounds,
-        MapLabelLayout? labels, SafeMargins margins, IconImage? icon = null)
+        MapLabelLayout? labels, SafeMargins margins, IconImage? icon = null,
+        ImmutableArray<VisibleLandmark> landmarks = default)
     {
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(map);
@@ -31,6 +34,7 @@ public sealed class IntroSnapshot
         _labels = labels;
         _margins = margins;
         _icon = icon;
+        _landmarks = landmarks.IsDefault ? [] : landmarks;
     }
 
     // The caller can reuse one packed BGRA buffer. Only consume it on success.
@@ -61,7 +65,7 @@ public sealed class IntroSnapshot
         var camera = Schedule.CameraAt(frameIndex, _bounds, size);
         // A rounded display percentage can cross a segment boundary at a gap.
         double metres = Schedule.DistanceAt(frameIndex, _map.TotalMetres);
-        var state = _map.At(frameIndex, metres, camera, size, _labels, _margins, [], _icon, token);
+        var state = _map.At(frameIndex, metres, camera, size, _labels, _margins, _landmarks, _icon, token);
         return new(_map.Scene, camera, size, state);
     }
 }

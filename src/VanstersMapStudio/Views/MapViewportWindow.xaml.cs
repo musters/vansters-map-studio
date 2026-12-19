@@ -78,6 +78,13 @@ public partial class MapViewportWindow : Window
     private async void FindDistance(object sender, RoutedEventArgs e) => await _model.FindDistanceAsync();
     private void AddLandmark(object sender, RoutedEventArgs e) => _model.CreateLandmark();
 
+    private void EditLandmark(object sender, RoutedEventArgs e)
+    {
+        _model.Pause();
+        if (_model.CreateLandmarkEditor() is { } draft)
+            new LandmarkEditorWindow(_model, draft) { Owner = this }.ShowDialog();
+    }
+
     private bool _panned;
 
     private void Drag(object sender, MouseEventArgs e)

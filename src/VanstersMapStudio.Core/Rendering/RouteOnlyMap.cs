@@ -6,8 +6,13 @@ using VanstersMapStudio.Core.Geography;
 namespace VanstersMapStudio.Core.Rendering;
 
 // Evaluated inputs for one frame. Selection and reveal timing belong to the caller.
-public sealed record VisibleLandmark(Wgs84Point Location, string Name);
-public sealed record LandmarkStar(MapPoint Position, float SizePixels, Rgba Color) : DrawItem(MapLayer.Markers);
+public sealed record VisibleLandmark(Wgs84Point Location, string Name)
+{
+    public LandmarkStyle Style { get; init; } = new();
+    public VisibleLandmark(Landmark item) : this(item.Occurrence.Location, item.Name) => Style = item.Style;
+}
+public sealed record LandmarkSymbol(MapPoint Position, float SizePixels, Rgba Color, LandmarkIcon Icon)
+    : DrawItem(MapLayer.Markers);
 
 // A route-only composition needs no basemap or data provider. Never use it to
 // silently discard a selected map whose assets failed verification.
@@ -126,11 +131,15 @@ public sealed class RouteOnlyMap
             if (landmark.Name.Length > MapLabels.MaxPlaceLength || landmark.Name.Contains('\0'))
                 throw new ArgumentException("Invalid landmark name.", nameof(landmarks));
             var anchor = _projection.Project(landmark.Location);
-            result.Add(new LandmarkStar(anchor, _theme.StarSizePixels, _theme.Landmark));
+            var style = landmark.Style;
+            style.Validate();
+            result.Add(new LandmarkSymbol(anchor, _theme.StarSizePixels, style.Color ?? _theme.Landmark, style.Icon));
             var pixel = transform.WorldToScreen(anchor);
-            double top = pixel.Y >= lineHeight + clearance ? pixel.Y - lineHeight : pixel.Y + labelGapPixels;
-            var origin = transform.ScreenToWorld(new(pixel.X + clearance, top));
-            result.Add(new MapText(origin, landmark.Name, _theme.LabelFont, _theme.Text)
+            string text = style.Description.Length == 0 ? landmark.Name : landmark.Name + "\n" + style.Description;
+            double height = lineHeight * (1 + text.AsSpan().Count('\n'));
+            double top = pixel.Y >= height + clearance ? pixel.Y - height : pixel.Y + labelGapPixels;
+            var origin = transform.ScreenToWorld(new(pixel.X + clearance + style.OffsetX, top + style.OffsetY));
+            result.Add(new MapText(origin, text, _theme.LabelFont, _theme.Text)
                 { HaloPixels = labels?.HaloPixels ?? 0 });
         }
         if (!highlightLandmark) result.Add(activity);

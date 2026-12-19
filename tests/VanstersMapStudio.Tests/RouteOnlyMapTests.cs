@@ -43,7 +43,8 @@ public sealed class RouteOnlyMapTests
         Assert.DoesNotContain(items, item => item is MapRaster);
         Assert.Equal([theme.Route, theme.Progress], items.OfType<RouteStroke>().Select(s => s.Color));
         Assert.IsType<ActivityMarker>(items.Last(item => item.Layer == MapLayer.Markers));
-        var star = Assert.Single(items.OfType<LandmarkStar>());
+        var star = Assert.Single(items.OfType<LandmarkSymbol>());
+        Assert.Equal(LandmarkIcon.Star, star.Icon);
         Assert.Equal(bounds.Projection.Project(Falls.Location), star.Position);
         Assert.Equal(theme.StarSizePixels, star.SizePixels);
         Assert.Equal(["Lake", "North", "Falls"], items.OfType<MapText>().Select(t => t.Text));
@@ -85,7 +86,7 @@ public sealed class RouteOnlyMapTests
         {
             var camera = new FrameCamera(center, scale);
             var state = map.At(0, 0, camera, size, null, project.Margins, [Falls]);
-            var star = Assert.Single(state.Foreground.OfType<LandmarkStar>());
+            var star = Assert.Single(state.Foreground.OfType<LandmarkSymbol>());
             var text = Assert.Single(state.Foreground.OfType<MapText>());
             var transform = new FrameTransform(camera, size);
             Assert.Equal(30, transform.WorldToScreen(text.TopLeft).X - transform.WorldToScreen(star.Position).X, 6);
