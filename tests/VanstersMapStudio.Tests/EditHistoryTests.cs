@@ -43,7 +43,8 @@ public sealed class EditHistoryTests : IDisposable
         var second = lookup.Near(projection.Project(new(-75, 46)), 1)[1];
         var added = trip.AddLandmark("River", second.Occurrence, lookup);
         Assert.True(await _shell.SaveProjectAsync(PathToTrip));
-        var edited = trip.EditLandmark(added, "Return", new() { Icon = LandmarkIcon.Diamond, OffsetY = 20 });
+        var edited = trip.EditLandmark(added, "Return", new() { Icon = LandmarkIcon.Diamond, OffsetY = 20,
+            FadeMilliseconds = 250, ScaleMilliseconds = 400, HoldMilliseconds = 1000 });
         var style = trip.Theme.Overrides with { RouteWidthPixels = 15 };
         trip.Theme.SetOverrides(style);
         _shell.Undo();

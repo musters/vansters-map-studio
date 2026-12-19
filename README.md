@@ -266,11 +266,25 @@ Older landmarks default to a theme-colored star with no offset or description. W
 
 ### Preview landmark reveals
 
-Play or scrub the workspace timeline, or turn on **Intro preview** in **Open map**. Each saved landmark’s symbol, name and description appear together on the first frame that reaches its recorded distance. They stay visible through the final hold. Seek back before that visit to hide them again. A landmark at the start appears from frame zero.
+Play or scrub the workspace timeline, or turn on **Intro preview** in **Open map**. Each saved landmark’s symbol, name and description appear together on the first frame that reaches its recorded distance. By default they stay visible through the final hold. Seek back before that visit to hide them again. A landmark at the start appears from frame zero.
 
 On a loop, a landmark saved for the return visit stays hidden on the first pass. Landmarks at opposite ends of a recording gap share a reveal frame and keep their separate positions. The activity marker can briefly cover a symbol as it passes.
 
 Intro preview includes all saved landmarks, regardless of selection. Search results appear only in manual inspection. Switch off **Intro preview** to return to your manual progress or highlighted visit.
+
+### Animate a landmark
+
+In **Open map → Landmarks**, select a saved landmark and choose **Edit landmark**. Under **Intro animation**, enter whole milliseconds and choose **Apply**. Play or scrub **Intro preview** to check the result. Manual inspection always shows the full symbol and text.
+
+| Setting | Effect | At zero |
+| --- | --- | --- |
+| Fade | The symbol, label, description and halo fade in together. | Full opacity immediately |
+| Scale | The symbol grows from its centre while the text stays in place. | Full size immediately |
+| Hold | After both effects finish, keep the landmark at full visibility for this long, then fade it out using **Fade**. With zero fade it disappears immediately after the hold. | Keep the landmark through the end |
+
+For example, set **Fade** to 200, **Scale** to 400 and **Hold** to 1000. At 30 fps the symbol fades in over six frames while growing over twelve frames. It then holds for 30 frames and fades out over six. Each positive duration rounds to the nearest frame, with half frames rounded up and a minimum of one frame. The reveal frame counts as the first step. The route keeps moving and the intro ends on schedule, even if an effect is still running.
+
+New and older landmarks start with all three values at zero. Each landmark has its own settings. Save the project to keep them.
 
 ### Check safe areas
 

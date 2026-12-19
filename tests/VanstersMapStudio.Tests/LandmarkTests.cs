@@ -231,6 +231,9 @@ public sealed class LandmarkTests
                 color.Text = "#12AB34";
                 Assert.IsType<TextBox>(editor.FindName("OffsetX")).Text = "-8";
                 Assert.IsType<TextBox>(editor.FindName("OffsetY")).Text = "12";
+                Assert.IsType<TextBox>(editor.FindName("FadeInput")).Text = "200";
+                Assert.IsType<TextBox>(editor.FindName("ScaleInput")).Text = "400";
+                Assert.IsType<TextBox>(editor.FindName("HoldInput")).Text = "5000";
                 Assert.Same(saved, Assert.Single(trip.Landmarks));
                 Assert.True(view.ApplyLandmark(draft), draft.Error);
             }
@@ -240,7 +243,8 @@ public sealed class LandmarkTests
             Assert.Same(saved.Occurrence, edited.Occurrence);
             Assert.Equal("Falls", edited.Name);
             Assert.Equal(new LandmarkStyle { Icon = LandmarkIcon.Diamond, Color = new Rgba(18, 171, 52),
-                Description = "Return visit", OffsetX = -8, OffsetY = 12 }, edited.Style);
+                Description = "Return visit", OffsetX = -8, OffsetY = 12,
+                FadeMilliseconds = 200, ScaleMilliseconds = 400, HoldMilliseconds = 5000 }, edited.Style);
             await view.FitAsync();
             var path = Path.Combine(folder.FullName, "Loop.vmsproj");
             var storage = new ProjectStorage();

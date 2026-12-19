@@ -29,9 +29,14 @@ public sealed record LandmarkStyle
     public string Description { get; init; } = "";
     public int OffsetX { get; init; }
     public int OffsetY { get; init; }
+    public int FadeMilliseconds { get; init; }
+    public int ScaleMilliseconds { get; init; }
+    public int HoldMilliseconds { get; init; }
 
     public void Validate()
     {
+        if (FadeMilliseconds < 0 || ScaleMilliseconds < 0 || HoldMilliseconds < 0)
+            throw new ArgumentException("Animation durations cannot be negative.");
         if (!Enum.IsDefined(Icon) || Color is { A: not 255 })
             throw new ArgumentException("Choose a landmark icon and an opaque color.");
         if (Description == null || Description.Length > MaxDescription || Description.Contains('\0'))

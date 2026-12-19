@@ -8,6 +8,7 @@ using VanstersMapStudio.Core.Rendering;
 using VanstersMapStudio.Export;
 using VanstersMapStudio.Infrastructure;
 using VanstersMapStudio.Rendering;
+using VanstersMapStudio.Tests.Fixtures;
 using VanstersMapStudio.ViewModels;
 using Xunit;
 
@@ -59,6 +60,16 @@ public sealed class LandmarkEditingTests
         Assert.True(original == project.Landmarks);
         Assert.Equal(0, changes);
         draft.Description = "River";
+        draft.Fade = "-1";
+        Assert.False(view.ApplyLandmark(draft));
+        draft.Fade = "0";
+        draft.Scale = "1.5";
+        Assert.False(view.ApplyLandmark(draft));
+        draft.Scale = "0";
+        draft.Hold = "2147483648";
+        Assert.False(view.ApplyLandmark(draft));
+        Assert.True(original == project.Landmarks);
+        draft.Hold = "0";
         view.ShowIntroCamera = true;
         view.IntroFrame = 123;
         Assert.True(view.ApplyLandmark(draft));
@@ -89,6 +100,9 @@ public sealed class LandmarkEditingTests
             File.WriteAllText(path, document.ToJsonString());
             var opened = await storage.OpenAsync(path, limits);
             Assert.Equal(new LandmarkStyle(), opened.Project.Landmarks[0].Style);
+            item["Style"] = new JsonObject { ["HoldMilliseconds"] = -1 };
+            File.WriteAllText(path, document.ToJsonString());
+            await Assert.ThrowsAsync<InvalidDataException>(() => storage.OpenAsync(path, limits));
             item["Style"] = new JsonObject { ["Icon"] = 999 };
             File.WriteAllText(path, document.ToJsonString());
             await Assert.ThrowsAsync<InvalidDataException>(() => storage.OpenAsync(path, limits));
@@ -125,6 +139,110 @@ public sealed class LandmarkEditingTests
                 Assert.Equal(names, items.OfType<MapText>().Select(text => text.Text));
                 Assert.Equal(names.Length, items.OfType<LandmarkSymbol>().Count());
             }
+        }
+    }
+
+    [Theory]
+    [InlineData(30, 1)]
+    [InlineData(30000, 1001)]
+    public void AnimationUsesFrameAgeAcrossSeeksAndOutputSizes(int numerator, int denominator)
+    {
+        var trip = Trip();
+        var route = new RouteGeometry(trip);
+        var bounds = route.GetBounds()!;
+        var theme = trip.Theme.Current;
+        var map = RouteOnlyMap.Prepare(route, bounds.Projection, theme, trip.Layers);
+        var preset = new ExportPreset(IntroResolution.HD, numerator, denominator, 960, 720, ExportPreset.Default.Control);
+        var output = new ProjectOutput(10, preset, new PhaseStarts(1, 2, 8), TravelEasing.EaseIn);
+        var item = trip.EditLandmark(trip.Landmarks[1], "Falls", new()
+        {
+            FadeMilliseconds = 200, ScaleMilliseconds = 400, HoldMilliseconds = 100, Description = "River"
+        });
+        var snapshot = new IntroSnapshot(output, map, bounds, null, trip.Margins, landmarks: [item]);
+        int first = Enumerable.Range(0, snapshot.Schedule.FrameCount).First(i =>
+            snapshot.Schedule.DistanceAt(i, map.TotalMetres) >= item.Occurrence.DistanceMetres);
+        var size = new FrameSize(640, 360);
+        // Six fade steps, twelve scale steps, three hold frames and six exit steps.
+        Check(17, 0.5f, 1);
+        Check(-1, 0, 0);
+        Check(0, 1f / 6, 1f / 12);
+        Check(20, 0, 0);
+        Check(14, 1, 1);
+        Check(5, 1, 0.5f);
+        Check(15, 5f / 6, 1);
+        Check(17, 0.5f, 1);
+
+        var renderer = new Direct2DFrameRenderer();
+        var original = new byte[snapshot.OutputSize.ByteCount];
+        var repeated = new byte[original.Length];
+        snapshot.RenderOutput(renderer, first + 2, original);
+        snapshot.RenderOutput(renderer, first + 20, repeated);
+        Assert.False(original.AsSpan().SequenceEqual(repeated));
+        snapshot.RenderOutput(renderer, first + 2, repeated);
+        Assert.True(Accuracy.ChannelsMatch(original, repeated, Accuracy.RenderChannel));
+
+        void Check(int age, float opacity, float scale)
+        {
+            int index = first + age;
+            foreach (var frame in new[] { snapshot.Evaluate(index), snapshot.EvaluatePreview(index, size) })
+            {
+                var symbols = frame.State.Foreground.OfType<LandmarkSymbol>();
+                var labels = frame.State.Foreground.OfType<MapText>();
+                if (opacity == 0)
+                {
+                    Assert.Empty(symbols);
+                    Assert.Empty(labels);
+                    continue;
+                }
+                var symbol = Assert.Single(symbols);
+                Assert.Equal(theme.StarSizePixels * scale, symbol.SizePixels, 5);
+                Assert.Equal((byte)MathF.Round(255 * opacity), symbol.Color.A);
+                Assert.Equal(opacity, Assert.Single(labels).Opacity, 5);
+            }
+        }
+    }
+
+    [Fact]
+    public void ZeroEffectsAndShortHoldKeepAtLeastOneFrame()
+    {
+        var trip = Trip();
+        var route = new RouteGeometry(trip);
+        var bounds = route.GetBounds()!;
+        var theme = trip.Theme.Current;
+        var map = RouteOnlyMap.Prepare(route, bounds.Projection, theme, trip.Layers);
+        var start = trip.EditLandmark(trip.Landmarks[0], "Start", new() { HoldMilliseconds = 1 });
+        var snapshot = new IntroSnapshot(trip.Output, map, bounds, null, trip.Margins, landmarks: [start]);
+        Assert.Empty(snapshot.Evaluate(1).State.Foreground.OfType<LandmarkSymbol>());
+        var symbol = Assert.Single(snapshot.Evaluate(0).State.Foreground.OfType<LandmarkSymbol>());
+        Assert.Equal(theme.StarSizePixels, symbol.SizePixels);
+        Assert.Equal(theme.Landmark, symbol.Color);
+    }
+
+    [Fact]
+    public void LabelAndHaloFadeTogetherUnderPartialLayerOpacity()
+    {
+        var trip = Trip();
+        var route = new RouteGeometry(trip);
+        var bounds = route.GetBounds()!;
+        var theme = trip.Theme.Current;
+        var layers = trip.Layers with { Background = new(false, 100), RecordedRoute = new(false, 100),
+            Markers = new(false, 100), Labels = new(true, 50) };
+        var map = RouteOnlyMap.Prepare(route, bounds.Projection, theme, layers);
+        var item = trip.EditLandmark(trip.Landmarks[1], "Falls", new() { FadeMilliseconds = 200 });
+        var snapshot = new IntroSnapshot(trip.Output, map, bounds, null, trip.Margins, landmarks: [item]);
+        int first = Enumerable.Range(0, snapshot.Schedule.FrameCount).First(i =>
+            snapshot.Schedule.DistanceAt(i, map.TotalMetres) >= item.Occurrence.DistanceMetres);
+        var renderer = new Direct2DFrameRenderer();
+        var size = new FrameSize(640, 360);
+        var bytes = new byte[size.ByteCount];
+        foreach (int age in new[] { 2, 9, 2 })
+        {
+            var frame = snapshot.EvaluatePreview(first + age, size);
+            var label = Assert.Single(frame.State.Foreground.OfType<MapText>()) with { HaloPixels = 3 };
+            renderer.Render(frame.Scene, frame.Camera, size, new(first + age, [label]), bytes);
+            int peak = bytes.Where((_, index) => index % 4 == 3).Max();
+            int expected = age == 2 ? 64 : 128;
+            Assert.InRange(peak, expected - 2, expected + 2);
         }
     }
 

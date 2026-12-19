@@ -15,6 +15,9 @@ public sealed class LandmarkEditorViewModel : ObservableObject
     public LandmarkIcon Icon { get; set; }
     public string Horizontal { get; set; }
     public string Vertical { get; set; }
+    public string Fade { get; set; }
+    public string Scale { get; set; }
+    public string Hold { get; set; }
     public bool UseTheme { get; set => SetProperty(ref field, value); }
     public LayerColorViewModel Color { get; }
     public string ThemeSwatch { get; }
@@ -30,11 +33,18 @@ public sealed class LandmarkEditorViewModel : ObservableObject
         Icon = style.Icon;
         Horizontal = style.OffsetX.ToString(CultureInfo.CurrentCulture);
         Vertical = style.OffsetY.ToString(CultureInfo.CurrentCulture);
+        Fade = style.FadeMilliseconds.ToString(CultureInfo.CurrentCulture);
+        Scale = style.ScaleMilliseconds.ToString(CultureInfo.CurrentCulture);
+        Hold = style.HoldMilliseconds.ToString(CultureInfo.CurrentCulture);
         UseTheme = style.Color == null;
         ThemeSwatch = $"#{themeColor.R:X2}{themeColor.G:X2}{themeColor.B:X2}";
         _color = style.Color ?? themeColor with { A = 255 };
         Color = new("Icon color", _color, () => true, value => _color = value);
     }
+
+    private static int Duration(string value, string name) =>
+        int.TryParse(value, NumberStyles.Integer, CultureInfo.CurrentCulture, out int ms) && ms >= 0
+            ? ms : throw new ArgumentException($"Enter zero or more whole milliseconds for {name}.");
 
     internal LandmarkStyle Build()
     {
@@ -45,6 +55,9 @@ public sealed class LandmarkEditorViewModel : ObservableObject
         return new LandmarkStyle
         {
             Icon = Icon, Color = UseTheme ? null : _color, OffsetX = x, OffsetY = y,
+            FadeMilliseconds = Duration(Fade, "fade"),
+            ScaleMilliseconds = Duration(Scale, "scale"),
+            HoldMilliseconds = Duration(Hold, "hold"),
             Description = Description.ReplaceLineEndings("\n")
         };
     }

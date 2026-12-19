@@ -1,7 +1,7 @@
 <Window x:Class="VanstersMapStudio.Views.LandmarkEditorWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Edit landmark" Width="464" Height="555" MinWidth="360" MinHeight="380"
+        Title="Edit landmark" Width="464" Height="704" MinWidth="360" MinHeight="380"
         WindowStartupLocation="CenterOwner" KeyboardNavigation.TabNavigation="Cycle">
     <DockPanel Margin="18">
         <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
@@ -63,6 +63,22 @@
                         <Label Content="_Y (px)" Target="{Binding ElementName=OffsetY}"/>
                         <TextBox Name="OffsetY" Text="{Binding Vertical, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
                     </DockPanel>
+                </UniformGrid>
+                <TextBlock Text="Intro animation" FontWeight="SemiBold" FontSize="16" Margin="0,14,0,4"/>
+                <TextBlock TextWrapping="Wrap" Text="Fade the symbol and text together and grow the symbol. Zero skips that effect. Hold at full visibility before fading out, or use zero to stay visible."/>
+                <UniformGrid Columns="3" Margin="0,6,0,0">
+                    <StackPanel Margin="0,0,6,0">
+                        <Label Content="_Fade (ms)" Target="{Binding ElementName=FadeInput}"/>
+                        <TextBox Name="FadeInput" Text="{Binding Fade, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,6,0">
+                        <Label Content="_Scale (ms)" Target="{Binding ElementName=ScaleInput}"/>
+                        <TextBox Name="ScaleInput" Text="{Binding Scale, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,6,0">
+                        <Label Content="_Hold (ms)" Target="{Binding ElementName=HoldInput}"/>
+                        <TextBox Name="HoldInput" Text="{Binding Hold, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
+                    </StackPanel>
                 </UniformGrid>
             </StackPanel>
         </ScrollViewer>

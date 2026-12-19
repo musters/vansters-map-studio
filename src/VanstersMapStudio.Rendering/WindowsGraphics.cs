@@ -142,11 +142,11 @@ internal static unsafe partial class WindowsGraphics
         return new Owned(hr, handle);
     }
 
-    internal static void PushLayer(nint target, nint layer, FrameSize size, int opacityPercent)
+    internal static void PushLayer(nint target, nint layer, FrameSize size, float opacity)
     {
         const int pushLayer = 40;
         var parameters = new LayerParameters(new(0, 0, size.Width, size.Height), 0, 0,
-            Matrix3x2.Identity, opacityPercent / 100f, 0, 0);
+            Matrix3x2.Identity, opacity, 0, 0);
         ((delegate* unmanaged[Stdcall]<nint, LayerParameters*, nint, void>)Methods(target)[pushLayer])(
             target, &parameters, layer);
     }

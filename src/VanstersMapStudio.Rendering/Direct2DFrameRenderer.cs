@@ -68,6 +68,7 @@ public sealed class Direct2DFrameRenderer : IFrameRenderer
                 using var cursor = items.GetEnumerator();
                 bool more = cursor.MoveNext();
                 Owned? buffer = null;
+                Owned? labelBuffer = null;
                 try
                 {
                     foreach (var layer in scene.Order.Layers)
@@ -80,21 +81,33 @@ public sealed class Direct2DFrameRenderer : IFrameRenderer
                         if (fade)
                         {
                             buffer ??= CreateLayer(target.Handle);
-                            PushLayer(target.Handle, buffer.Handle, size, display.OpacityPercent);
+                            PushLayer(target.Handle, buffer.Handle, size, display.OpacityPercent / 100f);
                         }
                         try
                         {
                             if (fill) FillBackground(target.Handle, size, scene.Background);
                             while (more && cursor.Current.Layer == layer)
                             {
-                                Draw(cursor.Current);
+                                // Fade text and all overlapping halo strokes as one image.
+                                if (cursor.Current is MapText { Opacity: < 1 } label)
+                                {
+                                    labelBuffer ??= CreateLayer(target.Handle);
+                                    PushLayer(target.Handle, labelBuffer.Handle, size, label.Opacity);
+                                    try { Draw(label); }
+                                    finally { PopLayer(target.Handle); }
+                                }
+                                else Draw(cursor.Current);
                                 more = cursor.MoveNext();
                             }
                         }
                         finally { if (fade) PopLayer(target.Handle); }
                     }
                 }
-                finally { buffer?.Dispose(); }
+                finally
+                {
+                    labelBuffer?.Dispose();
+                    buffer?.Dispose();
+                }
             }
 
             void Draw(DrawItem item)

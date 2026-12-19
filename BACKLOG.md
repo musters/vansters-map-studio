@@ -1051,15 +1051,19 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 ### REQ-065 --- Landmark animation
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-064
 
 **Requirement:** Support configurable fade/scale duration and optional hold.
 
 **Acceptance criteria:**
 
-- [ ] Animation is deterministic at arbitrary frames; zero duration works.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Animation is deterministic at arbitrary frames; zero duration works.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Landmark animation](README.md#animate-a-landmark) uses whole milliseconds per saved visit. Fade and scale begin together. A positive hold delays fade-out after both finish. Zero hold preserves visibility. [Animation tests](tests/VanstersMapStudio.Tests/LandmarkEditingTests.cs) verified nonsequential seeks, matching preview and output state at 30 and 30000/1001 fps, repeatable HD pixels, halo opacity under a partially visible label layer, zero durations, a one-frame hold and invalid edits. Compiled editor, save and reopen and history tests covered timing changes. Release built without warnings and all 463 tests passed twice with zero skips.
+
+**Manual checks** — No live desktop check performed. Automated tests exercised compiled WPF controls and offscreen Direct2D rendering.
 
 ### REQ-066 --- Label collision
 

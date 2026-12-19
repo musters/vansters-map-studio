@@ -46,6 +46,13 @@ public sealed class IntroTiming
 
     internal int FrameBoundary(decimal seconds) => (int)RoundFrames(seconds, RateNumerator, RateDenominator);
 
+    internal long AnimationFrames(int milliseconds)
+    {
+        if (milliseconds == 0) return 0;
+        const decimal millisecondsPerSecond = 1000m;
+        return Math.Max(1L, (long)RoundFrames(milliseconds / millisecondsPerSecond, RateNumerator, RateDenominator));
+    }
+
     private static decimal RoundFrames(decimal seconds, int numerator, int denominator) =>
         decimal.Round(seconds * numerator / denominator, 0, MidpointRounding.AwayFromZero);
 }

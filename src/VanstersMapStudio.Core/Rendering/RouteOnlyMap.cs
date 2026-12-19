@@ -8,6 +8,8 @@ namespace VanstersMapStudio.Core.Rendering;
 // Evaluated inputs for one frame. Selection and reveal timing belong to the caller.
 public sealed record VisibleLandmark(Wgs84Point Location, string Name)
 {
+    internal float Opacity { get; init; } = 1;
+    internal float Scale { get; init; } = 1;
     public LandmarkStyle Style { get; init; } = new();
     public VisibleLandmark(Landmark item) : this(item.Occurrence.Location, item.Name) => Style = item.Style;
 }
@@ -133,14 +135,16 @@ public sealed class RouteOnlyMap
             var anchor = _projection.Project(landmark.Location);
             var style = landmark.Style;
             style.Validate();
-            result.Add(new LandmarkSymbol(anchor, _theme.StarSizePixels, style.Color ?? _theme.Landmark, style.Icon));
+            var color = style.Color ?? _theme.Landmark;
+            color = color with { A = (byte)MathF.Round(color.A * landmark.Opacity) };
+            result.Add(new LandmarkSymbol(anchor, _theme.StarSizePixels * landmark.Scale, color, style.Icon));
             var pixel = transform.WorldToScreen(anchor);
             string text = style.Description.Length == 0 ? landmark.Name : landmark.Name + "\n" + style.Description;
             double height = lineHeight * (1 + text.AsSpan().Count('\n'));
             double top = pixel.Y >= height + clearance ? pixel.Y - height : pixel.Y + labelGapPixels;
             var origin = transform.ScreenToWorld(new(pixel.X + clearance + style.OffsetX, top + style.OffsetY));
             result.Add(new MapText(origin, text, _theme.LabelFont, _theme.Text)
-                { HaloPixels = labels?.HaloPixels ?? 0 });
+                { HaloPixels = labels?.HaloPixels ?? 0, Opacity = landmark.Opacity });
         }
         if (!highlightLandmark) result.Add(activity);
         return new(frameIndex, result.ToImmutable());
