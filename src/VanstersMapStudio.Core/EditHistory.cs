@@ -42,12 +42,12 @@ public sealed partial class AdventureProject
     // Share immutable edit values only. Recordings, native images, managed files
     // and commercial approvals have independent lifetimes outside edit history.
     private sealed record EditState(MapTheme Defaults, ThemeOverrides Overrides, MapLabels Labels,
-        SafeMargins Margins, LayerSettings Layers, ImmutableArray<Landmark> Landmarks,
+        SafeMargins Margins, LayerSettings Layers, ImmutableArray<Landmark> Landmarks, ImmutableArray<Minimap> Minimaps,
         Guid? Icon, ReferencePreviewPermission? Permission, ProjectOutput Output,
         RouteProcessingSettings Processing);
 
     private EditState CaptureEdits() => new(Theme.Defaults, Theme.Overrides, Labels, Margins, Layers,
-        Landmarks, IconAssetId, ReferencePermission, Output, Processing);
+        Landmarks, Minimaps, IconAssetId, ReferencePermission, Output, Processing);
 
     public sealed class History(AdventureProject project)
     {
@@ -111,6 +111,7 @@ public sealed partial class AdventureProject
         Labels = state.Labels;
         Margins = state.Margins;
         Landmarks = state.Landmarks;
+        Minimaps = state.Minimaps;
         IconAssetId = state.Icon;
         Output = state.Output;
         Processing = state.Processing;
@@ -122,6 +123,7 @@ public sealed partial class AdventureProject
         if (Labels != before.Labels) LabelsChanged?.Invoke(this, EventArgs.Empty);
         if (Margins != before.Margins) MarginsChanged?.Invoke(this, EventArgs.Empty);
         if (Landmarks != before.Landmarks) LandmarksChanged?.Invoke(this, EventArgs.Empty);
+        if (Minimaps != before.Minimaps) MinimapsChanged?.Invoke(this, EventArgs.Empty);
         if (IconAssetId != before.Icon) IconChanged?.Invoke(this, EventArgs.Empty);
         if (Output != before.Output) IntroChanged?.Invoke(this, EventArgs.Empty);
         if (Processing != before.Processing) ProcessingChanged?.Invoke(this, EventArgs.Empty);

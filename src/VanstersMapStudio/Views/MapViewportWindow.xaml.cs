@@ -78,6 +78,15 @@ public partial class MapViewportWindow : Window
     private async void FindDistance(object sender, RoutedEventArgs e) => await _model.FindDistanceAsync();
     private void AddLandmark(object sender, RoutedEventArgs e) => _model.CreateLandmark();
 
+    private void NewMinimap(object sender, RoutedEventArgs e) => ShowMinimap(true);
+    private void OpenMinimap(object sender, RoutedEventArgs e) => ShowMinimap(false);
+
+    private void ShowMinimap(bool create)
+    {
+        using var editor = _model.OpenMinimap(create);
+        if (editor != null) new MinimapEditorWindow(editor) { Owner = this }.ShowDialog();
+    }
+
     private void EditLandmark(object sender, RoutedEventArgs e)
     {
         _model.Pause();

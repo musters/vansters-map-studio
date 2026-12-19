@@ -73,14 +73,14 @@ public sealed partial class MapViewportViewModel
     private static bool IsLabelFailure(Exception error) => error is ArgumentException or COMException
         or InvalidOperationException or OverflowException or NotSupportedException or OutOfMemoryException;
 
-    private static string? DescribeLabels(MapLabelLayout layout, FontManifest fonts, PixelBounds titleArea)
+    internal static string? DescribeLabels(MapLabelLayout? layout, FontManifest fonts, PixelBounds titleArea)
     {
         var warnings = new List<string>();
         var credit = fonts.Labels.LastOrDefault(item => item.IsAttribution)?.InkBounds;
         for (int i = 0; i < fonts.Labels.Length; i++)
         {
             var label = fonts.Labels[i];
-            string role = label.IsAttribution ? "Attribution" : layout.Role(i);
+            string role = label.IsAttribution ? "Attribution" : layout?.Role(i) ?? "Landmark";
             if (!label.IsAttribution && credit is { } area && label.InkBounds is { } ink &&
                 ink.Left < area.Right && ink.Right > area.Left && ink.Top < area.Bottom && ink.Bottom > area.Top)
                 warnings.Add($"{role} overlaps attribution. Enlarge the view or adjust the label.");

@@ -294,6 +294,22 @@ public sealed class LandmarkTests
             await reader.FitAsync();
             Assert.Equal(edited, reader.SelectedLandmark);
             Assert.Equal(view.ProgressPercent, reader.ProgressPercent);
+            Assert.True(Assert.IsType<Button>(window.FindName("NewMinimapButton")).IsEnabled);
+            using var composition = view.OpenMinimap(true)!;
+            var dialog = new MinimapEditorWindow(composition);
+            try
+            {
+                await dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                Assert.IsType<TextBox>(dialog.FindName("NameInput")).Text = "Return map";
+                Assert.IsType<TextBox>(dialog.FindName("WidthInput")).Text = "800";
+                Assert.True(composition.Apply());
+                await dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+                var maps = Assert.IsType<ComboBox>(window.FindName("MinimapList"));
+                Assert.Same(Assert.Single(trip.Minimaps), maps.SelectedItem);
+                Assert.Equal("Return map", view.SelectedMinimap!.Name);
+                Assert.Equal(800, view.SelectedMinimap.Width);
+            }
+            finally { dialog.Close(); }
             reader.DistanceInput = "10";
             await reader.FindDistanceAsync();
             reader.LandmarkName = "Blocked";

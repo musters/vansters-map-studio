@@ -241,6 +241,7 @@ public sealed class ProjectStorage : IProjectStorage
             project.SetProcessing(document.Processing);
         }
         project.RestoreLandmarks(document.Landmarks, token);
+        project.RestoreMinimaps(document.Minimaps, token);
         return project;
     }
 

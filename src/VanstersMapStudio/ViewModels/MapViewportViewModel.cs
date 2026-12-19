@@ -361,6 +361,8 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
             _scene = map;
             _landmarkRoute = map.LandmarkRoute(project);
             SavedLandmarks = project.Landmarks;
+            SavedMinimaps = project.Minimaps;
+            if (!SavedMinimaps.IsEmpty) SelectedMinimap = SavedMinimaps[^1];
             if (!ShowIntroCamera && !SavedLandmarks.IsEmpty) RestoreHighlight();
             CanEditStroke = !readOnly;
             await (ShowIntroCamera ? PreviewCameraAsync() : FitAsync());

@@ -131,7 +131,7 @@ Use the project summary to choose the following settings. You can edit them with
 | Frames per second | Choose 24, 25, 30, 50, 60 or a listed fraction. You can also type a positive whole number or a fraction such as `30000/1001`. Match the Resolve timeline rate. |
 | Quality | Enter a whole constant rate factor (CRF) from 0 to 51. Lower numbers favor quality. File size depends on the scene. |
 | Bitrate | Enter a positive whole target in decimal Mb/s. Try 8 or 16 for HD and 20, 40 or 60 for UHD. Low rates can blur labels and fine strokes. |
-| Minimap width and height | Enter positive whole pixels independently of the intro size. Odd dimensions such as 1052×789 are allowed. |
+| Minimap width and height | Set the starting dimensions for new minimaps in whole pixels. Odd sizes such as 1052×789 are allowed. Existing minimaps keep their sizes. |
 
 Choose **Apply duration and presets** to validate all fields together. Check the applied dimensions, rate, frame range and playback duration, then press **Ctrl+S**. Only the selected H.264 mode and its value are saved. An invalid edit leaves the previous settings intact. At 30000/1001 fps, 15 requested seconds round to 450 frames lasting 15.015 seconds. The [same timing calculation](#set-the-intro-duration) supplies the project summary and the encoder input.
 
@@ -286,6 +286,17 @@ For example, set **Fade** to 200, **Scale** to 400 and **Hold** to 1000. At 30 f
 
 New and older landmarks start with all three values at zero. Each landmark has its own settings. Save the project to keep them.
 
+### Create a minimap
+
+1. Choose **Open map → Landmarks**. Select a saved landmark, or enter metres from the start and choose **Find distance**. You can also click the route or search by coordinates. If several visits match, choose one in **Visits in route order**.
+2. Choose **New minimap**. Check the segment and distance, then enter a name and dimensions. Each minimap starts with the project’s minimap preset.
+3. Choose **Preview** after changing the name or size. **Apply** adds the minimap to **Project minimaps**. **Close** discards the draft.
+4. Close the map and press **Ctrl+S**. To make changes later, select an entry under **Project minimaps** and choose **Open minimap**. Read-only projects allow preview.
+
+Each minimap keeps its own name and size. Several can use the same visit. A linked landmark supplies its current symbol, label, description and offset. A route visit uses the minimap name as its label and creates no landmark. Both use the shared route, map layers and project theme.
+
+The static preview fits the full route and shows the chosen visit at full visibility. Previews larger than 1440 pixels on the longest side are reduced for display. The saved dimensions stay unchanged. Travel progress, camera controls, panel layout and PNG export are still in development.
+
 ### Check safe areas
 
 Choose **Open map** and switch on **Guides** (Alt+G). The dashed cyan rectangle marks the title-safe area. The solid gold rectangle marks the action-safe area for checking the route and marker. The lines stay fixed as you navigate. They appear only in the current preview and never in the rendered image. Read-only projects also allow this switch.
@@ -371,7 +382,7 @@ In **Open map**, check the lower left of the title-safe area. Visible sources sh
 
 Credits wrap as the view narrows. If the preview warns that a label overlaps them, enlarge the view or adjust the label. If the text cannot fit inside the safe area, the renderer stops the frame instead of clipping it. Enlarge the view or reduce the title margin. For unsupported characters, choose a label font with the required glyphs.
 
-The shared renderer supports credits in intro frames and transparent PNGs. The full minimap composition and export controls remain in development.
+The shared renderer supports credits in intro frames and transparent PNGs. Final minimap layout and export controls remain in development.
 
 ### Surface distance
 
@@ -395,7 +406,7 @@ Choose **Reset processing** to restore the exact original positions, order and s
 
 In the main window, choose **Edit → Undo project edit** (Ctrl+Z) or **Redo project edit** (Ctrl+Y). Close **Open map** first to undo an edit made there. While typing, the text box can handle these shortcuts itself. Use the Edit menu to target the project.
 
-The project keeps up to 100 steps for landmark creation and editing, theme and layer settings, activity icon selection, labels and margins, route processing and intro output settings. Intro settings include camera phases, duration, frame rate, presets and easing. One **Apply** in **Labels and margins** reverses together. One opacity drag also counts as one step.
+The project keeps up to 100 steps for landmark and minimap creation and editing, theme and layer settings, activity icon selection, labels and margins, route processing and intro output settings. Intro settings include camera phases, duration, frame rate, presets and easing. One **Apply** in **Labels and margins** reverses together. One opacity drag also counts as one step.
 
 Saving keeps the history. Returning to the saved step clears the unsaved marker if there are no other changes. A new edit after undo clears redo. Opening or creating a project starts a new history. Imports, managed files, source registrations and commercial approvals stay in place. Undoing a custom icon selection leaves the imported file available. Project commands are disabled during file operations and in read-only sessions.
 
@@ -521,7 +532,7 @@ Stars and the activity marker have separate color overrides. Provisional sizes a
 
 The [theme model](src/VanstersMapStudio.Core/MapTheme.cs) stores a named version 1 theme with straight sRGB colors, title and label fonts, route and progress widths, an activity icon, and activity and landmark star sizes. Sizes use physical output pixels. A project stores its base theme and overrides separately. An omitted or null override inherits the base value. A transparent color is an explicit override.
 
-The [project theme](src/VanstersMapStudio.Core/ProjectTheme.cs) provides a shared immutable snapshot for the intro and minimaps. Tests cover JSON round trips and change notifications. Reopening restores both the theme and its overrides. The composition editors are still planned.
+The [project theme](src/VanstersMapStudio.Core/ProjectTheme.cs) provides a shared immutable snapshot for the intro and minimaps. Tests cover JSON round trips and change notifications. Reopening restores both the theme and its overrides. Intro and minimap previews use the current project theme.
 
 ### Check map fonts
 

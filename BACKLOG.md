@@ -797,17 +797,17 @@ Verification so far (REQ-039) — [Commercial video review](README.md#commercial
 ### REQ-049 --- Theme model
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** None beyond foundation and applicable cross-cutting constraints
 
 **Requirement:** Store reusable versioned themes with colors, fonts, line widths and marker styles.
 
 **Acceptance criteria:**
 
-- [ ] Theme changes propagate to both compositions; project can override defaults.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Theme changes propagate to both compositions; project can override defaults.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
-Verification so far (REQ-049) — The version 1 theme and project overrides round-trip through JSON. Five model tests cover inheritance, field overrides, independent projects, snapshot stability, validation and notifications to two test subscribers. The locked Release build and all 124 tests passed. Keep open until the intro and minimap compositions consume the shared project theme and changes are verified in both.
+Verification so far (REQ-049) — The version 1 theme and project overrides round-trip through JSON. Five model tests cover inheritance, field overrides, independent projects, snapshot stability, validation and notifications to two test subscribers. The locked Release build and all 124 tests passed. Under REQ-077, [composition tests](tests/VanstersMapStudio.Tests/MinimapTests.cs) verified a project landmark color override in the intro and two independent minimaps, plus a changed background in the reopened minimap preview.
 
 ### REQ-050 --- Default theme
 
@@ -997,26 +997,26 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 
 **Visual checks** — Inspected the [landmark panel](README.md#create-a-landmark) offscreen on a synthetic crossing. The second visit showed the return leg in red and the gold star at the crossing with its chosen name.
 
-**Remaining** — REQ-064 verified timed reveal at the reopened second visit. Verify physical keyboard navigation and the same occurrence in minimap progress under REQ-077 and REQ-078. Keep open for those checks.
+**Remaining** — REQ-064 verified timed reveal at the reopened second visit. REQ-077 verified the second visit in a static minimap. Verify physical keyboard navigation and the same occurrence in minimap progress under REQ-078. Keep open for those checks.
 
 ### REQ-062 --- Edit landmark
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-061
 
 **Requirement:** Edit label, icon, color, description and label offset.
 
 **Acceptance criteria:**
 
-- [ ] Changes persist and appear in both compositions.
+- [x] Changes persist and appear in both compositions.
 - [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
 **Verification so far (REQ-062)** — [Edit a landmark](README.md#edit-a-landmark) changes the selected label, icon, color, on-map description and text offset without changing its ID or recorded visit. [Editor tests](tests/VanstersMapStudio.Tests/LandmarkTests.cs) exercised the compiled dialog, read-only protection and save/reopen pixel agreement. [Style tests](tests/VanstersMapStudio.Tests/LandmarkEditingTests.cs) covered discarded drafts, stale and invalid edits, theme inheritance, older projects, intro output and decoded 960×720 PNGs. Release built without warnings. All 451 tests passed with zero skips.
 
 **Visual checks** — Inspected an offscreen WPF editor and synthetic map. A custom teal diamond stayed at the visit while the name and description moved together by +12 px horizontally and −8 px vertically.
 
-**Remaining** — REQ-064 verified edited landmarks in timed intro reveals. Keep open for the independent minimap composition (REQ-077).
+**Integration checks** — REQ-064 verified edited landmarks in timed intro reveals. REQ-077 verified the saved icon, color, label, description and offsets in a linked minimap after reopening.
 
 ### REQ-063 --- Delete landmark
 
@@ -1237,15 +1237,19 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 ### REQ-077 --- Minimap creation
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-061, REQ-049
 
 **Requirement:** Create independent composition for any landmark or selected route distance.
 
 **Acceptance criteria:**
 
-- [ ] Each minimap references shared route and theme but has its own settings.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Each minimap references shared route and theme but has its own settings.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Create a minimap](README.md#create-a-minimap) from a saved landmark or a selected route visit. [Minimap tests](tests/VanstersMapStudio.Tests/MinimapTests.cs) checked independent settings, shared route and theme, linked edits, gap endpoints, persistence, malformed links, older projects, read-only access, clipping warnings and discarded previews. [History tests](tests/VanstersMapStudio.Tests/EditHistoryTests.cs) covered dirty state, undo and redo. [Compiled WPF tests](tests/VanstersMapStudio.Tests/LandmarkTests.cs) exercised the editor fields and project list. Locked restore passed. Release built without warnings and all 469 tests passed with zero skips.
+
+**Manual checks** — No live desktop check performed. Automated checks used synthetic routes and offscreen rendering. The preview is static. Travel progress remains under REQ-078, camera controls under REQ-079 and panel layout under REQ-081.
 
 ### REQ-078 --- Minimap progress
 

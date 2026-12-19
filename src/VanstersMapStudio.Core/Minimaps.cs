@@ -1,0 +1,87 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.IO;
+using System.Linq;
+using System.Text.Json.Serialization;
+using System.Threading;
+using VanstersMapStudio.Core.Rendering;
+
+namespace VanstersMapStudio.Core;
+
+// Store exactly one anchor. A linked landmark owns its visit and styling.
+public sealed record Minimap(Guid Id, string Name, int Width, int Height, Guid? LandmarkId, RouteOccurrence? Visit)
+{
+    [JsonIgnore] public FrameSize Size => new(Width, Height);
+
+    public void ValidateSettings()
+    {
+        if (string.IsNullOrWhiteSpace(Name) || Name.Length > MapLabels.MaxPlaceLength || Name.Contains('\0'))
+            throw new ArgumentException($"Enter a minimap name up to {MapLabels.MaxPlaceLength} characters.");
+        if (Width <= 0 || Height <= 0 || (long)Width * Height > Array.MaxLength / FrameSize.BytesPerPixel)
+            throw new ArgumentException("Enter positive pixel dimensions that fit in one BGRA frame.");
+    }
+}
+
+public sealed partial class AdventureProject
+{
+    public ImmutableArray<Minimap> Minimaps { get; private set; } = [];
+    public event EventHandler? MinimapsChanged;
+
+    public Landmark? LinkedLandmark(Minimap map) => map.LandmarkId is Guid id
+        ? Landmarks.FirstOrDefault(item => item.Id == id)
+            ?? throw new InvalidDataException("The linked landmark is missing.")
+        : null;
+
+    public void ApplyMinimap(Minimap map, Minimap? original, LandmarkRoute route)
+    {
+        map.ValidateSettings();
+        if (map.Id == Guid.Empty || (map.LandmarkId == null) == (map.Visit == null))
+            throw new InvalidDataException("Choose one landmark or route visit.");
+        route.ValidateOccurrence(this, LinkedLandmark(map)?.Occurrence ?? map.Visit!);
+        if (original == null)
+        {
+            if (Minimaps.Any(item => item.Id == map.Id)) throw new InvalidOperationException("Minimap already exists.");
+            Minimaps = Minimaps.Add(map);
+        }
+        else
+        {
+            int index = Minimaps.IndexOf(original);
+            if (index < 0 || original.Id != map.Id || original.LandmarkId != map.LandmarkId || original.Visit != map.Visit)
+                throw new InvalidOperationException("The minimap changed. Open it again.");
+            if (map == original) return;
+            Minimaps = Minimaps.SetItem(index, map);
+        }
+        MinimapsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void RestoreMinimaps(ImmutableArray<Minimap> maps, CancellationToken token)
+    {
+        if (maps.IsDefault || !Minimaps.IsEmpty) throw new InvalidDataException("Invalid minimap list.");
+        if (maps.IsEmpty) return;
+        var ids = new HashSet<Guid>();
+        var links = new HashSet<Guid>();
+        foreach (var landmark in Landmarks)
+        {
+            token.ThrowIfCancellationRequested();
+            links.Add(landmark.Id);
+        }
+        LandmarkRoute? route = null;
+        foreach (var map in maps)
+        {
+            token.ThrowIfCancellationRequested();
+            if (map == null || map.Id == Guid.Empty || !ids.Add(map.Id) ||
+                (map.LandmarkId == null) == (map.Visit == null) ||
+                (map.LandmarkId is Guid id && !links.Contains(id)))
+                throw new InvalidDataException("Invalid minimap identity or anchor.");
+            try { map.ValidateSettings(); }
+            catch (ArgumentException error) { throw new InvalidDataException("Invalid minimap settings.", error); }
+            if (map.Visit is { } visit)
+            {
+                route ??= PrepareLandmarkRoute(token);
+                route.ValidateOccurrence(this, visit);
+            }
+        }
+        Minimaps = maps;
+    }
+}

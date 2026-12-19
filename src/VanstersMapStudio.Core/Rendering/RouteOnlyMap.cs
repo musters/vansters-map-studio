@@ -118,10 +118,30 @@ public sealed class RouteOnlyMap
             items = items.Add(block);
         if (landmarks.IsEmpty) return new(frameIndex, items);
 
-        var transform = new FrameTransform(camera, size);
         var result = items.ToBuilder();
         var activity = result[activityIndex];
         result.RemoveAt(activityIndex);
+        AddLandmarks(result, landmarks, camera, size, labels?.HaloPixels ?? 0, token);
+        if (!highlightLandmark) result.Add(activity);
+        return new(frameIndex, result.ToImmutable());
+    }
+
+    internal EvaluatedFrame MinimapPreview(RouteBounds bounds, FrameSize size, VisibleLandmark anchor,
+        SafeMargins margins, int haloPixels, CancellationToken token = default)
+    {
+        token.ThrowIfCancellationRequested();
+        var camera = bounds.Fit(size);
+        var items = ImmutableArray.CreateBuilder<DrawItem>();
+        AddLandmarks(items, [anchor], camera, size, haloPixels, token);
+        if (_credits?.ForFrame(Scene.Display, false, margins, _theme.LabelFont) is { } block)
+            items.Add(block);
+        return new(Scene, camera, size, new(0, items.ToImmutable()));
+    }
+
+    private void AddLandmarks(ImmutableArray<DrawItem>.Builder result, ImmutableArray<VisibleLandmark> landmarks,
+        FrameCamera camera, FrameSize size, int haloPixels, CancellationToken token)
+    {
+        var transform = new FrameTransform(camera, size);
         const int labelGapPixels = 6;
         float clearance = Math.Max(_theme.StarSizePixels, _theme.ActivitySizePixels) / 2 + labelGapPixels;
         float lineHeight = _theme.LabelFont.SizePixels * 1.5f;
@@ -144,9 +164,7 @@ public sealed class RouteOnlyMap
             double top = pixel.Y >= height + clearance ? pixel.Y - height : pixel.Y + labelGapPixels;
             var origin = transform.ScreenToWorld(new(pixel.X + clearance + style.OffsetX, top + style.OffsetY));
             result.Add(new MapText(origin, text, _theme.LabelFont, _theme.Text)
-                { HaloPixels = labels?.HaloPixels ?? 0, Opacity = landmark.Opacity });
+                { HaloPixels = haloPixels, Opacity = landmark.Opacity });
         }
-        if (!highlightLandmark) result.Add(activity);
-        return new(frameIndex, result.ToImmutable());
     }
 }

@@ -80,13 +80,18 @@ public sealed partial class AdventureProject
         return item;
     }
 
+    private LandmarkRoute PrepareLandmarkRoute(CancellationToken token)
+    {
+        var bounds = new RouteGeometry(this).GetBounds(token: token)
+            ?? throw new InvalidDataException("A saved visit needs a recorded route.");
+        return new LandmarkRoute(this, bounds.Projection, RouteDistances.Measure(RouteSegments, token));
+    }
+
     public void RestoreLandmarks(ImmutableArray<Landmark> items, CancellationToken token)
     {
         if (items.IsDefault || !Landmarks.IsEmpty) throw new InvalidDataException("Invalid landmark list.");
         if (items.IsEmpty) return;
-        var bounds = new RouteGeometry(this).GetBounds(token: token)
-            ?? throw new InvalidDataException("Landmarks need a recorded route.");
-        var route = new LandmarkRoute(this, bounds.Projection, RouteDistances.Measure(RouteSegments, token));
+        var route = PrepareLandmarkRoute(token);
         var ids = new HashSet<Guid>();
         foreach (var item in items)
         {
@@ -202,10 +207,16 @@ public sealed class LandmarkRoute
 
     internal void Validate(AdventureProject project, Landmark item)
     {
-        const string error = "Invalid landmark or recording occurrence.";
-        if (!_distances.Matches(project) || item?.Occurrence is not { } o || item.Id == Guid.Empty ||
-            string.IsNullOrWhiteSpace(item.Name) || item.Name.Length > MapLabels.MaxPlaceLength || item.Name.Contains('\0') ||
-            o.RouteId != (project.RecordingAssetId ?? project.ProjectId) || o.RouteId != _id ||
+        if (item?.Occurrence is not { } o || item.Id == Guid.Empty ||
+            string.IsNullOrWhiteSpace(item.Name) || item.Name.Length > MapLabels.MaxPlaceLength || item.Name.Contains('\0'))
+            throw new InvalidDataException("Invalid landmark or recording occurrence.");
+        ValidateOccurrence(project, o);
+    }
+
+    internal void ValidateOccurrence(AdventureProject project, RouteOccurrence o)
+    {
+        const string error = "Invalid recording occurrence.";
+        if (!_distances.Matches(project) || o.RouteId != (project.RecordingAssetId ?? project.ProjectId) || o.RouteId != _id ||
             !double.IsFinite(o.Fraction) || o.Fraction is < 0 or > 1 ||
             (uint)o.SegmentIndex >= (uint)project.RouteSegments.Length)
             throw new InvalidDataException(error);

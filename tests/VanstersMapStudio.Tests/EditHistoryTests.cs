@@ -34,6 +34,30 @@ public sealed class EditHistoryTests : IDisposable
     }
 
     [Fact]
+    public async Task MinimapCreationAndEditsRestoreIndependentSettingsAndSaveCheckpoint()
+    {
+        var trip = await OpenAsync();
+        var route = new RouteGeometry(trip);
+        var lookup = RouteOnlyMap.Prepare(route, route.GetBounds()!.Projection, trip.Theme.Current, trip.Layers)
+            .LandmarkRoute(trip);
+        var map = new Minimap(Guid.NewGuid(), "Lake", 960, 720, null, lookup.AtDistance(12)[0].Occurrence);
+        trip.ApplyMinimap(map, null, lookup);
+        Assert.True(_shell.HasUnsavedProject);
+        Assert.True(await _shell.SaveProjectAsync(PathToTrip));
+        var edited = map with { Name = "Wide", Width = 1280 };
+        trip.ApplyMinimap(edited, map, lookup);
+        Assert.True(_shell.HasUnsavedProject);
+        _shell.Undo();
+        Assert.False(_shell.HasUnsavedProject);
+        Assert.Same(map, Assert.Single(trip.Minimaps));
+        _shell.Undo();
+        Assert.Empty(trip.Minimaps);
+        _shell.Redo();
+        _shell.Redo();
+        Assert.Same(edited, Assert.Single(trip.Minimaps));
+    }
+
+    [Fact]
     public async Task LandmarkAndStyleReplayPreservesOccurrenceAndSavedCheckpoint()
     {
         var trip = await OpenAsync();

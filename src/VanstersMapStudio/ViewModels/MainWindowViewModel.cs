@@ -65,6 +65,7 @@ public sealed class MainWindowViewModel(
         Project.IntroChanged -= OnIntroChanged;
         Project.LayersChanged -= ProjectEdited;
         Project.LandmarksChanged -= ProjectEdited;
+        Project.MinimapsChanged -= ProjectEdited;
         FontReview?.Dispose();
         FontReview = null;
         Project.Sources.Changed -= AssetEdited;
@@ -91,6 +92,7 @@ public sealed class MainWindowViewModel(
         ShowOutput(project.Output);
         project.LayersChanged += ProjectEdited;
         project.LandmarksChanged += ProjectEdited;
+        project.MinimapsChanged += ProjectEdited;
         ReviewFonts(project);
         project.Sources.Changed += AssetEdited;
         project.CommercialUse.Changed += AssetEdited;

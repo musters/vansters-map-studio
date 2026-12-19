@@ -1,0 +1,178 @@
+using System;
+using System.Collections.Immutable;
+using System.Globalization;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Media.Imaging;
+using VanstersMapStudio.Core;
+using VanstersMapStudio.Core.Rendering;
+using VanstersMapStudio.Mvvm;
+
+namespace VanstersMapStudio.ViewModels;
+
+public sealed partial class MapViewportViewModel
+{
+    public ImmutableArray<Minimap> SavedMinimaps { get; private set => SetProperty(ref field, value); } = [];
+    public Minimap? SelectedMinimap { get; set => SetProperty(ref field, value); }
+
+    public MinimapEditorViewModel? OpenMinimap(bool create)
+    {
+        if (_lifetime.IsCancellationRequested || _scene == null || _bounds == null || _landmarkRoute == null) return null;
+        Pause();
+        Minimap? original = create ? null : SelectedMinimap;
+        Minimap draft;
+        if (create)
+        {
+            if (readOnly || !CanEditStroke) return null;
+            if (SelectedLandmark == null && SelectedVisit == null)
+            {
+                LandmarkHint = "Select a saved landmark or choose a route visit first.";
+                return null;
+            }
+            var size = project.Output.Preset.MinimapSize;
+            draft = new(Guid.NewGuid(), SelectedLandmark?.Name ?? $"Minimap {project.Minimaps.Length + 1}",
+                size.Width, size.Height, SelectedLandmark?.Id, SelectedVisit?.Candidate.Occurrence);
+        }
+        else if (original != null && project.Minimaps.Contains(original)) draft = original;
+        else
+        {
+            LandmarkHint = "Select a minimap to open.";
+            return null;
+        }
+
+        var snapshot = new MinimapSnapshot(project, draft, _scene, _bounds);
+        return new(draft, snapshot, !readOnly && CanEditStroke, renderer, _lifetime.Token, Apply);
+
+        void Apply(Minimap edited)
+        {
+            if (_lifetime.IsCancellationRequested || readOnly || !CanEditStroke)
+                throw new InvalidOperationException("Reopen the minimap in a writable project.");
+            project.ApplyMinimap(edited, original, _landmarkRoute);
+            SavedMinimaps = project.Minimaps;
+            SelectedMinimap = edited;
+        }
+    }
+}
+
+public sealed class MinimapEditorViewModel : ObservableObject, IDisposable
+{
+    public const int PreviewLimit = 1440;
+    private readonly Minimap _draft;
+    private readonly CancellationTokenSource _lifetime;
+    private readonly Action<Minimap> _apply;
+    private readonly MinimapSnapshot _snapshot;
+    private readonly IFrameRenderer _renderer;
+    public string? Warning { get; private set => SetProperty(ref field, value); }
+
+    public string PreviewHelp => $"This minimap shares the route and theme. Its size is independent. Choose Preview after edits. Large previews are reduced to {PreviewLimit} px on the longest side.";
+    public bool CanEdit { get; }
+    public string Anchor { get; }
+    public string Name { get; set => Change(ref field, value); }
+    public string Width { get; set => Change(ref field, value); }
+    public string Height { get; set => Change(ref field, value); }
+    public string? Error { get; private set => SetProperty(ref field, value); }
+    public BitmapSource? Preview { get; private set => SetProperty(ref field, value); }
+    public bool Ready { get; private set => SetProperty(ref field, value); } = true;
+    private int _revision;
+    private bool _disposed;
+
+    internal MinimapEditorViewModel(Minimap draft, MinimapSnapshot snapshot, bool canEdit,
+        IFrameRenderer renderer, CancellationToken token, Action<Minimap> apply)
+    {
+        _draft = draft;
+        _apply = apply;
+        _lifetime = CancellationTokenSource.CreateLinkedTokenSource(token);
+        CanEdit = canEdit;
+        Name = draft.Name;
+        Width = draft.Width.ToString(CultureInfo.CurrentCulture);
+        Height = draft.Height.ToString(CultureInfo.CurrentCulture);
+        _snapshot = snapshot;
+        _renderer = renderer;
+        var visit = snapshot.Visit;
+        Anchor = $"{snapshot.Landmark?.Name ?? "Route visit"} · Segment {visit.SegmentIndex + 1} · {visit.DistanceMetres:F2} m";
+    }
+
+    private (BitmapSource Image, string? Warning) Render(Minimap settings, CancellationToken token)
+    {
+        double factor = Math.Min(1, (double)PreviewLimit / Math.Max(settings.Width, settings.Height));
+        var size = new FrameSize(Math.Max(1, (int)Math.Round(settings.Width * factor)),
+            Math.Max(1, (int)Math.Round(settings.Height * factor)));
+        var frame = _snapshot.EvaluatePreview(settings.Name, size, token);
+        var image = PreviewBitmap.Render(_renderer, frame.Scene, frame.Camera, size, frame.State, out var fonts, token);
+        return (image, MapViewportViewModel.DescribeLabels(null, fonts, _snapshot.TitleArea(size)));
+    }
+
+    private void Change(ref string fieldValue, string value, [System.Runtime.CompilerServices.CallerMemberName] string? property = null)
+    {
+        if (!SetProperty(ref fieldValue, value, property)) return;
+        _revision++;
+        Preview = null;
+        Warning = null;
+        Error = null;
+    }
+
+    private Minimap Build()
+    {
+        if (!int.TryParse(Width, out int width) || !int.TryParse(Height, out int height))
+            throw new ArgumentException("Enter whole pixel dimensions.");
+        var map = _draft with { Name = Name.Trim(), Width = width, Height = height };
+        map.ValidateSettings();
+        return map;
+    }
+
+    public async Task PreviewAsync()
+    {
+        if (!Ready || _lifetime.IsCancellationRequested) return;
+        var token = _lifetime.Token;
+        int revision = _revision;
+        Ready = false;
+        Preview = null;
+        Warning = null;
+        Error = null;
+        try
+        {
+            var settings = Build();
+            var result = await Task.Run(() => Render(settings, token), token);
+            if (!token.IsCancellationRequested && revision == _revision)
+            {
+                Preview = result.Image;
+                Warning = result.Warning;
+            }
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception error) when (error is ArgumentException or InvalidOperationException or COMException
+            or OverflowException or OutOfMemoryException or NotSupportedException)
+        {
+            if (!token.IsCancellationRequested && revision == _revision)
+                Error = error is ArgumentException or AttributionException ? error.Message :
+                    "Could not draw the minimap. Check its dimensions and map layers.";
+        }
+        finally { Ready = true; }
+    }
+
+    public bool Apply()
+    {
+        if (!CanEdit || _lifetime.IsCancellationRequested) return false;
+        try
+        {
+            _apply(Build());
+            return true;
+        }
+        catch (Exception error) when (error is ArgumentException or InvalidOperationException or InvalidDataException)
+        {
+            Error = error.Message;
+            return false;
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+        Preview = null;
+    }
+}
