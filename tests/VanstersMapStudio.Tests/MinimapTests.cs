@@ -8,6 +8,7 @@ using VanstersMapStudio.Core;
 using VanstersMapStudio.Core.Rendering;
 using VanstersMapStudio.Infrastructure;
 using VanstersMapStudio.Rendering;
+using VanstersMapStudio.Tests.Fixtures;
 using VanstersMapStudio.ViewModels;
 using Xunit;
 
@@ -67,6 +68,114 @@ public sealed class MinimapTests
     {
         var route = new RouteGeometry(project);
         return RouteOnlyMap.Prepare(route, route.GetBounds()!.Projection, project.Theme.Current, project.Layers);
+    }
+
+    [Fact]
+    public async Task ReopenedCrossingMinimapsMatchIntroStrokesAndPixelsAtEachVisit()
+    {
+        // Four equal equatorial legs put the two visits exactly at 25% and 75%.
+        const double step = 1d / 1024;
+        var trip = new AdventureProject("Passes", AdventureActivity.Hiking, "Loop", "North")
+        {
+            RouteSegments = [[new(-75 - step, 0), new(-75, 0), new(-75 + step, 0),
+                new(-75, 0), new(-75 - step, 0)]]
+        };
+        trip.SetOutput(12, ExportPreset.Default, new PhaseStarts(1, 2, 10));
+        // Isolate the route pixels from the different intro and minimap symbols.
+        trip.SetLayers(trip.Layers with { Markers = new(false, 100), Labels = new(false, 100) });
+        var lookup = Prepare(trip).LandmarkRoute(trip);
+        var projection = new RouteGeometry(trip).GetBounds()!.Projection;
+        var visits = lookup.Near(projection.Project(new(-75, 0)), 1);
+        Assert.Equal(2, visits.Length);
+        var later = trip.AddLandmark("Return", visits[1].Occurrence, lookup);
+        var first = new Minimap(Guid.NewGuid(), "First", 640, 360, null, visits[0].Occurrence);
+        var second = new Minimap(Guid.NewGuid(), "Second", 640, 360, later.Id, null);
+        trip.ApplyMinimap(first, null, lookup);
+        trip.ApplyMinimap(second, null, lookup);
+
+        var folder = Directory.CreateTempSubdirectory("Minimap progress ");
+        try
+        {
+            string path = Path.Combine(folder.FullName, "Trip.vmsproj");
+            var storage = new ProjectStorage();
+            var limits = new ResourceLimits(new());
+            await storage.SaveAsync(trip, path, limits);
+            var opened = (await storage.OpenAsync(path, limits)).Project;
+            var bounds = new RouteGeometry(opened).GetBounds()!;
+            var map = Prepare(opened);
+            var intro = new IntroSnapshot(opened.Output, map, bounds, null, opened.Margins);
+            var renderer = new Direct2DFrameRenderer();
+            using var view = new MapViewportViewModel(opened, renderer, readOnly: true);
+            await view.LoadAsync();
+            foreach (int index in new[] { 1, 0, 1 })
+            {
+                var composition = opened.Minimaps[index];
+                var size = composition.Size;
+                var snapshot = new MinimapSnapshot(opened, composition, map, bounds);
+                int frameIndex = index == 0 ? 120 : 240;
+                Assert.Equal(visits[index].Occurrence, snapshot.Visit);
+                Assert.Equal(snapshot.Visit.DistanceMetres, intro.Schedule.DistanceAt(frameIndex, map.TotalMetres));
+                var expected = intro.EvaluatePreview(frameIndex, size);
+                var actual = snapshot.EvaluatePreview(composition.Name, size);
+                Assert.Equal(expected.State.Foreground.OfType<RouteStroke>(), actual.State.Foreground.OfType<RouteStroke>());
+                var reference = new byte[size.ByteCount];
+                renderer.Render(expected.Scene, expected.Camera, size, expected.State, reference);
+                view.SelectedMinimap = composition;
+                using var editor = view.OpenMinimap(false)!;
+                await editor.PreviewAsync();
+                var pixels = new byte[size.ByteCount];
+                editor.Preview!.CopyPixels(pixels, size.Stride, 0);
+                Assert.True(Accuracy.ChannelsMatch(reference, pixels, Accuracy.RenderChannel));
+                var theme = opened.Theme.Current;
+                Assert.Equal(theme.Progress, At(160));
+                Assert.Equal(index == 0 ? theme.Route : theme.Progress, At(480));
+
+                Rgba At(int x)
+                {
+                    int offset = size.Height / 2 * size.Stride + x * FrameSize.BytesPerPixel;
+                    return new(pixels[offset + 2], pixels[offset + 1], pixels[offset], pixels[offset + 3]);
+                }
+            }
+        }
+        finally { folder.Delete(true); }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(37)]
+    [InlineData(100)]
+    public void ProgressUsesExactDistanceAndPreservesTheVisitSymbol(int percent)
+    {
+        var trip = Trip();
+        var map = Prepare(trip);
+        var bounds = new RouteGeometry(trip).GetBounds()!;
+        var lookup = map.LandmarkRoute(trip);
+        var visit = lookup.AtDistance(map.TotalMetres * (percent / 100d))[0].Occurrence;
+        var item = new Minimap(Guid.NewGuid(), "Stop", 960, 720, null, visit);
+        var color = new Rgba(15, 126, 205);
+        trip.Theme.SetOverrides(new() { Progress = color, ProgressWidthPixels = 12 });
+        var snapshot = new MinimapSnapshot(trip, item, map, bounds);
+        var frame = snapshot.EvaluatePreview(item.Name, item.Size);
+        var symbol = Assert.Single(frame.State.Foreground.OfType<LandmarkSymbol>());
+        Assert.Equal(bounds.Projection.Project(visit.Location), symbol.Position);
+        var full = Assert.Single(frame.Scene.Layers.OfType<RouteStroke>());
+        Assert.Equal(trip.Theme.Current.Route, full.Color);
+        var progress = frame.State.Foreground.OfType<RouteStroke>();
+        if (percent == 0) Assert.Empty(progress);
+        else
+        {
+            var stroke = Assert.Single(progress);
+            Assert.Equal(color, stroke.Color);
+            Assert.Equal(12, stroke.WidthPixels);
+            Assert.True(stroke.Points == full.Points);
+            if (percent == 100) Assert.Null(stroke.Tip);
+            else
+            {
+                var end = RouteDistances.Measure(trip.RouteSegments).PositionAt(visit.DistanceMetres)!.Value;
+                Assert.Equal(new StrokeTip(visit.StartIndex, end.Project(bounds.Projection)), stroke.Tip);
+            }
+        }
+        Assert.Throws<OperationCanceledException>(() => snapshot.EvaluatePreview(item.Name, item.Size, new(true)));
     }
 
     [Fact]
@@ -162,6 +271,15 @@ public sealed class MinimapTests
         var item = Assert.Single(trip.Minimaps);
         Assert.Null(item.LandmarkId);
         Assert.Equal(2, item.Visit!.SegmentIndex);
+        var bounds = new RouteGeometry(trip).GetBounds()!;
+        var map = Prepare(trip);
+        var snapshot = new MinimapSnapshot(trip, item, map, bounds);
+        var frame = snapshot.EvaluatePreview(item.Name, item.Size);
+        var completed = Assert.Single(frame.State.Foreground.OfType<RouteStroke>());
+        Assert.Null(completed.Tip);
+        Assert.Equal(bounds.Projection.Project(trip.RouteSegments[0][1]), completed.Points[^1]);
+        var symbol = Assert.Single(frame.State.Foreground.OfType<LandmarkSymbol>());
+        Assert.Equal(bounds.Projection.Project(trip.RouteSegments[2][0]), symbol.Position);
         using var reader = new MapViewportViewModel(trip, new Direct2DFrameRenderer(), readOnly: true);
         await reader.LoadAsync();
         Assert.Null(reader.OpenMinimap(true));
@@ -169,8 +287,22 @@ public sealed class MinimapTests
         Assert.False(inspect.CanEdit);
         await inspect.PreviewAsync();
         Assert.NotNull(inspect.Preview);
+        var transform = new FrameTransform(frame.Camera, item.Size);
+        var theme = trip.Theme.Current;
+        Assert.Equal(theme.Progress, AtLongitude(-75.0025));
+        Assert.Equal(theme.Background, AtLongitude(-75.001));
+        Assert.Equal(theme.Route, AtLongitude(-74.999));
         Assert.False(inspect.Apply());
         Assert.Same(item, Assert.Single(trip.Minimaps));
+
+        Rgba AtLongitude(double longitude)
+        {
+            var point = transform.WorldToScreen(bounds.Projection.Project(new(longitude, 46)));
+            var pixel = new byte[FrameSize.BytesPerPixel];
+            inspect.Preview.CopyPixels(new System.Windows.Int32Rect((int)point.X, (int)point.Y, 1, 1),
+                pixel, FrameSize.BytesPerPixel, 0);
+            return new(pixel[2], pixel[1], pixel[0], pixel[3]);
+        }
     }
 
     [Fact]

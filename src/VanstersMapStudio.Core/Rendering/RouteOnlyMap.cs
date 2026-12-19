@@ -126,12 +126,13 @@ public sealed class RouteOnlyMap
         return new(frameIndex, result.ToImmutable());
     }
 
-    internal EvaluatedFrame MinimapPreview(RouteBounds bounds, FrameSize size, VisibleLandmark anchor,
+    internal EvaluatedFrame MinimapPreview(RouteBounds bounds, FrameSize size, double metres, VisibleLandmark anchor,
         SafeMargins margins, int haloPixels, CancellationToken token = default)
     {
         token.ThrowIfCancellationRequested();
         var camera = bounds.Fit(size);
-        var items = ImmutableArray.CreateBuilder<DrawItem>();
+        // The stroke follows recorded distance. At a gap the chosen symbol can be on either endpoint.
+        var items = _progress.Travelled(metres, _theme, token).ToBuilder();
         AddLandmarks(items, [anchor], camera, size, haloPixels, token);
         if (_credits?.ForFrame(Scene.Display, false, margins, _theme.LabelFont) is { } block)
             items.Add(block);

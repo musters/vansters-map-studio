@@ -303,7 +303,13 @@ New and older landmarks start with all three values at zero. Each landmark has i
 
 Each minimap keeps its own name and size. Several can use the same visit. A linked landmark supplies its current symbol, label, description and offset. A route visit uses the minimap name as its label and creates no landmark. Both use the shared route, map layers and project theme.
 
-The static preview fits the full route and shows the chosen visit at full visibility. Previews larger than 1440 pixels on the longest side are reduced for display. The saved dimensions stay unchanged. Travel progress, camera controls, panel layout and PNG export are still in development.
+The static preview fits the full route and shows the chosen visit at full visibility. Previews larger than 1440 pixels on the longest side are reduced for display. The saved dimensions stay unchanged. Camera controls, panel layout and PNG export are still in development.
+
+### Check minimap progress
+
+With the default theme, the full route is gray and the travelled portion is red. Progress ends at the saved visit’s exact distance, even between samples. On a return trip, choosing the later visit includes the intervening travel. The minimap keeps the selected symbol and label visible regardless of the intro playhead or landmark animation.
+
+Recording gaps add no distance. If you choose the start of the next segment, its symbol appears there while the red line ends on the previous segment. The gap stays empty. Use **Layers** to change the shared route colors or visibility.
 
 ### Check safe areas
 

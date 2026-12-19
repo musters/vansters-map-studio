@@ -997,7 +997,7 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 
 **Visual checks** — Inspected the [landmark panel](README.md#create-a-landmark) offscreen on a synthetic crossing. The second visit showed the return leg in red and the gold star at the crossing with its chosen name.
 
-**Remaining** — REQ-064 verified timed reveal at the reopened second visit. REQ-077 verified the second visit in a static minimap. Verify physical keyboard navigation and the same occurrence in minimap progress under REQ-078. Keep open for those checks.
+**Remaining** — REQ-064 verified timed reveal at the reopened second visit. REQ-077 verified the second visit in a static minimap. REQ-078 verified minimap progress after reopening the second visit. Keep open for physical keyboard navigation.
 
 ### REQ-062 --- Edit landmark
 
@@ -1253,20 +1253,24 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 
 **Verification** — [Create a minimap](README.md#create-a-minimap) from a saved landmark or a selected route visit. [Minimap tests](tests/VanstersMapStudio.Tests/MinimapTests.cs) checked independent settings, shared route and theme, linked edits, gap endpoints, persistence, malformed links, older projects, read-only access, clipping warnings and discarded previews. [History tests](tests/VanstersMapStudio.Tests/EditHistoryTests.cs) covered dirty state, undo and redo. [Compiled WPF tests](tests/VanstersMapStudio.Tests/LandmarkTests.cs) exercised the editor fields and project list. Locked restore passed. Release built without warnings and all 469 tests passed with zero skips.
 
-**Manual checks** — No live desktop check performed. Automated checks used synthetic routes and offscreen rendering. The preview is static. Travel progress remains under REQ-078, camera controls under REQ-079 and panel layout under REQ-081.
+**Manual checks** — No live desktop check performed. Automated checks used synthetic routes and offscreen rendering. The preview is static. REQ-078 added travel progress. Camera controls remain under REQ-079 and panel layout under REQ-081.
 
 ### REQ-078 --- Minimap progress
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-077, REQ-052, REQ-053
 
 **Requirement:** Show gray full route and red travelled portion at selected occurrence.
 
 **Acceptance criteria:**
 
-- [ ] Progress matches intro at equivalent distance, including repeated crossings.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Progress matches intro at equivalent distance, including repeated crossings.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Minimap progress](README.md#check-minimap-progress) uses the saved visit distance and the same travelled stroke as the intro. [Minimap tests](tests/VanstersMapStudio.Tests/MinimapTests.cs) reopened a standalone first pass and a linked return visit at the same coordinates. The route strokes and rendered pixels matched intro frames at 25% and 75% with marker and label layers hidden. Tests covered zero, partial and full progress, theme overrides, cancellation and a selected departure across a gap. Locked restore and Release build passed without warnings. All 476 tests passed twice with zero skips.
+
+**Manual checks** — No live desktop check performed. Automated WPF and Direct2D checks verified red and gray segments separated by background pixels.
 
 ### REQ-079 --- Minimap camera
 

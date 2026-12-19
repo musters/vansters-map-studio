@@ -33,7 +33,7 @@ public sealed class MinimapSnapshot
     {
         var map = _scene.WithStyle(_theme, _layers, token);
         var anchor = Landmark == null ? new VisibleLandmark(Visit.Location, name) : new VisibleLandmark(Landmark);
-        return map.MinimapPreview(_bounds, size, anchor, _margins, _halo, token);
+        return map.MinimapPreview(_bounds, size, Visit.DistanceMetres, anchor, _margins, _halo, token);
     }
 
     public PixelBounds TitleArea(FrameSize size) => _margins.Title(size);

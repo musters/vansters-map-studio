@@ -66,7 +66,7 @@ public sealed class MinimapEditorViewModel : ObservableObject, IDisposable
     private readonly IFrameRenderer _renderer;
     public string? Warning { get; private set => SetProperty(ref field, value); }
 
-    public string PreviewHelp => $"This minimap shares the route and theme. Its size is independent. Choose Preview after edits. Large previews are reduced to {PreviewLimit} px on the longest side.";
+    public string PreviewHelp => $"The route shows how far you travelled by this visit. The default colors are red for travel and gray for the rest. Choose Preview after edits. Previews fit within {PreviewLimit} px per side.";
     public bool CanEdit { get; }
     public string Anchor { get; }
     public string Name { get; set => Change(ref field, value); }
