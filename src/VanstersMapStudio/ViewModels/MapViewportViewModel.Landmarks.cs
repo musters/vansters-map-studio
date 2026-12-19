@@ -95,6 +95,7 @@ public sealed partial class MapViewportViewModel
             {
                 Camera = new(point, Camera.MetresPerPixel);
                 _fitted = false;
+                _views.Record(new(Camera, false));
             }
             _ = RefreshAsync();
         }

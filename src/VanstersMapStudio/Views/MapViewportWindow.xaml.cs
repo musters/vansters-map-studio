@@ -94,9 +94,10 @@ public partial class MapViewportWindow : Window
         if (!_panned && LandmarkToggle.IsChecked == true &&
             Math.Abs(current.X - previous.X) < SystemParameters.MinimumHorizontalDragDistance &&
             Math.Abs(current.Y - previous.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+        if (current == previous) return;
+        _ = _model.PanAsync(current.X - previous.X, current.Y - previous.Y, _panned);
         _panned = true;
         _drag = current;
-        _ = _model.PanAsync(current.X - previous.X, current.Y - previous.Y);
     }
 
     private void EndDrag(object sender, MouseButtonEventArgs e)
@@ -112,6 +113,9 @@ public partial class MapViewportWindow : Window
         _panned = false;
     }
 
+    private void BeginOpacity(object sender, MouseButtonEventArgs e) => _model.SetLayerDrag(true);
+    private void EndOpacity(object sender, MouseEventArgs e) => _model.SetLayerDrag(false);
+
     private void Wheel(object sender, MouseWheelEventArgs e)
     {
         if (_surface == null) return;
@@ -125,6 +129,10 @@ public partial class MapViewportWindow : Window
     private void ZoomIn(object sender, RoutedEventArgs e) => _ = ZoomCenter(ZoomStep);
     private void ZoomOut(object sender, RoutedEventArgs e) => _ = ZoomCenter(1 / ZoomStep);
     private void Fit(object sender, RoutedEventArgs e) => _ = _model.FitAsync();
+    private void CanGoBack(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = _model.CanGoBack;
+    private void CanGoForward(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = _model.CanGoForward;
+    private void GoBack(object sender, ExecutedRoutedEventArgs e) => _ = _model.NavigateViewAsync(false);
+    private void GoForward(object sender, ExecutedRoutedEventArgs e) => _ = _model.NavigateViewAsync(true);
 
     private void EditLabels(object sender, RoutedEventArgs e)
     {

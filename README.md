@@ -239,6 +239,7 @@ The [route-only map](src/VanstersMapStudio.Core/Rendering/RouteOnlyMap.cs) works
 | Pan | Drag the map | Arrow keys |
 | Zoom | Scroll at the location to keep fixed | + or − at the centre |
 | Restore the full route | **Fit route** | Home |
+| Previous or next map view | **←** or **→** beside Landmarks | Alt+Left or Alt+Right |
 | Return to the workspace | Close the window | Esc |
 
 The status line shows the UTM grid's EPSG code and metres per rendered pixel. The preview follows display scaling and caps its longer side at 4,096 pixels to bound memory use. A fitted map refits on resize. After manual navigation, resizing keeps the camera centre and scale. Navigation works in read-only projects and does not change the saved project. Reopening the map starts with the full route.
@@ -367,6 +368,16 @@ At an exact segment boundary, the marker stays at the end of the earlier segment
 The project summary shows the number of display points alongside the recorded sample count. By default, every sample contributes a point. In a writable project with a verified recording, choose **Collapse repeated positions** to display consecutive identical coordinates once within each segment. The button is available only when there are repeats. A later return to the same location still counts as a separate point.
 
 Choose **Reset processing** to restore the exact original positions, order and segment boundaries. Both actions leave timestamps, elevations, validation results, theme edits and the GPX files intact. Press **Ctrl+S** to keep your choice. The project stores the display setting separately from the original geometry. Older builds that reject unfamiliar project fields may require you to reset processing and save before opening the file.
+
+## Undo and redo
+
+In the main window, choose **Edit → Undo project edit** (Ctrl+Z) or **Redo project edit** (Ctrl+Y). Close **Open map** first to undo an edit made there. While typing, the text box can handle these shortcuts itself. Use the Edit menu to target the project.
+
+The project keeps up to 100 steps for landmark creation and editing, theme and layer settings, activity icon selection, labels and margins, route processing and intro output settings. Intro settings include camera phases, duration, frame rate, presets and easing. One **Apply** in **Labels and margins** reverses together. One opacity drag also counts as one step.
+
+Saving keeps the history. Returning to the saved step clears the unsaved marker if there are no other changes. A new edit after undo clears redo. Opening or creating a project starts a new history. Imports, managed files, source registrations and commercial approvals stay in place. Undoing a custom icon selection leaves the imported file available. Project commands are disabled during file operations and in read-only sessions.
+
+**Open map** has a separate history for pan, zoom and Fit. Use the arrows beside **Landmarks** or Alt+Left and Alt+Right. Each drag is one move. A fitted view adjusts to the current window size. Navigation is available in read-only sessions, leaves the project unchanged and resets when the map window closes.
 
 ## Unsaved changes
 

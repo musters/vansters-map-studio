@@ -40,6 +40,10 @@ public sealed class AtomicSaveTests : IDisposable, IPreviewService, IExportServi
         Assert.False(await shell.ConfirmReplacementAsync(prompt));
         Assert.True(shell.HasUnsavedProject);
         Assert.Equal(12, shell.Project!.Theme.Current.RouteWidthPixels);
+        shell.Undo();
+        Assert.False(shell.HasUnsavedProject);
+        shell.Redo();
+        Assert.True(shell.HasUnsavedProject);
         Assert.True(await shell.ConfirmReplacementAsync(prompt));
         Assert.False(shell.HasUnsavedProject);
     }

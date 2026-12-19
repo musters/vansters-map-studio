@@ -48,9 +48,7 @@ public sealed partial class MapViewportViewModel
                 editor.Error = "The view changed while checking labels. Apply again to use the new view.";
                 return false;
             }
-            ProjectTheme.SetOverrides(overrides);
-            project.SetLabels(labels);
-            project.SetMargins(margins);
+            project.ApplyLabelStyle(labels, margins, overrides);
             Margins = margins;
             _layout = layout;
             _scene = candidate.Scene;

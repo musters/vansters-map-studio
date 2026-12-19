@@ -50,7 +50,7 @@ public sealed class ProjectTheme
     public void SetDefaults(MapTheme defaults) => Apply(defaults, Overrides);
     public void SetOverrides(ThemeOverrides overrides) => Apply(Defaults, overrides);
 
-    private void Apply(MapTheme defaults, ThemeOverrides overrides)
+    internal void Apply(MapTheme defaults, ThemeOverrides overrides)
     {
         if (defaults == Defaults && overrides == Overrides)
             return;

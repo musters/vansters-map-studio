@@ -5,6 +5,10 @@
         Title="Route map — Vansters Map Studio" Width="960" Height="680" MinWidth="440" MinHeight="490"
         WindowStartupLocation="CenterOwner" UseLayoutRounding="True"
         Loaded="LoadMap" PreviewKeyDown="Navigate" DpiChanged="DisplayChanged">
+    <Window.CommandBindings>
+        <CommandBinding Command="NavigationCommands.BrowseBack" CanExecute="CanGoBack" Executed="GoBack"/>
+        <CommandBinding Command="NavigationCommands.BrowseForward" CanExecute="CanGoForward" Executed="GoForward"/>
+    </Window.CommandBindings>
     <DockPanel>
         <DockPanel.Resources>
             <BooleanToVisibilityConverter x:Key="VisibleWhenTrue"/>
@@ -174,6 +178,10 @@
             <DockPanel>
                 <ToggleButton x:Name="LandmarkToggle" DockPanel.Dock="Right" Content="Landmar_ks" Padding="8,2"
                               Checked="OpenLandmarks" ToolTip="Find a route visit and create a landmark (Alt+K)"/>
+                <Button Name="NextView" DockPanel.Dock="Right" Content="→" Command="NavigationCommands.BrowseForward"
+                        AutomationProperties.Name="Next map view" ToolTip="Next map view (Alt+Right)" Padding="8,2" Margin="2,0,8,0"/>
+                <Button Name="PreviousView" DockPanel.Dock="Right" Content="←" Command="NavigationCommands.BrowseBack"
+                        AutomationProperties.Name="Previous map view" ToolTip="Previous map view (Alt+Left)" Padding="8,2"/>
                 <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontWeight="SemiBold"
                            AutomationProperties.LiveSetting="Polite"/>
             </DockPanel>
@@ -259,6 +267,8 @@
                                               ToolTip="Show or hide this layer without changing its opacity"/>
                                 </DockPanel>
                                 <Slider Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
+                                        PreviewMouseLeftButtonDown="BeginOpacity" LostMouseCapture="EndOpacity"
+                                        PreviewMouseLeftButtonUp="EndOpacity"
                                         IsMoveToPointEnabled="True" SmallChange="1" LargeChange="10" Margin="0,3"
                                         AutomationProperties.Name="{Binding Name, StringFormat={}{0} opacity}"
                                         ToolTip="Opacity from 0 to 100%" Value="{Binding Opacity, UpdateSourceTrigger=PropertyChanged}"/>

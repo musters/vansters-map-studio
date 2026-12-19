@@ -1210,15 +1210,19 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 ### REQ-076 --- Undo and redo
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-017, REQ-062
 
 **Requirement:** Support reversible edits to landmarks, styles, camera and timeline.
 
 **Acceptance criteria:**
 
-- [ ] Undo/redo restores exact prior project state; new edit clears redo branch.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Undo/redo restores exact prior project state; new edit clears redo branch.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Undo and redo](README.md#undo-and-redo) keeps 100 project steps and separate temporary camera navigation. [History tests](tests/VanstersMapStudio.Tests/EditHistoryTests.cs) verified exact landmark occurrence and style restoration, grouped labels and opacity, camera phases, timeline easing, camera gestures, redo invalidation, save checkpoints, reopening, read-only access and bounded retention. Compiled WPF tests exercised the project menu commands and checked map navigation bindings. An initial layer test exposed a zero-distance pan returning before rendering finished. Restoring the render wait fixed it. Release built without warnings and all 457 tests passed with zero skips.
+
+**Manual checks** — No live desktop check performed. Command and camera behavior were checked through automated tests.
 
 ## Minimap compositions
 

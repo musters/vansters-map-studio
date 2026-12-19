@@ -71,8 +71,11 @@ public sealed class LayerRowViewModel(string name, LayerDisplay initial, Func<bo
 
 public sealed partial class MapViewportViewModel
 {
+    internal AdventureProject.History? EditHistory { get; init; }
+    public void SetLayerDrag(bool active) => EditHistory?.SetLayerDrag(active);
+
     public string LayerHelp => readOnly ? "Read-only project. Layer settings are locked." :
-        "Required credits stay inside the title-safe area even with Labels off. Close the map and save the project to keep changes.";
+        "Required credits stay inside the title-safe area even with Labels off. Close the map to save or use Edit → Undo project edit.";
 
     public ImmutableArray<LayerRowViewModel> LayerRows
     {

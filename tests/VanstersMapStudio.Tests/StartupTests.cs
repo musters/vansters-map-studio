@@ -194,6 +194,17 @@ public class StartupTests
                     var import = Assert.IsType<MenuItem>(window.FindName("ImportMenu"));
                     Assert.Same(VanstersMapStudio.Views.MainWindow.ImportGpx, import.Command);
                     Assert.False(model.CanImport);
+                    var undo = Assert.IsType<MenuItem>(window.FindName("UndoMenu"));
+                    var redo = Assert.IsType<MenuItem>(window.FindName("RedoMenu"));
+                    Assert.Same(window, undo.CommandTarget);
+                    Assert.Same(window, redo.CommandTarget);
+                    Assert.Same(System.Windows.Input.ApplicationCommands.Undo, undo.Command);
+                    Assert.Same(System.Windows.Input.ApplicationCommands.Redo, redo.Command);
+                    var applied = model.Project.Output;
+                    System.Windows.Input.ApplicationCommands.Undo.Execute(null, window);
+                    Assert.NotSame(applied, model.Project.Output);
+                    System.Windows.Input.ApplicationCommands.Redo.Execute(null, window);
+                    Assert.Same(applied, model.Project.Output);
                 }
                 finally
                 {

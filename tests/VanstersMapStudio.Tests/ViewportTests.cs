@@ -192,6 +192,10 @@ public sealed class ViewportTests
                         }
                         var initialSize = Layout();
                         Assert.True(initialSize.Height > 0);
+                        Assert.Same(System.Windows.Input.NavigationCommands.BrowseBack,
+                            Assert.IsType<Button>(window.FindName("PreviousView")).Command);
+                        Assert.Same(System.Windows.Input.NavigationCommands.BrowseForward,
+                            Assert.IsType<Button>(window.FindName("NextView")).Command);
                         Assert.False(cameraSlider.IsEnabled);
                         Assert.Equal(449, cameraSlider.Maximum);
                         var manualProgress = Assert.IsType<Slider>(window.FindName("ProgressSlider"));

@@ -56,6 +56,20 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
     private RouteOnlyMap? _scene;
     private const string LabelsUnavailable = "Map labels unavailable. Check the text and installed fonts in Labels and margins.";
     private bool _fitted = true;
+    private readonly record struct ViewPosition(FrameCamera Camera, bool Fitted);
+    private readonly EditHistory<ViewPosition> _views = new(new(default, true));
+    public bool CanGoBack => _views.CanUndo && !_lifetime.IsCancellationRequested;
+    public bool CanGoForward => _views.CanRedo && !_lifetime.IsCancellationRequested;
+
+    public Task NavigateViewAsync(bool forward)
+    {
+        if (!(forward ? CanGoForward : CanGoBack) || _bounds == null || Size == default) return Task.CompletedTask;
+        var view = forward ? _views.Redo() : _views.Undo();
+        LeaveCameraPreview();
+        _fitted = view.Fitted;
+        Camera = _fitted ? _bounds.Fit(Size) : view.Camera;
+        return RefreshAsync();
+    }
     private bool _pending;
     private Task _rendering = Task.CompletedTask;
     private BitmapSource? _image;
@@ -370,16 +384,19 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
         if (_bounds == null || Size == default) return Task.CompletedTask;
         Camera = _bounds.Fit(Size);
         _fitted = true;
+        _views.Record(new(default, true));
         return RefreshAsync();
     }
 
-    public Task PanAsync(double dx, double dy)
+    public Task PanAsync(double dx, double dy, bool continueDrag = false)
     {
         if (_scene == null || Size == default) return Task.CompletedTask;
+        if (dx == 0 && dy == 0) return RefreshAsync();
         var moved = new FrameTransform(Camera, Size).Pan(dx, dy);
         LeaveCameraPreview();
         Camera = moved;
         _fitted = false;
+        _views.Record(new(Camera, false), continueDrag);
         return RefreshAsync();
     }
 
@@ -394,6 +411,7 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
         LeaveCameraPreview();
         Camera = zoomed;
         _fitted = false;
+        _views.Record(new(Camera, false));
         return RefreshAsync();
     }
 
@@ -490,6 +508,7 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
     public void Dispose()
     {
         if (_lifetime.IsCancellationRequested) return;
+        SetLayerDrag(false);
         Pause();
         _lifetime.Cancel();
         _lifetime.Dispose();

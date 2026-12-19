@@ -29,6 +29,26 @@ public sealed class MainWindowViewModel(
     public bool IsReadOnly => _saved != null && _writer == null;
 
     private long _revision;
+    private AdventureProject.History? _history;
+    private long _assetRevision;
+    private (long Edit, long Assets)? _savedPosition;
+    private (long Edit, long Assets) Position => (_history!.Version, Interlocked.Read(ref _assetRevision));
+    public bool CanUndo => !IsBusy && !IsReadOnly && _history is { CanUndo: true, Restoring: false };
+    public bool CanRedo => !IsBusy && !IsReadOnly && _history is { CanRedo: true, Restoring: false };
+
+    public void Undo() => MoveHistory(false);
+    public void Redo() => MoveHistory(true);
+
+    private void MoveHistory(bool redo)
+    {
+        if (!(redo ? CanRedo : CanUndo)) return;
+        int frame = WorkspacePreview?.IntroFrame ?? 0;
+        _history!.Move(redo);
+        Interlocked.Increment(ref _revision);
+        HasUnsavedProject = Position != _savedPosition;
+        SaveStatus = HasUnsavedProject ? "Unsaved changes" : "No unsaved changes";
+        RefreshWorkspace(frame);
+    }
     private bool _dirty;
     public bool HasUnsavedProject
     {
@@ -47,17 +67,20 @@ public sealed class MainWindowViewModel(
         Project.LandmarksChanged -= ProjectEdited;
         FontReview?.Dispose();
         FontReview = null;
-        Project.Sources.Changed -= ProjectEdited;
-        Project.CommercialUse.Changed -= ProjectEdited;
-        Project.AssetRegistered -= ProjectEdited;
+        Project.Sources.Changed -= AssetEdited;
+        Project.CommercialUse.Changed -= AssetEdited;
+        Project.AssetRegistered -= AssetEdited;
         Project.IconChanged -= ProjectEdited;
         Project.ProcessingChanged -= OnProcessingChanged;
+        _history = null;
     }
 
     private void Activate(AdventureProject project)
     {
         DetachProject();
         Project = project;
+        _history = new(project);
+        _savedPosition = _saved == null ? null : Position;
         SegmentCount = project.RouteSegments.Length;
         RouteWarning = DescribeReview(project.Recording?.Review);
         project.Theme.Changed += ThemeEdited;
@@ -69,9 +92,9 @@ public sealed class MainWindowViewModel(
         project.LayersChanged += ProjectEdited;
         project.LandmarksChanged += ProjectEdited;
         ReviewFonts(project);
-        project.Sources.Changed += ProjectEdited;
-        project.CommercialUse.Changed += ProjectEdited;
-        project.AssetRegistered += ProjectEdited;
+        project.Sources.Changed += AssetEdited;
+        project.CommercialUse.Changed += AssetEdited;
+        project.AssetRegistered += AssetEdited;
         project.IconChanged += ProjectEdited;
         project.ProcessingChanged += OnProcessingChanged;
         UpdateProcessingSummary();
@@ -102,9 +125,23 @@ public sealed class MainWindowViewModel(
         ProjectEdited(sender, args);
     }
 
-    private void ProjectEdited(object? sender, EventArgs args)
+    private void AssetEdited(object? sender, EventArgs args)
     {
         if (IsReadOnly) return;
+        Interlocked.Increment(ref _assetRevision);
+        _history?.DiscardRedo();
+        MarkDirty();
+    }
+
+    private void ProjectEdited(object? sender, EventArgs args)
+    {
+        if (IsReadOnly || _history is not { Restoring: false } history) return;
+        history.Record();
+        MarkDirty();
+    }
+
+    private void MarkDirty()
+    {
         Interlocked.Increment(ref _revision);
         HasUnsavedProject = true;
         if (!IsSaving)
@@ -149,7 +186,7 @@ public sealed class MainWindowViewModel(
     {
         ShowOutput(Project!.Output);
         ProjectEdited(sender, args);
-        RefreshWorkspace(WorkspacePreview?.IntroFrame ?? 0);
+        if (_history?.Restoring != true) RefreshWorkspace(WorkspacePreview?.IntroFrame ?? 0);
     }
 
     private void ShowOutput(ProjectOutput output)
@@ -255,7 +292,7 @@ public sealed class MainWindowViewModel(
     {
         UpdateProcessingSummary();
         ProjectEdited(sender, args);
-        RefreshWorkspace(WorkspacePreview?.IntroFrame ?? 0);
+        if (_history?.Restoring != true) RefreshWorkspace(WorkspacePreview?.IntroFrame ?? 0);
     }
 
     public bool CanResetProcessing => !IsBusy && !IsReadOnly && Project?.Recording != null &&
@@ -456,7 +493,9 @@ public sealed class MainWindowViewModel(
                 }
             }
             long snapshot = Interlocked.Read(ref _revision);
+            var position = Position;
             _saved = await storage.SaveAsync(Project, destination, new ResourceLimits(settings.Current), _saved, token);
+            _savedPosition = position;
             _writer ??= reservation;
             reservation = null;
             HasUnsavedProject = Interlocked.Read(ref _revision) != snapshot;
@@ -656,7 +695,8 @@ public sealed class MainWindowViewModel(
     private MapViewportViewModel NewViewport(bool readOnly) => new(Project!, renderer!, readOnly,
         ProjectPath == null ? null : new IconStore(Project!, Path.GetDirectoryName(ProjectPath)!, new ResourceLimits(settings.Current)),
         maps: ProjectPath == null || Project!.BaseMap == null ? null : MapStore(),
-        references: ProjectPath == null || Project!.ReferenceAssetId == null ? null : ReferenceStore());
+        references: ProjectPath == null || Project!.ReferenceAssetId == null ? null : ReferenceStore())
+        { EditHistory = readOnly ? null : _history };
 
     public bool CanExport => export.CanExport;
 }

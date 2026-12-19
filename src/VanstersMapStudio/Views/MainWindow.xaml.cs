@@ -104,6 +104,10 @@ public partial class MainWindow : Window
     }
 
     public static RoutedUICommand OpenMap { get; } = new("Open map", nameof(OpenMap), typeof(MainWindow));
+    private void CanUndo(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = _model.CanUndo;
+    private void CanRedo(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = _model.CanRedo;
+    private void Undo(object sender, ExecutedRoutedEventArgs e) => _model.Undo();
+    private void Redo(object sender, ExecutedRoutedEventArgs e) => _model.Redo();
     private void CanOpenMap(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = _model.CanOpenMap;
 
     private void ShowMap(object sender, ExecutedRoutedEventArgs e)
