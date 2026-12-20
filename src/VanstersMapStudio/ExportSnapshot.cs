@@ -24,6 +24,8 @@ public sealed class ExportSnapshot
     private readonly IFrameRenderer _renderer;
     private readonly CancellationToken _token;
     private readonly ExportProgress _progress;
+    private int _publishing;
+    private Publication? _publication;
     private Func<int, CancellationToken, EvaluatedFrame>? _evaluate;
 
     public ProjectOutput Output { get; }
@@ -93,6 +95,18 @@ public sealed class ExportSnapshot
         CheckStream(OutputKind.PngSequence);
         return FrameStream.WritePngSequenceAsync(Size, Preflight.FrameCount,
             (index, pixels, token) => RenderPng(index, pixels, token), write, _token);
+    }
+
+    public async Task<Publication> PublishAsync(string destination,
+        Func<string, CancellationToken, Task> write, Func<string, CancellationToken, Task> validate,
+        Func<OverwriteRequest, CancellationToken, Task<bool>> confirm)
+    {
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _evaluate) == null, this);
+        if (Interlocked.Exchange(ref _publishing, 1) != 0)
+            throw new InvalidOperationException("Use one destination per job.");
+        _publication = await new AtomicOutput().PublishAsync(destination, Preflight.Kind, Credits,
+            write, validate, confirm, _token).ConfigureAwait(false);
+        return _publication;
     }
 
     // Only this job's scratch directory is disposable. A consumer must await all
@@ -187,7 +201,7 @@ public sealed class ExportSnapshot
             pins.Files.Remove(name);
         }
 
-        await Task.Run(async () =>
+        return await Task.Run(async () =>
         {
             using var fonts = new Direct2DFrameRenderer.FontSession();
             var snapshot = await PrepareAsync(copy, folder, limits, preflight, minimap, credits, pins, fonts, progress, token);
@@ -196,11 +210,13 @@ public sealed class ExportSnapshot
                 token.ThrowIfCancellationRequested();
                 progress.BeginRendering();
                 await consume(snapshot, token).ConfigureAwait(false);
+                // A late cancellation cannot undo a committed set.
+                if (snapshot._publication is { } result) return result.Committed;
                 token.ThrowIfCancellationRequested();
+                return true;
             }
             finally { Interlocked.Exchange(ref snapshot._evaluate, null); }
         }, token).ConfigureAwait(false);
-        return true;
     }
 
     private static async Task<ExportSnapshot> PrepareAsync(AdventureProject copy, string folder, ResourceLimits limits,

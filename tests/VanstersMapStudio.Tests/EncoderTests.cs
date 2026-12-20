@@ -146,12 +146,25 @@ public sealed partial class EncoderTests(Xunit.Abstractions.ITestOutputHelper re
         var encoder = new FFmpegEncoder(Environment.GetEnvironmentVariable(ToolVariable)!);
         var progress = new ExportProgress();
         Assert.True(await ExportSnapshot.RunAsync(project, _directory.FullName, new ResourceLimits(new()), null,
-            _ => throw new InvalidOperationException(), (job, _) => job.StreamVideoAsync(encoder, Output),
+            _ => throw new InvalidOperationException(), (job, _) => job.PublishAsync(Output,
+                (path, _) => job.StreamVideoAsync(encoder, path),
+                async (path, token) =>
+                {
+                    Assert.False(File.Exists(Output));
+                    Assert.True(File.Exists(path + ".credits.txt"));
+                    Assert.True(File.Exists(path + ".credits.json"));
+                    await using var stream = File.OpenRead(path);
+                    byte[] header = new byte[8];
+                    await stream.ReadExactlyAsync(header, token);
+                    Assert.True(header.AsSpan(4).SequenceEqual("ftyp"u8));
+                }, (_, _) => throw new InvalidOperationException()),
             confirmLarge: _ => true, progress: progress));
         Assert.Equal(ExportStage.Finished, progress.Read().Stage);
         Assert.Equal(6, progress.Read().Rendered);
         Assert.True(new FileInfo(Output).Length > 0);
-        Assert.Single(_directory.GetFiles());
+        Assert.True(File.Exists(Output + ".credits.txt"));
+        Assert.True(File.Exists(Output + ".credits.json"));
+        Assert.Equal(3, _directory.GetFileSystemInfos().Length);
     }
 
     private sealed class InstalledEncoderFactAttribute : FactAttribute

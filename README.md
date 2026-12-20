@@ -141,6 +141,8 @@ Applying presets does not write media. Export commands and final file validation
 
 The [export progress view](docs/export-snapshot.md#export-progress-req-096) tracks frames rendered and total elapsed time. Its estimate covers the remaining frames and can change as rendering speeds up or slows down. **Finishing** means all frames have rendered and the job is still running. Choose **Cancel** to stop the job. While **Canceling…** is shown, the job is closing pending writes, stopping video tools and removing its temporary files. If a file lock prevents cleanup, the job reports a failure. Existing exports stay untouched. The view is not yet available from the project summary.
 
+The [output safeguards](docs/export-snapshot.md#atomic-output-req-098) stage media and credits beside the destination. The replacement prompt lists existing items and defaults to **No**. Use a dedicated folder for a numbered PNG sequence. Approving replacement replaces that entire folder. Once replacement starts, the job completes or rolls back the set before returning. If interrupted or unable to restore a previous item, keep the `.vms-*.pending` folder and inspect its `previous` directory before retrying.
+
 ### Check output size
 
 1. Choose **Apply duration and presets**, then **Check output size** in the project summary. Select the MP4 intro, PNG sequence, single intro frame or new minimap preset. For a specific minimap, open its editor and choose **Check size**. That check uses the draft PNG dimensions even when the preview is scaled down.

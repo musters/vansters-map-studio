@@ -62,3 +62,26 @@ The callback must move any accepted output out before returning. Cleanup
 removes the scratch directory on every exit and reports failures. It never
 takes a published file path as a cleanup target. Atomic publication and
 media-specific validation are separate requirements.
+
+## Atomic output (REQ-098)
+
+Use a dedicated transaction directory beside the destination. The ordinary
+scratch helper always deletes its contents, which would destroy the recovery
+copy if a rollback failed. The transaction owns separate new and previous
+directories and uses the final basenames. Stage the two existing credit
+sidecars with the media. Require a validator for the staged output before
+publication. Format-specific checks belong to REQ-099.
+
+Reserve the destination across processes. Ask for explicit approval of every
+existing target together, including a sequence directory as a whole. Check
+for changes during approval. Replace individual files with Windows file
+replacement and backup. Publish the media last. A sequence needs two directory
+renames. Windows provides no single atomic swap for this group, so reverse
+completed steps on failure. Keep recovery copies and report their location
+when rollback cannot finish. A crash can likewise leave the transaction
+directory for manual recovery. Never recursively replace an arbitrary folder.
+
+Honor cancellation up to the commit boundary. Once renames begin, finish the
+transaction or undo it. Cleanup trouble after commitment is a warning about
+the retained folder, not a failed export. Keep the WPF confirmation on the
+owner dispatcher and all filesystem work on the snapshot worker.

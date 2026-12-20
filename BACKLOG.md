@@ -1572,15 +1572,19 @@ Verification so far (REQ-088) — Settings checks both versions and libx264 avai
 ### REQ-098 --- Atomic output
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-003
 
 **Requirement:** Stage output and sidecars beside the destination, validate before committing and prompt before overwrite. For sequences stage a directory and recover or roll back partial publication.
 
 **Acceptance criteria:**
 
-- [ ] Failed export never replaces valid existing output.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Failed export never replaces valid existing output.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Atomic output tests](tests/VanstersMapStudio.Tests/AtomicOutputTests.cs) exercised approval, refusal, write and validation errors, cancellation, existing credits, locked media, competing jobs, external edits and rollback during file and directory replacement. When another file prevented restoration, the original sequence remained available in the recovery folder. The [local FFmpeg test](tests/VanstersMapStudio.Tests/EncoderTests.cs) checked the staged MP4 header and published six frames with both credit sidecars. Locked restore succeeded. Release built cleanly and all 569 tests passed twice with zero skips.
+
+**Manual checks** — No live desktop or power-loss test performed. Automated tests supplied overwrite decisions. The WPF prompt defaults to No. See [recovery limits](docs/export-snapshot.md#atomic-output-req-098). Format validation and user-facing export commands remain separate requirements.
 
 ### REQ-099 --- Export validation
 
