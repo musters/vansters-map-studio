@@ -139,7 +139,7 @@
                 </Grid.RowDefinitions>
                 <Border Grid.Row="1" Grid.ColumnSpan="5" Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}">
                     <TextBlock x:Name="SaveStatus" Text="{Binding SaveStatus}" ToolTip="{Binding SaveStatus}" Margin="12,5"
-                               TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
+                               TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
                 </Border>
                 <DockPanel x:Name="Explorer" AutomationProperties.Name="Project explorer">
                     <StackPanel DockPanel.Dock="Top">

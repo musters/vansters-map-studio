@@ -739,9 +739,25 @@ Preview and offscreen output share the [intro frame evaluator](src/VanstersMapSt
 
 GPS processing, map assets and exports will stay on the device. Keep personal recordings and licensed maps outside the repository or in the ignored `local/` directory at its root. Use synthetic data for shared test fixtures.
 
+## Recover from an import or export error
+
+Keep the project open while correcting the problem. For a failed recorded GPX import, check the workspace status bar. For an offline map, reference GPX, icon or export, read the message in the corresponding window. You can correct the draft or select a different output and retry.
+
+| Message or symptom | What to do |
+| --- | --- |
+| Invalid new project title or region | Correct the field before replacing your current project. Each map heading accepts up to 4,096 characters. |
+| Recorded GPX unavailable or changed | Restore the original managed copy. Check read permissions and close programs locking the file. |
+| Offline map, reference GPX or activity icon failed verification | Restore the imported file. To export without that layer, explicitly hide the map or reference, or switch to a built-in marker. |
+| FFmpeg stopped or returned an error | Check the tools in Settings, including libx264 support. Check destination permissions and disk space. You can also choose **Intro PNG sequence**. |
+| Recovery folder reported | Keep the folder and inspect its `previous` directory before retrying. |
+
+A failed export leaves project editing available. After correcting the problem, wait for the saved path before using the output. Canceling an export or declining replacement does not create a failure entry.
+
 ## Local diagnostics
 
-On startup and normal shutdown, the shell writes JSON Lines records to `%LOCALAPPDATA%\VanstersMapStudio\Logs\studio.jsonl`. Open this folder in File Explorer to inspect diagnostics. The newest archive is `studio.1.jsonl`. Rotation keeps the active file and up to four archives, each targeting 1 MiB.
+On startup, normal shutdown and import or export failure, the shell writes JSON Lines records to `%LOCALAPPDATA%\VanstersMapStudio\Logs\studio.jsonl`. Open this folder in File Explorer to inspect diagnostics. The newest archive is `studio.1.jsonl`. Rotation keeps the active file and up to four archives, each targeting 1 MiB.
+
+Find the `VMS-IMPORT-` or `VMS-EXPORT-` ID from the error message in the log to match a failure to its entry. If the message says **Local log unavailable**, keep the on-screen guidance. The entry could not be saved.
 
 Each record contains a UTC timestamp, severity, event name, unique diagnostic ID and guidance. The logger accepts only predefined events. It excludes personal paths, raw GPS data and exception text. Logs stay on this device. Writes are best effort when storage is unavailable or the application exits.
 

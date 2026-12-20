@@ -212,17 +212,17 @@ Verification: EncoderTests covered frame order, blocked pipes, cancellation, fai
 ### REQ-010 --- Logging
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** None beyond foundation and applicable cross-cutting constraints
 
 **Requirement:** Use structured local logs with severity and rolling retention; omit GPS coordinates and personal paths by default.
 
 **Acceptance criteria:**
 
-- [ ] Failed import/export has actionable diagnostic ID; logs contain no route coordinates by default.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Failed import/export has actionable diagnostic ID; logs contain no route coordinates by default.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
-**Verification** — Local JSON Lines logging is wired to startup and shutdown. All 21 tests passed, including synthetic import/export diagnostics, privacy, rotation, concurrent writers, cancellation and unavailable storage. A launch and normal exit produced both lifecycle records. Keep open until actual import and export failures return the matching diagnostic IDs and guidance in those workflows.
+**Verification** — Local JSON Lines logging is wired to startup and shutdown. All 21 tests passed, including synthetic import/export diagnostics, privacy, rotation, concurrent writers, cancellation and unavailable storage. A launch and normal exit produced both lifecycle records. Under REQ-107, [workflow tests](tests/VanstersMapStudio.Tests/ErrorHandlingTests.cs) matched local diagnostic IDs to import and export failures, verified that paths, route data and encoder text stayed out of the records, and checked that logging failures preserved guidance.
 
 ## Project lifecycle and persistence
 
@@ -1725,15 +1725,19 @@ Verification so far (REQ-088) — Settings checks both versions and libx264 avai
 ### REQ-107 --- Error handling
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** None beyond foundation and applicable cross-cutting constraints
 
 **Requirement:** Surface actionable errors without crashing; preserve current project.
 
 **Acceptance criteria:**
 
-- [ ] Invalid input and encoder failures leave project editable.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Invalid input and encoder failures leave project editable.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification (REQ-107)** — [Error handling tests](tests/VanstersMapStudio.Tests/ErrorHandlingTests.cs) forced an encoder process to exit with code 9. The active project, unsaved edits, saved project bytes, existing video and all three companion files survived. A retry produced a PNG and the user could still edit and save. Tests also covered invalid new project headings before discard, bad frame and layer inputs, diagnostic privacy, unavailable log storage and cancellation or declined replacement without failure records. See [recovery guidance](README.md#recover-from-an-import-or-export-error). Locked restore passed. Release built without warnings and 658 tests passed twice. One integration test skipped each time because real ffprobe was unavailable.
+
+**Manual checks** — No live desktop check performed. The failure path used a controlled child process. Real video inspection remains open under REQ-089 and REQ-099.
 
 ### REQ-108 --- Privacy
 
@@ -1885,19 +1889,19 @@ Verification so far (REQ-088) — Settings checks both versions and libx264 avai
 ### REQ-119 --- Missing or changed assets
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-012, REQ-015, REQ-120
 
 **Requirement:** Verify referenced assets against stored hashes on open and before use. Report missing, unreadable and changed files by layer. Allow safe inspection of unaffected content.
 
 **Acceptance criteria:**
 
-- [ ] Missing GPX, changed raster and unreadable asset fixtures produce actionable diagnostics. Block affected exports until resolved or the optional layer is explicitly hidden. Never substitute data silently.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Missing GPX, changed raster and unreadable asset fixtures produce actionable diagnostics. Block affected exports until resolved or the optional layer is explicitly hidden. Never substitute data silently.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
 **Verification so far** — [Open project](README.md#open-a-project) reports asset issues by type, provider and relative path. Release tests covered missing GPX, changed map data, locked files, size limits, unaffected reads, recovery and WPF warnings. Licence review requires a verified selection. Tests confirmed that only explicitly hidden optional layers can bypass verification. All 218 tests passed.
 
-**Follow-up (REQ-129)** — The coordinator identified a missing, changed or locked reference GPX by layer before review and refused publication. Explicitly hiding the optional reference allowed native PNG output. Verify the corresponding user-facing diagnostics with the export commands.
+**Follow-up (REQ-129)** — The coordinator identified a missing, changed or locked reference GPX by layer before review and refused publication. Explicitly hiding the optional reference allowed native PNG output. Under REQ-107, the [reference tests](tests/VanstersMapStudio.Tests/ReferenceRouteTests.cs) and [offline map tests](tests/VanstersMapStudio.Tests/OfflineMapTests.cs) checked the export dialog model for a locked reference, a missing recording and a changed raster. Each blocked publication and identified the layer with recovery guidance and a diagnostic ID. Hiding the optional raster allowed export without its credits.
 
 ### REQ-120 --- Project path containment
 

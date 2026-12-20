@@ -15,7 +15,7 @@ namespace VanstersMapStudio.ViewModels;
 
 public sealed partial class MapViewportViewModel(AdventureProject project,
     IFrameRenderer renderer, bool readOnly = false, IconStore? icons = null, TimeProvider? clock = null,
-    OfflineMapStore? maps = null, ReferenceRouteStore? references = null)
+    OfflineMapStore? maps = null, ReferenceRouteStore? references = null, IDiagnosticLog? diagnostics = null)
     : ObservableObject, IDisposable
 {
     private readonly RouteGeometry _route = new(project);
@@ -206,8 +206,10 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception error) when (IsImageFailure(error))
         {
-            MarkerError = error is InvalidDataException ? error.Message :
-                "Could not import the icon. Check the image format, permissions and project folder.";
+            string detail = error is InvalidDataException or ResourceCapacityException ? error.Message :
+                "Check the PNG or SVG format, permissions and project folder.";
+            MarkerError = await FailureNotice.WithIdAsync(diagnostics, DiagnosticEvent.ImportFailed,
+                $"Icon import failed. {detail}");
         }
         finally { CanEditStroke = !token.IsCancellationRequested; }
     }

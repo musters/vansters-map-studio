@@ -61,7 +61,7 @@ public sealed class OfflineMapTests : IDisposable
     {
         string path = At("Trip.vmsproj");
         await new ProjectStorage().SaveAsync(_project, path, new ResourceLimits(new()));
-        using var shell = CompositionRoot.CreateDefault().CreateMainWindowViewModel();
+        using var shell = CompositionRoot.CreateLocal(At("App")).CreateMainWindowViewModel();
         Assert.True(await shell.OpenProjectAsync(path, () => false), shell.OpenError);
         string png = Png();
         var draft = Draft(png);
@@ -85,7 +85,7 @@ public sealed class OfflineMapTests : IDisposable
         Assert.Equal(new ProjectGrid(10, Hemisphere.North), project.Grid);
         Assert.Equal("Test map", project.Sources.Find(asset.SourceId)!.Attribution);
         Assert.Equal("Test map", SourceCredits.Capture(project).Terrain);
-        using (var reader = CompositionRoot.CreateDefault().CreateMainWindowViewModel())
+        using (var reader = CompositionRoot.CreateLocal(At("App")).CreateMainWindowViewModel())
         {
             Assert.True(await reader.OpenProjectAsync(path, () => false, confirmReadOnly: () => true), reader.OpenError);
             Assert.False(reader.CanManageMap);
@@ -173,11 +173,40 @@ public sealed class OfflineMapTests : IDisposable
         Assert.Throws<InvalidDataException>(() => RasterExtent.FromWorldFile(32610, text, Size));
 
     [Fact]
+    public async Task ChangedRasterBlocksExportUntilExplicitlyHidden()
+    {
+        string path = At("Trip.vmsproj");
+        await new ProjectStorage().SaveAsync(_project, path, new ResourceLimits(new()));
+        using var shell = CompositionRoot.CreateLocal(At("App")).CreateMainWindowViewModel();
+        Assert.True(await shell.OpenProjectAsync(path, () => false));
+        await shell.ImportMapAsync(Draft(Png()), default);
+        string managed = At(Assert.Single(shell.WorkspaceAssets).RelativePath);
+        byte[] pixels = File.ReadAllBytes(managed);
+        pixels[^1] ^= 1;
+        File.WriteAllBytes(managed, pixels);
+        var model = shell.CreateExport();
+        var prompts = new ExportPrompts(_ => throw new InvalidOperationException(), _ => true,
+            (_, _) => throw new InvalidOperationException());
+        string output = At("preview.png");
+        Assert.False(await model.ExportAsync(output, prompts));
+        Assert.Contains("Offline map", model.Status);
+        Assert.Contains("hide", model.Status);
+        Assert.Contains("VMS-EXPORT-", model.Status);
+        Assert.False(File.Exists(output));
+        Assert.True(shell.Project!.Layers.Terrain.Visible);
+        shell.ToggleMap();
+        var retry = shell.CreateExport();
+        Assert.True(await retry.ExportAsync(output, prompts), retry.Status);
+        Assert.DoesNotContain("Test map", File.ReadAllText(output + ".credits.txt"));
+        Assert.Equal(pixels, File.ReadAllBytes(managed));
+    }
+
+    [Fact]
     public async Task InvalidImportsDoNotPublishAssetsOrChangeTheProject()
     {
         string path = At("Trip.vmsproj");
         await new ProjectStorage().SaveAsync(_project, path, new ResourceLimits(new()));
-        using var shell = CompositionRoot.CreateDefault().CreateMainWindowViewModel();
+        using var shell = CompositionRoot.CreateLocal(At("App")).CreateMainWindowViewModel();
         Assert.True(await shell.OpenProjectAsync(path, () => false));
         var original = shell.WorkspacePreview;
         var png = Png();

@@ -28,6 +28,7 @@ public sealed class ExportViewModel : ObservableObject
     private readonly AdventureProject _project;
     private readonly string? _folder;
     private readonly ExportCoordinator _coordinator;
+    private readonly IDiagnosticLog? _diagnostics;
     public IReadOnlyList<ExportChoice> Choices { get; }
     public string SequenceFolder { get; set; } = "Intro frames";
     public string VideoSummary
@@ -86,11 +87,13 @@ public sealed class ExportViewModel : ObservableObject
         }
     } = null!;
 
-    internal ExportViewModel(AdventureProject project, string? folder, int frame, ExportCoordinator coordinator)
+    internal ExportViewModel(AdventureProject project, string? folder, int frame, ExportCoordinator coordinator,
+        IDiagnosticLog? diagnostics = null)
     {
         _project = project;
         _folder = folder;
         _coordinator = coordinator;
+        _diagnostics = diagnostics;
         var preset = project.Output.Preset;
         Frame = frame.ToString(CultureInfo.CurrentCulture);
         Uhd = preset.Resolution == IntroResolution.UHD;
@@ -162,20 +165,26 @@ public sealed class ExportViewModel : ObservableObject
             return result.Committed;
         }
         catch (OperationCanceledException) { Status = "Export canceled."; }
-        catch (EncoderException error) { Status = $"{error.Message} Check FFmpeg in Settings and the output folder."; }
-        catch (OutputRecoveryException error) { Status = $"{error.Message} {error.RecoveryFolder}"; }
-        catch (Exception error) when (error is InvalidDataException or AttributionException or
-            ResourceCapacityException or ArgumentException or InvalidOperationException)
+        catch (Exception error) when (error is InvalidDataException or ArgumentException or InvalidOperationException
+            or IOException or UnauthorizedAccessException or COMException or System.ComponentModel.Win32Exception
+            or FormatException or OutOfMemoryException or NotSupportedException or OverflowException
+            or System.Text.Json.JsonException or System.Xml.XmlException)
         {
-            Status = error.Message;
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or
-            COMException or System.ComponentModel.Win32Exception or FormatException or
-            OutOfMemoryException or NotSupportedException or OverflowException or System.Text.Json.JsonException)
-        {
-            Status = Selected.IsVideo
-                ? "Could not export MP4. Check the local destination, file locks and free space."
-                : "Could not export PNGs. Check dimensions, file locks and free space. Use a local destination outside Assets and a dedicated folder for sequences.";
+            string detail = error switch
+            {
+                OutputRecoveryException recovery => $"{recovery.Message} {recovery.RecoveryFolder}",
+                EncoderException => $"{error.Message} Check FFmpeg with libx264 in Settings and the output folder. You can also export a PNG sequence.",
+                InvalidDataException or ResourceCapacityException or ArgumentException or InvalidOperationException => error.Message,
+                IOException io when FailureNotice.DiskFull(io) => "Free up space at the export destination or choose another drive.",
+                UnauthorizedAccessException => "Choose a writable local folder outside Assets and check its permissions.",
+                PathTooLongException => "Choose a shorter output name or a folder closer to the drive root.",
+                OutOfMemoryException or OverflowException => "Reduce the output dimensions or duration and check available memory.",
+                System.Xml.XmlException => "Check the custom SVG icon or switch to a built-in marker.",
+                _ when Selected.IsVideo => "Check the local destination, file locks, free space and video tools in Settings.",
+                _ => "Check dimensions, file locks and free space. Use a local destination outside Assets and a dedicated folder for sequences."
+            };
+            Status = await FailureNotice.WithIdAsync(_diagnostics, DiagnosticEvent.ExportFailed,
+                $"Export failed. {detail}");
         }
         finally
         {

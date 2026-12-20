@@ -45,6 +45,14 @@ public sealed class NewProjectViewModel : ObservableObject
             else
                 Error = "Enter a valid date in YYYY-MM-DD format or leave it blank.";
         }
-        return Error == null ? new AdventureProject(Name, Activity, Title, Region, date) : null;
+        if (Error != null) return null;
+        var candidate = new AdventureProject(Name, Activity, Title, Region, date);
+        try { candidate.Labels.Validate(null); }
+        catch (ArgumentException error)
+        {
+            Error = error.Message;
+            return null;
+        }
+        return candidate;
     }
 }

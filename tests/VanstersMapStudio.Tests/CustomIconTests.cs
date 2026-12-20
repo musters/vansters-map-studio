@@ -81,7 +81,7 @@ public sealed class CustomIconTests : IDisposable
         File.WriteAllText(input, Svg + "<rect width='8' height='8' fill='#fff'/>" +
             "<circle cx='12' cy='8' r='3' fill='#aa0011'/><polygon points='18,4 24,8 18,12'/></svg>");
         await new ProjectStorage().SaveAsync(_trip, path, _limits);
-        using var shell = CompositionRoot.CreateDefault().CreateMainWindowViewModel();
+        using var shell = CompositionRoot.CreateLocal(FileAt("App")).CreateMainWindowViewModel();
         Assert.True(await shell.OpenProjectAsync(path, () => false));
         using (var view = shell.CreateViewport())
         {
@@ -94,7 +94,7 @@ public sealed class CustomIconTests : IDisposable
             var selected = shell.Project!.IconAssetId;
             File.WriteAllText(input, "<!DOCTYPE svg [<!ENTITY bad 'boom'>]>" + Svg + "&bad;</svg>");
             await view.ImportIconAsync(input, Rights);
-            Assert.NotNull(view.MarkerError);
+            Assert.Contains("VMS-IMPORT-", view.MarkerError);
             Assert.Same(preview, view.Image);
             Assert.Equal(selected, shell.Project.IconAssetId);
             Assert.Single(shell.Project.Assets);
@@ -118,7 +118,7 @@ public sealed class CustomIconTests : IDisposable
         var image = await store.LoadAsync(asset.Id, default);
         Assert.Equal(255, image.PremultipliedBgra[3]);
         Assert.Equal(0, image.PremultipliedBgra[^1]);
-        using var reader = CompositionRoot.CreateDefault().CreateMainWindowViewModel();
+        using var reader = CompositionRoot.CreateLocal(FileAt("App")).CreateMainWindowViewModel();
         Assert.True(await reader.OpenProjectAsync(path, () => false, confirmReadOnly: () => true));
         using var snapshot = reader.CreateViewport();
         await snapshot.ResizeAsync(new(256, 128));

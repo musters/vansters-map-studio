@@ -1,6 +1,3 @@
-using System;
-using System.IO;
-using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
 using Microsoft.Win32;
@@ -51,16 +48,10 @@ public partial class MapImportWindow : Window
         using var cancellation = new CancellationTokenSource();
         _pending = cancellation;
         Form.IsEnabled = ImportButton.IsEnabled = false;
-        _draft.Error = "Checking and copying the selected file…";
-        try { await _shell.ImportMapAsync(_draft, cancellation.Token); }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
-        catch (Exception error) when (error is ArgumentException or InvalidOperationException or InvalidDataException
-            or IOException or UnauthorizedAccessException or FormatException or NotSupportedException
-            or COMException or OverflowException or OutOfMemoryException)
+        try
         {
-            _draft.Error = error is InvalidDataException or ArgumentException ? error.Message :
-                "Check the selected files, available memory and project folder permissions.";
-            return;
+            if (!await _shell.TryImportMapAsync(_draft, cancellation.Token) && !cancellation.IsCancellationRequested)
+                return;
         }
         finally
         {

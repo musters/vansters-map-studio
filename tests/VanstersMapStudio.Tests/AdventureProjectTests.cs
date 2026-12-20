@@ -53,6 +53,7 @@ public sealed class AdventureProjectTests
         foreach (Action<NewProjectViewModel> change in new Action<NewProjectViewModel>[]
         {
             d => d.Name = " ", d => d.Title = "", d => d.Region = " ",
+            d => d.Title = new string('t', MapLabels.MaxHeadingLength + 1), d => d.Region = "West\0East",
             d => d.Activity = (AdventureActivity)99, d => d.Date = "2025-02-29", d => d.Date = "01/02/2025"
         })
         {

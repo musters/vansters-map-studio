@@ -373,17 +373,24 @@ public sealed class ExportSnapshot
             async Task Pin(string name, Guid? id)
             {
                 if (id == null) return;
+                string remedy = name switch
+                {
+                    Terrain => "Restore the imported file or hide the offline map.",
+                    Reference => "Restore the imported file or hide the reference route.",
+                    Icon => "Restore the imported file or select a built-in marker.",
+                    _ => "Restore the original recording in its managed folder."
+                };
                 var asset = copy.Assets[id.Value];
                 FileStream stream;
                 try { stream = await store.OpenVerifiedAsync(asset.Id, token); }
                 catch (InvalidDataException)
                 {
-                    throw new InvalidDataException($"{name} failed verification. Restore the imported file and check resource limits.");
+                    throw new InvalidDataException($"{name} failed verification. Check resource limits. {remedy}");
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException)
                 {
                     token.ThrowIfCancellationRequested();
-                    throw new InvalidDataException($"{name} is unavailable. Check the managed file, permissions and file locks.");
+                    throw new InvalidDataException($"{name} is unavailable. Check permissions and file locks. {remedy}");
                 }
                 Files.Add(name, (asset, stream));
                 verified.Add(new(new(name, asset.SourceId, true), asset.Sha256));

@@ -33,14 +33,18 @@ public sealed class CompositionRoot
 
     public static CompositionRoot CreateDefault()
     {
-        var capabilities = new StudioCapabilities();
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         if (string.IsNullOrWhiteSpace(local))
             throw new InvalidOperationException("Local application data is unavailable.");
-        var logs = Path.Combine(local,
-            "VanstersMapStudio", "Logs");
-        return new CompositionRoot(new ProjectStorage(), capabilities, capabilities, new LocalDiagnosticLog(logs),
-            new LocalSettingsStore(Path.Combine(local, "VanstersMapStudio")), new Direct2DFrameRenderer());
+        return CreateLocal(Path.Combine(local, "VanstersMapStudio"));
+    }
+
+    internal static CompositionRoot CreateLocal(string appFolder)
+    {
+        var capabilities = new StudioCapabilities();
+        return new CompositionRoot(new ProjectStorage(), capabilities, capabilities,
+            new LocalDiagnosticLog(Path.Combine(appFolder, "Logs")),
+            new LocalSettingsStore(appFolder), new Direct2DFrameRenderer());
     }
 
     public ExportCoordinator CreateExportCoordinator(EncodePng png) => new(() => _settings.Current, png);

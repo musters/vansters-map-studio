@@ -247,8 +247,6 @@ public sealed class MainWindowViewModel(
         catch (ArgumentException error) { DurationError = error.Message; }
     }
 
-    private const int DiskFull = unchecked((int)0x80070070);
-    private const int HandleDiskFull = unchecked((int)0x80070027);
     private SavedProjectFile? _saved;
     private string _saveStatus = "Unsaved project";
     private bool _isSaving;
@@ -430,22 +428,22 @@ public sealed class MainWindowViewModel(
             SaveStatus = previous;
             return false;
         }
-        catch (InvalidOperationException) when (confirm != null)
-        {
-            SaveStatus = "Recording replacement failed. Check the route and review the current links again.";
-            return false;
-        }
         catch (Exception error) when (error is InvalidDataException or IOException or UnauthorizedAccessException
-            or ArgumentException or NotSupportedException)
+            or ArgumentException or NotSupportedException or InvalidOperationException or FormatException or
+            OverflowException or System.Xml.XmlException)
         {
             string guidance = error switch
             {
-                InvalidDataException invalid => invalid.Message,
+                IOException io when FailureNotice.DiskFull(io) => "Free up space in the project folder and retry the import.",
+                InvalidOperationException when confirm != null => "Check the replacement route and review the current links again.",
+                InvalidDataException or ResourceCapacityException => error.Message,
+                FormatException or OverflowException or System.Xml.XmlException or InvalidOperationException =>
+                    "Check the GPX structure, coordinates and timestamps, then retry.",
                 ArgumentException => "Check the selected file and the project UTM grid.",
                 _ => "Check read access to the GPX and write access and free space in the project folder."
             };
-            var result = diagnostics == null ? null : await diagnostics.WriteAsync(DiagnosticEvent.ImportFailed);
-            SaveStatus = $"Import failed. {guidance}" + (result == null ? "" : $" ({result.Id})");
+            SaveStatus = await FailureNotice.WithIdAsync(diagnostics, DiagnosticEvent.ImportFailed,
+                (confirm == null ? "Import failed. " : "Recording replacement failed. ") + guidance);
             return false;
         }
         finally { IsImporting = false; }
@@ -506,7 +504,8 @@ public sealed class MainWindowViewModel(
             return false;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or
-            InvalidDataException or ArgumentException or JsonException or NotSupportedException)
+            InvalidDataException or ArgumentException or JsonException or NotSupportedException or
+            FormatException or OverflowException or System.Xml.XmlException)
         {
             OpenError = error switch
             {
@@ -514,7 +513,7 @@ public sealed class MainWindowViewModel(
                 FileNotFoundException or DirectoryNotFoundException => "Project not found. Check its location and try again.",
                 UnauthorizedAccessException => "Access denied. Check read permissions for the project file.",
                 InvalidDataException invalid => invalid.Message + " Check the project file and resource limits in Settings.",
-                JsonException or ArgumentException or NotSupportedException =>
+                JsonException or ArgumentException or NotSupportedException or FormatException or OverflowException or System.Xml.XmlException =>
                     "Invalid project data. Choose a complete .vmsproj file or recover an interrupted save from the File menu.",
                 _ => "Cannot read this project. Check file locks, folder access and managed asset paths."
             };
@@ -589,17 +588,18 @@ public sealed class MainWindowViewModel(
             return false;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or
-            InvalidDataException or ArgumentException or JsonException or NotSupportedException)
+            InvalidDataException or ArgumentException or JsonException or NotSupportedException or
+            FormatException or OverflowException or System.Xml.XmlException)
         {
             HasUnsavedProject = true;
             SaveStatus = error switch
             {
                 ProjectConflictException conflict => conflict.Message,
                 FutureProjectVersionException future => future.Message,
-                IOException { HResult: DiskFull or HandleDiskFull } =>
+                IOException io when FailureNotice.DiskFull(io) =>
                     "Save failed. Free up disk space in the project folder and try again.",
                 UnauthorizedAccessException => "Save failed. Check write permissions for the project folder and file.",
-                InvalidDataException or JsonException => "Save failed. Check the project data, size limit and managed assets.",
+                InvalidDataException or JsonException or FormatException or OverflowException or System.Xml.XmlException => "Save failed. Check the project data, size limit and managed assets.",
                 ArgumentException => "Save failed. Choose a valid .vmsproj filename.",
                 _ when _saved == null => "Save failed. Choose an unused filename in a writable project folder and check the assets.",
                 _ => "Save failed. Check for external changes, missing assets, file locks or insufficient disk space."
@@ -624,7 +624,8 @@ public sealed class MainWindowViewModel(
             return "Recovery cancelled.";
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or
-            InvalidDataException or ArgumentException or JsonException or NotSupportedException)
+            InvalidDataException or ArgumentException or JsonException or NotSupportedException or
+            FormatException or OverflowException or System.Xml.XmlException)
         {
             if (error is FutureProjectVersionException future)
                 return $"Recovery failed. {future.Message}";
@@ -715,6 +716,38 @@ public sealed class MainWindowViewModel(
     private OfflineMapStore MapStore() => new(Project!, Path.GetDirectoryName(ProjectPath!)!, new ResourceLimits(settings.Current));
     private ReferenceRouteStore ReferenceStore() => new(Project!, Path.GetDirectoryName(ProjectPath!)!, new ResourceLimits(settings.Current));
 
+    internal async Task<bool> TryImportMapAsync(MapImportViewModel draft, CancellationToken token)
+    {
+        draft.Error = "Checking and copying the selected file…";
+        try
+        {
+            await ImportMapAsync(draft, token);
+            draft.Error = "";
+            return true;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            draft.Error = "";
+            return false;
+        }
+        catch (Exception error) when (error is ArgumentException or InvalidOperationException or InvalidDataException
+            or IOException or UnauthorizedAccessException or FormatException or NotSupportedException
+            or System.Runtime.InteropServices.COMException or OverflowException or OutOfMemoryException
+            or System.Xml.XmlException)
+        {
+            string detail = error switch
+            {
+                InvalidDataException or ResourceCapacityException or ArgumentException => error.Message,
+                IOException io when FailureNotice.DiskFull(io) => "Free up space in the project folder and retry the import.",
+                System.Xml.XmlException => "Check the reference GPX structure and try again.",
+                _ => "Check the selected files, available memory and project folder permissions."
+            };
+            draft.Error = await FailureNotice.WithIdAsync(diagnostics, DiagnosticEvent.ImportFailed,
+                (draft.IsReference ? "Reference import failed. " : "Map import failed. ") + detail);
+            return false;
+        }
+    }
+
     public async Task ImportMapAsync(MapImportViewModel draft, CancellationToken token)
     {
         if (!CanManageMap || (draft.IsReference ? Project!.ReferenceAssetId.HasValue : Project!.BaseMap != null))
@@ -771,7 +804,7 @@ public sealed class MainWindowViewModel(
     private MapViewportViewModel NewViewport(bool readOnly) => new(Project!, renderer!, readOnly,
         ProjectPath == null ? null : new IconStore(Project!, Path.GetDirectoryName(ProjectPath)!, new ResourceLimits(settings.Current)),
         maps: ProjectPath == null || Project!.BaseMap == null ? null : MapStore(),
-        references: ProjectPath == null || Project!.ReferenceAssetId == null ? null : ReferenceStore())
+        references: ProjectPath == null || Project!.ReferenceAssetId == null ? null : ReferenceStore(), diagnostics: diagnostics)
         {
             EditHistory = readOnly ? null : _history,
             OutputLimits = new ResourceLimits(settings.Current),
@@ -787,6 +820,6 @@ public sealed class MainWindowViewModel(
         WorkspacePreview?.Pause();
         // A read-only window must never persist new approvals into its project.
         var project = IsReadOnly ? Project!.CopyForRendering() : Project!;
-        return new(project, Path.GetDirectoryName(ProjectPath), WorkspacePreview?.IntroFrame ?? 0, coordinator!);
+        return new(project, Path.GetDirectoryName(ProjectPath), WorkspacePreview?.IntroFrame ?? 0, coordinator!, diagnostics);
     }
 }

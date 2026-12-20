@@ -23,7 +23,8 @@ namespace VanstersMapStudio.Tests;
 public sealed class StillExportTests : IDisposable
 {
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("Stills ");
-    private readonly MainWindowViewModel _shell = CompositionRoot.CreateDefault().CreateMainWindowViewModel();
+    private readonly MainWindowViewModel _shell;
+    public StillExportTests() => _shell = CompositionRoot.CreateLocal(At("App")).CreateMainWindowViewModel();
     private string At(string name) => Path.Combine(_folder.FullName, name);
     private static readonly ExportPrompts Prompts = new(_ => throw new InvalidOperationException(), _ => true,
         (_, _) => throw new InvalidOperationException());

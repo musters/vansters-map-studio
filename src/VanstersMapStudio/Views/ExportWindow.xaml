@@ -70,7 +70,7 @@
                         <CheckBox Name="Opaque" Margin="0,12,0,6" IsChecked="{Binding OpaqueWhite}" Content="Fill transparent areas with opaque _white"/>
                         <TextBlock TextWrapping="Wrap" Text="Keep this unchecked to preserve transparency. The image uses applied layers and excludes preview guides, placement and footage. Size changes apply only to this PNG."/>
                     </StackPanel>
-                    <TextBlock Margin="0,10" TextWrapping="Wrap" Text="Two credit files and a manifest go beside the output. Review existing files before replacement. Press Esc to request cancellation during export."/>
+                    <TextBlock Margin="0,10" TextWrapping="Wrap" Text="Two credit files and a manifest go beside the output. Review existing files before replacement. Press Esc to request cancellation during export. If export fails, use the diagnostic ID to find the local log entry."/>
                 </StackPanel>
                 <ContentControl Name="ProgressHost" Margin="0,10"/>
                 <TextBlock Name="Result" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>

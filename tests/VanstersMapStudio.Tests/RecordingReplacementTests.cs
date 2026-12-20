@@ -17,7 +17,9 @@ namespace VanstersMapStudio.Tests;
 public sealed class RecordingReplacementTests : IDisposable
 {
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("Recording replacement ");
-    private readonly MainWindowViewModel _shell = CompositionRoot.CreateDefault().CreateMainWindowViewModel();
+    private readonly MainWindowViewModel _shell;
+    public RecordingReplacementTests() => _shell = CompositionRoot.CreateLocal(
+        Path.Combine(_folder.FullName, "App")).CreateMainWindowViewModel();
     private string ProjectPath => Path.Combine(_folder.FullName, "Trip.vmsproj");
     private string Input => Path.Combine(_folder.FullName, "New.gpx");
     private const string Track = "<trkseg><trkpt lat='46' lon='-75.003'/><trkpt lat='46' lon='-75'/>" +
@@ -192,6 +194,8 @@ public sealed class RecordingReplacementTests : IDisposable
         Assert.False(reader.CanReplaceRecording);
         await File.WriteAllTextAsync(Input, "invalid");
         Assert.False(await _shell.ReplaceRecordingAsync(Input, _ => throw new Exception("Unexpected prompt")));
+        Assert.Contains("VMS-IMPORT-", _shell.SaveStatus);
+        Assert.True(_shell.CanReplaceRecording);
         project.SetLabels(project.Labels with { Places = [new("Original", new(-75, 46))] });
         await File.WriteAllTextAsync(Input, Gpx(Track.Replace("-75", "-15").Replace("-74", "-14")));
         Assert.False(await _shell.ReplaceRecordingAsync(Input, _ => throw new Exception("Unexpected prompt")));

@@ -18,7 +18,8 @@ public sealed class ReferenceRouteTests : IDisposable
 {
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("GPX reference ");
     private string At(string name) => Path.Combine(_folder.FullName, name);
-    private readonly MainWindowViewModel _shell = CompositionRoot.CreateDefault().CreateMainWindowViewModel();
+    private readonly MainWindowViewModel _shell;
+    public ReferenceRouteTests() => _shell = CompositionRoot.CreateLocal(At("App")).CreateMainWindowViewModel();
     private readonly ProjectProjection _projection = new(new(18, Hemisphere.North));
     private const string Recording = """
         <trk><trkseg><trkpt lon="-75.006" lat="46"/><trkpt lon="-74.994" lat="46"/></trkseg></trk>
@@ -146,6 +147,40 @@ public sealed class ReferenceRouteTests : IDisposable
         Assert.Same(raster, Assert.Single(map.Scene.Layers.OfType<MapRaster>()));
         Assert.Same(map.Scene.Layers.Single(item => item.Layer == MapLayer.ReferenceRoute),
             updated.Scene.Layers.Single(item => item.Layer == MapLayer.ReferenceRoute));
+    }
+
+    [Fact]
+    public async Task LockedReferenceAndMissingRecordingReportTheAffectedLayer()
+    {
+        var draft = await PrepareAsync();
+        await _shell.ImportMapAsync(draft, default);
+        _shell.ToggleReference(_ => true);
+        var trip = _shell.Project!;
+        string reference = At(trip.Assets[trip.ReferenceAssetId!.Value].RelativePath);
+        string recording = At(trip.Assets[trip.RecordingAssetId!.Value].RelativePath);
+        var prompts = new ExportPrompts(_ => throw new InvalidOperationException(), _ => true,
+            (_, _) => throw new InvalidOperationException());
+        using (File.Open(reference, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            var model = _shell.CreateExport();
+            Assert.False(await model.ExportAsync(At("trip.png"), prompts));
+            Assert.Contains("Reference GPX", model.Status);
+            Assert.Contains("hide", model.Status);
+            Assert.Contains("VMS-EXPORT-", model.Status);
+            Assert.True(trip.Layers.ReferenceRoute.Visible);
+        }
+        _shell.ToggleReference(_ => false);
+        File.Move(recording, At("moved.gpx"));
+        var retry = _shell.CreateExport();
+        Assert.False(await retry.ExportAsync(At("trip.png"), prompts));
+        Assert.Contains("Recorded GPX", retry.Status);
+        Assert.Contains("Restore", retry.Status);
+        Assert.DoesNotContain("hide", retry.Status);
+        Assert.Contains("VMS-EXPORT-", retry.Status);
+        Assert.Empty(_folder.GetFiles("trip.png*"));
+        Assert.Same(trip, _shell.Project);
+        Assert.True(_shell.CanManageMap);
+        Assert.Equal(Gpx(Recording), File.ReadAllText(At("mine.gpx")));
     }
 
     [Fact]
