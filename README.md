@@ -2,7 +2,7 @@
 
 Vansters Map Studio is a Windows desktop app for turning recorded GPS tracks into animated route introductions and landmark minimaps for DaVinci Resolve.
 
-The development build supports creating, saving and reopening adventure projects, importing recorded GPX tracks, styling routes, previewing animated intros and configuring local application settings. Use **File → Export PNG…** to save an intro sequence, a single frame or a minimap. You can build and run the shell without GPS data, map assets, FFmpeg or Resolve.
+The development build supports creating, saving and reopening adventure projects, importing recorded GPX tracks, styling routes, previewing animated intros and configuring local application settings. Use **File → Export…** to save an MP4 intro, a PNG sequence, a single frame or a minimap. You can build and run the shell without GPS data, map assets, FFmpeg or Resolve.
 
 ## Build and run
 
@@ -141,7 +141,7 @@ Applying presets does not write media.
 
 ### Export a PNG
 
-1. Open a project with a route. For an intro still, move the timeline to the desired frame. Choose **File → Export PNG…** to pause playback and open the dialog.
+1. Open a project with a route. For an intro still, move the timeline to the desired frame. Choose **File → Export…** to pause playback and open the dialog.
 2. Choose **Intro frame** and check the zero-based frame number. Select UHD (3840 × 2160) or leave it unchecked for HD (1920 × 1080).
 3. For a minimap, choose a saved minimap to keep its camera and layout, or a landmark to use the default panel. Check the segment and distance to distinguish repeated visits. Enter the desired width and height in pixels. These changes apply only to this export. Placement, guides and footage stay out of the image.
 4. Leave **Fill transparent areas with opaque white** unchecked to preserve alpha. Select it for a solid white background behind the artwork.
@@ -150,10 +150,21 @@ Applying presets does not write media.
 ### Export a PNG sequence
 
 1. Set the intro duration, size and frame rate and choose **Apply duration and presets**. For a transparent canvas, clear **Background** under **Open map → Layers**. Visible map artwork can still cover the canvas.
-2. Choose **File → Export PNG…** and select **Intro PNG sequence** under **Output**. Check the displayed frame count, rate, dimensions and filenames. This exports the whole intro from frame zero. The playhead and single-image settings have no effect.
+2. Choose **File → Export…** and select **Intro PNG sequence** under **Output**. Check the displayed frame count, rate, dimensions and filenames. This exports the whole intro from frame zero. The playhead and single-image settings have no effect.
 3. Enter a dedicated **Sequence folder name** such as `Opening`. Choose **Export PNG…** and select its **parent** folder. For example, selecting `D:\Edits` creates `D:\Edits\Opening` and puts the manifest and both credit files alongside that folder.
 4. Wait for validation to finish. **Approving replacement replaces the whole sequence folder**, including extra frames from an older export. Keep unrelated images elsewhere. The app rejects folders with subfolders or files other than numbered PNGs.
 5. Import the numbered frames as an image sequence at the displayed frame rate. The manifest records the rate and the first filename. Each PNG contains lossless 8-bit RGBA pixels. Neither FFmpeg nor ffprobe is needed.
+
+### Export an MP4 intro
+
+1. In **Settings**, select trusted local copies of FFmpeg with the libx264 CPU encoder and ffprobe. Choose **Check video tools**, review both results and save. These paths stay on this computer.
+2. In **Open map → Layers**, enable **Background** at 100% opacity and use an opaque color. For transparency, [export a PNG sequence](#export-a-png-sequence).
+3. In the project summary, choose HD or UHD, the timeline frame rate and either **Quality** or **Bitrate**. Choose **Apply duration and presets**. Lower CRF values favor quality. Low bitrates or high CRF values can blur labels and fine lines.
+4. Choose **File → Export… → Intro MP4 video**. Check the applied frame count, playback duration, dimensions, rate and encoding mode. The entire intro is rendered from frame zero. Choose **Export MP4…** and select a local filename.
+5. Review visible sources and any size warnings. Wait for the saved path before using the file. The silent H.264 video uses yuv420p and limited-range Rec.709 SDR. The app checks the staged file with ffprobe and decodes sample frames with FFmpeg before offering replacement.
+6. Keep the manifest and two credit files with the MP4. Check fine strokes and labels at full size in the editor. Increase the target bitrate or reduce CRF if detail is lost.
+
+If the MP4 button is disabled, follow the message in the dialog. If a tool fails, recheck its path and capabilities in Settings. PNG export remains available without either executable.
 
 ### Export safeguards
 
@@ -668,7 +679,7 @@ The Export library converts rendered frames to [straight alpha](docs/accuracy.md
 
 ## Encoder verification
 
-The Export library streams opaque BGRA frames to a local FFmpeg process for CPU H.264 encoding. Video export controls are planned. Tests use a stand-in process for failure and cancellation checks. To include the real MP4 round trip, set the path to a trusted FFmpeg build with libx264 in the test shell.
+The Export library streams opaque BGRA frames to a local FFmpeg process for CPU H.264 encoding. Tests use a stand-in process for failure and cancellation checks. To include the real MP4 round trip, set the path to a trusted FFmpeg build with libx264 in the test shell.
 
 ```powershell
 $env:VMS_TEST_FFMPEG = 'C:\Tools\ffmpeg\bin\ffmpeg.exe'
@@ -676,7 +687,7 @@ $env:VMS_TEST_FFPROBE = 'C:\Tools\ffmpeg\bin\ffprobe.exe'
 dotnet test --configuration Release --no-build
 ```
 
-The integration tests check frame order and encode 15-second [Rec.709 SDR charts](docs/accuracy.md#rec709-sdr-video) at 1080p and 4K. Use an FFmpeg build with libx264 and the lutrgb, scale and select filters. FFmpeg tests skip when its variable is unset. The full publication test, `PublishWithInstalledFfmpegAndFfprobe`, requires both variables. A separate test uses real FFmpeg with a stand-in metadata response. Neither variable changes application settings.
+The integration tests check frame order and encode 15-second [Rec.709 SDR charts](docs/accuracy.md#rec709-sdr-video) at 1080p and 4K. Use an FFmpeg build with libx264 and the lutrgb, scale and select filters. FFmpeg tests skip when its variable is unset. The full publication test, `PublishWithInstalledFfmpegAndFfprobe`, requires both variables. The [MP4 dialog tests](tests/VanstersMapStudio.Tests/VideoExportTests.cs) compare quality and target bitrate using real FFmpeg. When only FFmpeg is configured in the test environment, they use a stand-in metadata report. The application always requires real ffprobe for MP4. Neither variable changes application settings.
 
 ## Planned first release
 
@@ -688,17 +699,17 @@ The integration tests check frame order and encode 15-second [Rec.709 SDR charts
 
 | Output | Use in Resolve |
 | --- | --- |
-| H.264 MP4 at 1080p or 4K UHD (planned) | Play the full route introduction. |
+| H.264 MP4 at 1080p or 4K UHD | Play the full route introduction. |
 | Transparent PNG | Place a landmark minimap over footage and set its duration in the editor. |
 | Numbered RGBA PNG sequence | Import lossless frames as an image sequence. |
 
-Video export will use user-installed FFmpeg for encoding and ffprobe for inspection. Editing and PNG export work without either tool. Transparent video is deferred.
+Video export uses user-installed FFmpeg for encoding and ffprobe for inspection. Editing and PNG export work without either tool. Transparent video is deferred.
 
 ## Architecture and privacy
 
 The C# and WPF shell uses MVVM with no NuGet package references. The window in `Views` binds to `MainWindowViewModel` in `ViewModels`. Shared property notification support lives in the `Mvvm` folder in the shell. Add domain data in `Models` and application services in `Services` as features need them. Only the test project references xUnit and test tooling.
 
-At startup, the application creates one [composition root](src/VanstersMapStudio/CompositionRoot.cs). Each window receives a separate view model. Storage, preview and export capability interfaces are shared within that application instance. The default composition enables project storage, the route viewport, static PNG export and PNG sequence export.
+At startup, the application creates one [composition root](src/VanstersMapStudio/CompositionRoot.cs). Each window receives a separate view model. Storage, preview and export capability interfaces are shared within that application instance. The default composition enables project storage, the route viewport, PNG stills and sequences, and MP4 export with configured video tools.
 
 The shell references four libraries. Core targets plain .NET 10 and has no project references. It converts between WGS84 and [a fixed local UTM grid](docs/accuracy.md#local-wgs84-transform) without a map provider. Routes, landmark anchors and rasters share [one project grid and screen transform](docs/accuracy.md#project-grid-and-layer-alignment). Infrastructure, Rendering and Export each reference only Core.
 

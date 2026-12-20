@@ -20,7 +20,7 @@ public sealed class PngSequenceTests : IDisposable
     {
         RouteSegments = [[new(-75.006, 46), new(-74.994, 46)]]
     };
-    private readonly PngExportViewModel _model;
+    private readonly ExportViewModel _model;
     private static readonly ExportPrompts Prompts = new(_ => throw new InvalidOperationException(), _ => true,
         (_, _) => throw new InvalidOperationException());
     private string Root => _folder.FullName;

@@ -778,12 +778,12 @@ public sealed class MainWindowViewModel(
             ProjectFolder = Path.GetDirectoryName(ProjectPath)
         };
 
-    public bool CanExport => export.CanExport || CanExportPng;
-    public bool CanExportPng => coordinator != null && CanOpenMap;
+    public bool CanExport => export.CanExport || CanOpenExport;
+    public bool CanOpenExport => coordinator != null && CanOpenMap;
 
-    public PngExportViewModel CreatePngExport()
+    public ExportViewModel CreateExport()
     {
-        if (!CanExportPng) throw new InvalidOperationException("Open a project with a usable route.");
+        if (!CanOpenExport) throw new InvalidOperationException("Open a project with a usable route.");
         WorkspacePreview?.Pause();
         // A read-only window must never persist new approvals into its project.
         var project = IsReadOnly ? Project!.CopyForRendering() : Project!;

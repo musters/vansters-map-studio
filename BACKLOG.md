@@ -1449,6 +1449,10 @@ Verification so far (REQ-088) — Settings checks both versions and libx264 avai
 - [ ] ffprobe verifies H.264, yuv420p, dimensions, FPS, frame count, duration and SDR tags. Compare quality and bitrate modes where supported. Reject incompatible dimensions before encoding. Verify playback in Resolve.
 - [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
+**Verification so far (REQ-089)** — [Export an MP4 intro](README.md#export-an-mp4-intro) uses the applied duration, preset, frame rate and rate control. [Video workflow tests](tests/VanstersMapStudio.Tests/VideoExportTests.cs) exercised disabled video with PNG still available, missing tools, opaque background checks, odd dimension rejection before startup and preservation of prior output. Real FFmpeg encoded and decoded a six-frame HD route with stand-in ffprobe metadata. CRF 18 produced 23,658 bytes and an 8 Mb/s target produced 28,009 bytes on this short fixture. Both passed sample checks. Locked restore succeeded. Two clean Release builds and test runs each passed 650 tests with one skip for the unavailable real ffprobe executable.
+
+**Remaining** — Keep open for real ffprobe verification of the stream and timing, and Resolve playback. WPF checks ran offscreen. No live desktop or Resolve check performed. No video tools were downloaded or bundled.
+
 ### REQ-090 --- Alpha video export (deferred)
 
 **Priority:** P2\
@@ -2053,7 +2057,7 @@ REQ-036 checks encoded bytes, dimensions, pixel count, decoded size and the cach
 
 **Verification so far (REQ-129)** — The [shared coordinator](src/VanstersMapStudio/ExportCoordinator.cs) runs preflight, review, isolated rendering, progress, cancellation, validation and publication for intro PNG, minimap PNG, PNG sequences and MP4. [Coordinator tests](tests/VanstersMapStudio.Tests/ExportCoordinatorTests.cs) exercised refused rights, cancellation, invalid data and write failure for each kind, preserving existing media, credits and manifests. They verified rollback with a locked manifest, export-only hiding, stale minimap selection, declined capacity warnings, missing, changed and locked reference files, unreadable credits and rejection of transparent video. [Transaction tests](tests/VanstersMapStudio.Tests/AtomicOutputTests.cs) verified recovery after a failed directory rename. Native PNG tests ran without video tools. Local FFmpeg encoded and decoded a credited six-frame video with stand-in probe metadata. Locked restore succeeded. Release built without warnings and 633 tests passed twice. The installed FFmpeg and ffprobe test skipped both times because ffprobe is unavailable.
 
-**Manual checks** — No live desktop check performed. REQ-092 and REQ-091 exercised the production PNG encoder and dialog model for stills and sequences. Keep open through the remaining format-specific failure checks and the real ffprobe check. The coordinator returns a committed result only after validation and publication.
+**Manual checks** — No live desktop check performed. REQ-092 and REQ-091 exercised the production PNG encoder and dialog model for stills and sequences. REQ-089 verified missing tool and transparency handling and compared both video modes with real FFmpeg. Keep open for real ffprobe verification. The coordinator returns a committed result only after validation and publication.
 
 ## Remaining decisions and validation
 

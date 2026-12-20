@@ -24,7 +24,7 @@
         <CommandBinding Command="{x:Static views:MainWindow.ResetProcessing}" CanExecute="CanReset" Executed="Reset"/>
         <CommandBinding Command="{x:Static views:MainWindow.ReplaceGpx}" CanExecute="CanReplaceRecording" Executed="ImportRecording"/>
         <CommandBinding Command="{x:Static views:MainWindow.ImportGpx}" CanExecute="CanImportRecording" Executed="ImportRecording"/>
-        <CommandBinding Command="{x:Static views:MainWindow.ExportPng}" CanExecute="CanExportPng" Executed="ShowPngExport"/>
+        <CommandBinding Command="{x:Static views:MainWindow.ExportMedia}" CanExecute="CanOpenExport" Executed="ShowExport"/>
         <CommandBinding Command="ApplicationCommands.Open" CanExecute="CanOpenProject" Executed="OpenProject"/>
         <CommandBinding Command="ApplicationCommands.Save" CanExecute="CanSaveProject" Executed="SaveProject"/>
     </Window.CommandBindings>
@@ -38,8 +38,8 @@
                 <MenuItem x:Name="ReplaceMenu" Header="Replace recorded _GPX…" Command="{x:Static views:MainWindow.ReplaceGpx}"
                           ToolTipService.ShowOnDisabled="True" ToolTip="Review landmarks and minimaps before replacing a loaded recording in a writable project."/>
                 <MenuItem x:Name="SaveMenu" Header="_Save" Command="ApplicationCommands.Save"/>
-                <MenuItem x:Name="ExportPngMenu" Header="_Export PNG…" Command="{x:Static views:MainWindow.ExportPng}"
-                          ToolTipService.ShowOnDisabled="True" ToolTip="Export a full intro sequence, single frame, saved minimap or landmark visit from a project with a route."/>
+                <MenuItem x:Name="ExportMediaMenu" Header="_Export…" Command="{x:Static views:MainWindow.ExportMedia}"
+                          ToolTipService.ShowOnDisabled="True" ToolTip="Export an MP4 intro, PNG sequence, single frame or minimap from a project with a route."/>
                 <MenuItem x:Name="RecoverMenu" Header="_Recover interrupted save…" Click="RecoverProject" IsEnabled="False"/>
             </MenuItem>
             <MenuItem Header="_Edit">

@@ -8,11 +8,11 @@ using VanstersMapStudio.ViewModels;
 
 namespace VanstersMapStudio.Views;
 
-public partial class PngExportWindow : Window
+public partial class ExportWindow : Window
 {
-    private readonly PngExportViewModel _model;
+    private readonly ExportViewModel _model;
 
-    public PngExportWindow(PngExportViewModel model)
+    public ExportWindow(ExportViewModel model)
     {
         InitializeComponent();
         DataContext = _model = model;
@@ -28,8 +28,8 @@ public partial class PngExportWindow : Window
 
     private async void Export(object sender, RoutedEventArgs e)
     {
-        if (!_model.Ready) return;
-        string? path = _model.Selected.IsSequence ? PickParent() : PickStill();
+        if (!_model.Ready || !_model.Selected.Available) return;
+        string? path = _model.Selected.IsSequence ? PickParent() : PickFile();
         if (path == null) return;
         await _model.ExportAsync(path, new(Review, ConfirmSize,
             (request, token) => ExportOverwritePrompt.ConfirmAsync(this, request, token)));
@@ -42,13 +42,16 @@ public partial class PngExportWindow : Window
         return picker.ShowDialog(this) == true ? picker.FolderName : null;
     }
 
-    private string? PickStill()
+    private string? PickFile()
     {
+        bool video = _model.Selected.IsVideo;
         var picker = new SaveFileDialog
         {
-            Title = "Export PNG", Filter = "PNG image (*.png)|*.png", DefaultExt = ".png",
+            Title = video ? "Export MP4" : "Export PNG",
+            Filter = video ? "MP4 video (*.mp4)|*.mp4" : "PNG image (*.png)|*.png",
+            DefaultExt = video ? ".mp4" : ".png",
             AddExtension = true, OverwritePrompt = false,
-            FileName = _model.Selected.IsIntro ? "Intro.png" : "Minimap.png"
+            FileName = video ? "Intro.mp4" : _model.Selected.IsIntro ? "Intro.png" : "Minimap.png"
         };
         return picker.ShowDialog(this) == true ? picker.FileName : null;
     }
@@ -62,7 +65,7 @@ public partial class PngExportWindow : Window
     private bool ConfirmSize(OutputPreflight estimate) =>
         MessageBox.Show(this, string.Join(Environment.NewLine, estimate.Warnings) +
             $"\n\n{estimate.Size.Width} × {estimate.Size.Height} px. Continue?",
-            "Check PNG size", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+            "Check output size", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
 
     protected override void OnClosing(CancelEventArgs e)
     {

@@ -145,6 +145,16 @@ The coordinator controls sequence filenames, order and disposal. Video uses
 the configured encoder and validator as a pair. No video tool runs on a PNG
 path. Keep the shell commands limited to implemented formats.
 
+## Opaque MP4 (REQ-089)
+
+Keep a single export dialog and progress lifecycle for every format. Use
+the applied intro preset so timing, rate control and frame dimensions match
+the size check. MP4 needs both local tools and an opaque background. Check
+the configured executables before starting the frame stream and verify the
+staged MP4 again before publication. Keep the existing libx264 CPU path,
+limited-range Rec.709 conversion and per-frame opacity check. PNG operations
+must never launch a video tool.
+
 ## PNG sequence (REQ-091)
 
 Use the same PNG dialog and encoder for the full applied intro. Select a

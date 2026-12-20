@@ -39,6 +39,16 @@ public sealed class ExportCoordinator
         });
     }
 
+    internal string? VideoToolProblem()
+    {
+        var settings = _settings();
+        if (string.IsNullOrWhiteSpace(settings.FFmpegPath) && string.IsNullOrWhiteSpace(settings.FFprobePath))
+            return "Select FFmpeg and ffprobe in Settings, check both tools and save.";
+        if (string.IsNullOrWhiteSpace(settings.FFmpegPath)) return "Select FFmpeg with libx264 in Settings and save.";
+        if (string.IsNullOrWhiteSpace(settings.FFprobePath)) return "Select ffprobe in Settings and save.";
+        return null;
+    }
+
     public async Task<Publication> ExportAsync(AdventureProject project, string projectFolder,
         ExportRequest request, ExportPrompts prompts, ExportProgress progress, CancellationToken token = default)
     {
@@ -67,6 +77,7 @@ public sealed class ExportCoordinator
             if (request.Kind == OutputKind.Video)
             {
                 var tools = _video(settings);
+                await tools.Validator.CheckToolsAsync(stop).ConfigureAwait(false);
                 publication = await job.PublishAsync(destination, (path, _) => job.StreamVideoAsync(tools.Encoder, path),
                     prompts.ConfirmOverwrite, tools.Validator).ConfigureAwait(false);
                 return;

@@ -66,7 +66,7 @@ public sealed class StillExportTests : IDisposable
         string file = At("Trip.vmsproj");
         await new ProjectStorage().SaveAsync(trip, file, limits);
         Assert.True(await _shell.OpenProjectAsync(file, () => true), _shell.OpenError);
-        Assert.True(_shell.CanExportPng);
+        Assert.True(_shell.CanOpenExport);
         return _shell.Project!;
     }
 
@@ -99,7 +99,7 @@ public sealed class StillExportTests : IDisposable
         Assert.Null(editor.Error);
         var expected = new byte[second.Size.ByteCount];
         editor.Preview!.CopyPixels(expected, second.Size.Stride, 0);
-        var model = _shell.CreatePngExport();
+        var model = _shell.CreateExport();
         model.Selected = model.Choices.Single(c => c.MinimapId == second.Id);
         Assert.False(model.OpaqueWhite);
         Assert.True(await model.ExportAsync(At("second.png"), Prompts), model.Status);
@@ -152,7 +152,7 @@ public sealed class StillExportTests : IDisposable
         var trip = await OpenAsync();
         var before = trip.Output;
         _shell.WorkspacePreview!.IntroFrame = 123;
-        var model = _shell.CreatePngExport();
+        var model = _shell.CreateExport();
         Assert.Equal("123", model.Frame);
         model.Uhd = true;
         string output = At("frame.png");
@@ -175,7 +175,7 @@ public sealed class StillExportTests : IDisposable
     public async Task ReviewedLayersReachThePngAndCreditsAndCancelPreservesTheSet()
     {
         var trip = await OpenAsync("Trail credit");
-        var model = _shell.CreatePngExport();
+        var model = _shell.CreateExport();
         var map = trip.Minimaps[1];
         model.Selected = model.Choices.Single(c => c.MinimapId == map.Id);
         string path = At("trail.png");
@@ -213,7 +213,7 @@ public sealed class StillExportTests : IDisposable
     public async Task FailedAttributionAndStaleVisitsCannotPublish()
     {
         var trip = await OpenAsync("Unsupported \U0010FFFF");
-        var model = _shell.CreatePngExport();
+        var model = _shell.CreateExport();
         model.Selected = model.Choices.Single(c => c.MinimapId == trip.Minimaps[1].Id);
         string path = At("bad.png");
         Assert.False(await model.ExportAsync(path, Prompts with
@@ -235,15 +235,15 @@ public sealed class StillExportTests : IDisposable
         {
             try
             {
-                var model = _shell.CreatePngExport();
-                var dialog = new PngExportWindow(model);
+                var model = _shell.CreateExport();
+                var dialog = new ExportWindow(model);
                 try
                 {
                     dialog.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
                     var items = (ComboBox)dialog.FindName("Choices");
-                    Assert.Equal(5, items.Items.Count);
+                    Assert.Equal(6, items.Items.Count);
                     Assert.Equal(Visibility.Visible, ((StackPanel)dialog.FindName("IntroOptions")).Visibility);
-                    items.SelectedIndex = 3;
+                    items.SelectedIndex = 4;
                     dialog.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
                     Assert.Equal(Visibility.Collapsed, ((StackPanel)dialog.FindName("IntroOptions")).Visibility);
                     Assert.Equal(Visibility.Visible, ((StackPanel)dialog.FindName("MapOptions")).Visibility);
@@ -260,6 +260,16 @@ public sealed class StillExportTests : IDisposable
                     Assert.Equal(Visibility.Visible, ((StackPanel)dialog.FindName("SequenceOptions")).Visibility);
                     ((TextBox)dialog.FindName("FolderInput")).Text = "Opening";
                     Assert.Equal("Opening", model.SequenceFolder);
+                    items.SelectedIndex = 2;
+                    dialog.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+                    Assert.True(model.Selected.IsVideo);
+                    Assert.Equal(Visibility.Visible, ((StackPanel)dialog.FindName("VideoOptions")).Visibility);
+                    Assert.Equal(Visibility.Collapsed, ((StackPanel)dialog.FindName("SequenceOptions")).Visibility);
+                    Assert.False(((Button)dialog.FindName("ExportButton")).IsEnabled);
+                    Assert.Contains("ffprobe", model.Selected.Problem);
+                    items.SelectedIndex = 0;
+                    dialog.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+                    Assert.True(((Button)dialog.FindName("ExportButton")).IsEnabled);
                 }
                 finally { dialog.Close(); }
             }

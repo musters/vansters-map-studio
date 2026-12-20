@@ -30,17 +30,25 @@ public sealed class VideoOutputValidator
         _configure = configure;
     }
 
-    public async Task ValidateAsync(string path, VideoSpec video, FrameRender render, CancellationToken token)
+    public async Task CheckToolsAsync(CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         var tools = await _tools.CheckAsync(_settings.FFmpegPath, _settings.FFprobePath, token).ConfigureAwait(false);
-        if (!tools.CanEncodeH264 || !tools.CanInspectVideo)
-            throw new InvalidDataException("Check FFmpeg, libx264 and ffprobe in Settings before exporting video.");
+        if (!tools.CanEncodeH264)
+            throw new InvalidDataException($"FFmpeg is unavailable. {tools.FFmpeg.Problem} Check Settings.");
+        if (!tools.CanInspectVideo)
+            throw new InvalidDataException($"ffprobe is unavailable. {tools.FFprobe.Problem} Check Settings.");
+    }
+
+    public async Task ValidateAsync(string path, VideoSpec video, FrameRender render, CancellationToken token)
+    {
+        await CheckToolsAsync(token).ConfigureAwait(false);
         if (video.FrameCount < 1 || video.RateNumerator < 1 || video.RateDenominator < 1 ||
             video.Size.Width % 2 != 0 || video.Size.Height % 2 != 0)
             throw new InvalidDataException("Invalid video dimensions or timing.");
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
         limit.CancelAfter(TimeSpan.FromMinutes(10));
+        string operation = "ffprobe inspection";
         try
         {
             path = Path.GetFullPath(path);
@@ -59,6 +67,7 @@ public sealed class VideoOutputValidator
                 CheckReport(report.AsMemory(0, length), video);
             }, limit.Token).ConfigureAwait(false);
 
+            operation = "FFmpeg decoding";
             int[] indices = new[] { 0, video.FrameCount / 2, video.FrameCount - 1 }.Distinct().ToArray();
             string select = string.Join("+", indices.Select(i => FormattableString.Invariant($"eq(n,{i})")));
             await RunAsync(_settings.FFmpegPath,
@@ -79,10 +88,10 @@ public sealed class VideoOutputValidator
             }, limit.Token).ConfigureAwait(false);
         }
         catch (Exception) when (token.IsCancellationRequested) { throw new OperationCanceledException(token); }
-        catch (Exception) when (limit.IsCancellationRequested) { throw new InvalidDataException("Video validation timed out."); }
+        catch (Exception) when (limit.IsCancellationRequested) { throw new InvalidDataException($"{operation} timed out. Check the tool in Settings."); }
         catch (Exception e) when (e is IOException or Win32Exception or UnauthorizedAccessException)
         {
-            throw new InvalidDataException("Could not inspect or decode the staged video.");
+            throw new InvalidDataException($"{operation} failed. Check the file and the tool in Settings.");
         }
     }
 
@@ -162,7 +171,7 @@ public sealed class VideoOutputValidator
             await process.WaitForExitAsync(token).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
             if (process.ExitCode != 0 || await drain.ConfigureAwait(false))
-                throw new InvalidDataException("Video inspection or decoding failed.");
+                throw new InvalidDataException($"{(exe == _settings.FFprobePath ? "ffprobe inspection" : "FFmpeg decoding")} failed. Check the tool in Settings.");
         }
         finally
         {

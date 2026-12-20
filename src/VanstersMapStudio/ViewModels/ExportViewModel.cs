@@ -11,32 +11,57 @@ using VanstersMapStudio.Mvvm;
 
 namespace VanstersMapStudio.ViewModels;
 
-public sealed record PngChoice(string Description, Guid? MinimapId, Guid? LandmarkId, FrameSize Size, bool IsSequence = false)
+public sealed record ExportChoice(string Description, Guid? MinimapId, Guid? LandmarkId, FrameSize Size,
+    OutputKind Kind, string? Problem = null)
 {
-    public bool IsMap => MinimapId != null || LandmarkId != null;
-    public bool IsStill => !IsSequence;
-    public bool IsIntro => IsStill && !IsMap;
+    public bool IsMap => Kind == OutputKind.MinimapPng;
+    public bool IsSequence => Kind == OutputKind.PngSequence;
+    public bool IsVideo => Kind == OutputKind.Video;
+    public bool IsIntro => Kind == OutputKind.IntroPng;
+    public bool IsStill => IsIntro || IsMap;
+    public string Action => IsVideo ? "_Export MP4…" : "_Export PNG…";
+    public bool Available => Problem == null;
 }
 
-public sealed class PngExportViewModel : ObservableObject
+public sealed class ExportViewModel : ObservableObject
 {
     private readonly AdventureProject _project;
     private readonly string? _folder;
     private readonly ExportCoordinator _coordinator;
-    public IReadOnlyList<PngChoice> Choices { get; }
+    public IReadOnlyList<ExportChoice> Choices { get; }
     public string SequenceFolder { get; set; } = "Intro frames";
+    public string VideoSummary
+    {
+        get
+        {
+            var output = _project.Output;
+            var control = output.Preset.Control;
+            string mode = control.Mode == RateMode.Quality
+                ? $"Quality · CRF {control.Value} · File size varies with the scene."
+                : $"Target bitrate · {control.Value} Mb/s · About {control.Value * output.Timing.ActualSeconds / 8m:0.##} MB before container overhead.";
+            return $"{IntroSummary} · {output.Timing.ActualSeconds:0.###} s\n{mode}";
+        }
+    }
+    private string IntroSummary
+    {
+        get
+        {
+            var timing = _project.Intro;
+            var size = _project.Output.Preset.IntroSize;
+            string rate = ExportPresetViewModel.Format(timing.RateNumerator, timing.RateDenominator);
+            string frames = timing.FrameCount == 1 ? "1 frame" : $"{timing.FrameCount} frames";
+            return $"{frames} at {rate} fps · {size.Width} × {size.Height} px";
+        }
+    }
     public string SequenceSummary
     {
         get
         {
             var intro = _project.Intro;
-            var size = _project.Output.Preset.IntroSize;
-            string rate = ExportPresetViewModel.Format(intro.RateNumerator, intro.RateDenominator);
             int count = intro.FrameCount;
             string first = PngOutputValidator.FrameName(0, count);
             string range = count == 1 ? first : $"{first} through {PngOutputValidator.FrameName(intro.LastFrameIndex, count)}";
-            string frames = count == 1 ? "1 frame" : $"{count} frames";
-            return $"{frames} at {rate} fps · {size.Width} × {size.Height} px\n{range}";
+            return $"{IntroSummary}\n{range}";
         }
     }
     public string FrameHelp => $"Frame number from 0 to {_project.Intro.LastFrameIndex}. Starts at the timeline selection.";
@@ -48,7 +73,7 @@ public sealed class PngExportViewModel : ObservableObject
     public bool Ready { get; private set => SetProperty(ref field, value); } = true;
     public string Status { get; private set => SetProperty(ref field, value); } = "";
     public ExportProgress? Progress { get; private set => SetProperty(ref field, value); }
-    public PngChoice Selected
+    public ExportChoice Selected
     {
         get;
         set
@@ -61,7 +86,7 @@ public sealed class PngExportViewModel : ObservableObject
         }
     } = null!;
 
-    internal PngExportViewModel(AdventureProject project, string? folder, int frame, ExportCoordinator coordinator)
+    internal ExportViewModel(AdventureProject project, string? folder, int frame, ExportCoordinator coordinator)
     {
         _project = project;
         _folder = folder;
@@ -69,22 +94,26 @@ public sealed class PngExportViewModel : ObservableObject
         var preset = project.Output.Preset;
         Frame = frame.ToString(CultureInfo.CurrentCulture);
         Uhd = preset.Resolution == IntroResolution.UHD;
-        var choices = new List<PngChoice>
+        string? videoProblem = project.Layers.Background != LayerDisplay.Full || project.Theme.Current.Background.A != byte.MaxValue
+            ? "In Open map → Layers, enable Background at 100% opacity and choose an opaque color. For transparency, use PNG."
+            : coordinator.VideoToolProblem();
+        var choices = new List<ExportChoice>
         {
-            new("Intro frame", null, null, preset.IntroSize),
-            new("Intro PNG sequence", null, null, preset.IntroSize, IsSequence: true)
+            new("Intro frame", null, null, preset.IntroSize, OutputKind.IntroPng),
+            new("Intro PNG sequence", null, null, preset.IntroSize, OutputKind.PngSequence),
+            new("Intro MP4 video", null, null, preset.IntroSize, OutputKind.Video, videoProblem)
         };
         foreach (var map in project.Minimaps)
         {
             var visit = project.LinkedLandmark(map)?.Occurrence ?? map.Visit!;
             choices.Add(new($"Minimap · {map.Name} · segment {visit.SegmentIndex + 1} · {visit.DistanceMetres:F2} m",
-                map.Id, null, map.Size));
+                map.Id, null, map.Size, OutputKind.MinimapPng));
         }
         foreach (var landmark in project.Landmarks)
         {
             var visit = landmark.Occurrence;
             choices.Add(new($"Landmark · {landmark.Name} · segment {visit.SegmentIndex + 1} · {visit.DistanceMetres:F2} m",
-                null, landmark.Id, preset.MinimapSize));
+                null, landmark.Id, preset.MinimapSize, OutputKind.MinimapPng));
         }
         Choices = choices;
         Selected = choices[0];
@@ -92,6 +121,8 @@ public sealed class PngExportViewModel : ObservableObject
 
     private ExportRequest Request(string path)
     {
+        if (Selected.Problem is string problem) throw new InvalidOperationException(problem);
+        if (Selected.IsVideo) return new(OutputKind.Video, path);
         if (Selected.IsSequence)
         {
             string name = SequenceFolder;
@@ -131,6 +162,7 @@ public sealed class PngExportViewModel : ObservableObject
             return result.Committed;
         }
         catch (OperationCanceledException) { Status = "Export canceled."; }
+        catch (EncoderException error) { Status = $"{error.Message} Check FFmpeg in Settings and the output folder."; }
         catch (OutputRecoveryException error) { Status = $"{error.Message} {error.RecoveryFolder}"; }
         catch (Exception error) when (error is InvalidDataException or AttributionException or
             ResourceCapacityException or ArgumentException or InvalidOperationException)
@@ -141,7 +173,9 @@ public sealed class PngExportViewModel : ObservableObject
             COMException or System.ComponentModel.Win32Exception or FormatException or
             OutOfMemoryException or NotSupportedException or OverflowException or System.Text.Json.JsonException)
         {
-            Status = "Could not export PNGs. Check dimensions, file locks and free space. Use a local destination outside Assets and a dedicated folder for sequences.";
+            Status = Selected.IsVideo
+                ? "Could not export MP4. Check the local destination, file locks and free space."
+                : "Could not export PNGs. Check dimensions, file locks and free space. Use a local destination outside Assets and a dedicated folder for sequences.";
         }
         finally
         {

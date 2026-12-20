@@ -103,12 +103,12 @@ public partial class MainWindow : Window
             MessageBox.Show(this, warning, "Settings", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
-    public static RoutedUICommand ExportPng { get; } = new("Export PNG", nameof(ExportPng), typeof(MainWindow));
-    private void CanExportPng(object sender, CanExecuteRoutedEventArgs e) =>
-        e.CanExecute = _settingsLoaded && _model.CanExportPng;
+    public static RoutedUICommand ExportMedia { get; } = new("Export", nameof(ExportMedia), typeof(MainWindow));
+    private void CanOpenExport(object sender, CanExecuteRoutedEventArgs e) =>
+        e.CanExecute = _settingsLoaded && _model.CanOpenExport;
 
-    private void ShowPngExport(object sender, ExecutedRoutedEventArgs e) =>
-        new PngExportWindow(_model.CreatePngExport()) { Owner = this }.ShowDialog();
+    private void ShowExport(object sender, ExecutedRoutedEventArgs e) =>
+        new ExportWindow(_model.CreateExport()) { Owner = this }.ShowDialog();
 
     public static RoutedUICommand OpenMap { get; } = new("Open map", nameof(OpenMap), typeof(MainWindow));
     private void CanUndo(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = _model.CanUndo;
