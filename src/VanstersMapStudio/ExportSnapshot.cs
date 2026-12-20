@@ -24,6 +24,7 @@ public sealed class ExportSnapshot
     private readonly IFrameRenderer _renderer;
     private readonly CancellationToken _token;
     private readonly ExportProgress _progress;
+    private readonly ResourceLimits _limits;
     private int _publishing;
     private Publication? _publication;
     private Func<int, CancellationToken, EvaluatedFrame>? _evaluate;
@@ -35,12 +36,13 @@ public sealed class ExportSnapshot
     public AttributionManifest Credits { get; }
     public ImmutableArray<ExportAssetIdentity> Assets { get; }
 
-    private ExportSnapshot(ProjectOutput output, OutputPreflight preflight, Minimap? minimap, AttributionManifest credits,
+    private ExportSnapshot(ProjectOutput output, OutputPreflight preflight, ResourceLimits limits, Minimap? minimap, AttributionManifest credits,
         ImmutableArray<ExportAssetIdentity> assets, IFrameRenderer renderer, ExportProgress progress, CancellationToken token,
         Func<int, CancellationToken, EvaluatedFrame> evaluate)
     {
         Output = output;
         Preflight = preflight;
+        _limits = limits;
         MinimapId = minimap?.Id;
         Credits = credits;
         Assets = assets;
@@ -98,14 +100,21 @@ public sealed class ExportSnapshot
     }
 
     public async Task<Publication> PublishAsync(string destination,
-        Func<string, CancellationToken, Task> write, Func<string, CancellationToken, Task> validate,
-        Func<OverwriteRequest, CancellationToken, Task<bool>> confirm)
+        Func<string, CancellationToken, Task> write, Func<OverwriteRequest, CancellationToken, Task<bool>> confirm,
+        VideoOutputValidator? video = null, int stillIndex = 0)
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _evaluate) == null, this);
         if (Interlocked.Exchange(ref _publishing, 1) != 0)
             throw new InvalidOperationException("Use one destination per job.");
+        if (Preflight.Kind == OutputKind.Video && video == null)
+            throw new InvalidOperationException("Configure FFmpeg and ffprobe for video validation.");
         _publication = await new AtomicOutput().PublishAsync(destination, Preflight.Kind, Credits,
-            write, validate, confirm, _token).ConfigureAwait(false);
+            write, ValidateAsync, confirm, _token).ConfigureAwait(false);
+
+        Task ValidateAsync(string path, CancellationToken token) => Preflight.Kind == OutputKind.Video
+            ? video!.ValidateAsync(path, Output.Video, (index, pixels, stop) => RenderIntro(index, pixels, stop), token)
+            : PngOutputValidator.ValidateAsync(path, Size, _limits, (index, pixels, stop) => RenderPng(index, pixels, stop),
+                Preflight.Kind == OutputKind.PngSequence ? Preflight.FrameCount : null, stillIndex, token);
         return _publication;
     }
 
@@ -256,7 +265,7 @@ public sealed class ExportSnapshot
         if (minimap != null)
         {
             var still = new MinimapSnapshot(copy, minimap, map, bounds);
-            return new(copy.Output, preflight, minimap, credits, assets, renderer, progress, token, (index, cancellation) =>
+            return new(copy.Output, preflight, limits, minimap, credits, assets, renderer, progress, token, (index, cancellation) =>
                 index == 0 ? still.EvaluatePreview(minimap.Name, minimap.Size, cancellation) :
                     throw new ArgumentOutOfRangeException(nameof(index)));
         }
@@ -265,7 +274,7 @@ public sealed class ExportSnapshot
         var layout = display.Labels.Draw
             ? MapLabelLayout.Prepare(copy.Labels, theme, bounds.Projection, renderer, token) : null;
         var intro = new IntroSnapshot(copy.Output, map, bounds, layout, copy.Margins, icon, copy.Landmarks);
-        return new(copy.Output, preflight, null, credits, assets, renderer, progress, token, intro.Evaluate);
+        return new(copy.Output, preflight, limits, null, credits, assets, renderer, progress, token, intro.Evaluate);
     }
 
     private sealed class PinnedAssets : IDisposable

@@ -260,10 +260,11 @@ public sealed class AtomicOutputTests : IDisposable
         };
         Assert.False(await ExportSnapshot.RunAsync(project, _folder.FullName, new ResourceLimits(new()), null,
             _ => throw new InvalidOperationException(), (job, _) => job.PublishAsync(Media,
-                (path, token) => File.WriteAllTextAsync(path, "new", token),
                 (path, _) =>
                 {
-                    Assert.Equal("new", File.ReadAllText(path));
+                    var pixels = new byte[job.Size.ByteCount];
+                    job.RenderPng(0, pixels);
+                    OutputValidationTests.Save(path, job.Size, pixels);
                     return Task.CompletedTask;
                 }, (_, _) => Task.FromResult(false)), kind: OutputKind.IntroPng, confirmLarge: _ => true,
             progress: progress));

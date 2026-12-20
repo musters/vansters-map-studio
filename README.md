@@ -143,6 +143,8 @@ The [export progress view](docs/export-snapshot.md#export-progress-req-096) trac
 
 The [output safeguards](docs/export-snapshot.md#atomic-output-req-098) stage media and credits beside the destination. The replacement prompt lists existing items and defaults to **No**. Use a dedicated folder for a numbered PNG sequence. Approving replacement replaces that entire folder. Once replacement starts, the job completes or rolls back the set before returning. If interrupted or unable to restore a previous item, keep the `.vms-*.pending` folder and inspect its `previous` directory before retrying.
 
+Before replacement, [media validation](docs/export-snapshot.md#staged-media-validation-req-099) compares each decoded PNG with the expected frame, including transparency. Sequence names start at `frame000001.png`. PNG checks use Windows imaging and need no video tools. MP4 checks require both configured tools. They inspect the video format and timing and compare decoded samples with the scheduled rendering. Failed checks stop publication before any overwrite prompt.
+
 ### Check output size
 
 1. Choose **Apply duration and presets**, then **Check output size** in the project summary. Select the MP4 intro, PNG sequence, single intro frame or new minimap preset. For a specific minimap, open its editor and choose **Check size**. That check uses the draft PNG dimensions even when the preview is scaled down.
@@ -642,10 +644,11 @@ The Export library streams opaque BGRA frames to a local FFmpeg process for CPU 
 
 ```powershell
 $env:VMS_TEST_FFMPEG = 'C:\Tools\ffmpeg\bin\ffmpeg.exe'
+$env:VMS_TEST_FFPROBE = 'C:\Tools\ffmpeg\bin\ffprobe.exe'
 dotnet test --configuration Release --no-build
 ```
 
-The integration tests check frame order and encode 15-second [Rec.709 SDR charts](docs/accuracy.md#rec709-sdr-video) at 1080p and 4K. Use an FFmpeg build with libx264 and the lutrgb, scale and select filters. These tests skip when the variable is unset. This variable does not change application settings.
+The integration tests check frame order and encode 15-second [Rec.709 SDR charts](docs/accuracy.md#rec709-sdr-video) at 1080p and 4K. Use an FFmpeg build with libx264 and the lutrgb, scale and select filters. FFmpeg tests skip when its variable is unset. The full publication test, `PublishWithInstalledFfmpegAndFfprobe`, requires both variables. A separate test uses real FFmpeg with a stand-in metadata response. Neither variable changes application settings.
 
 ## Planned first release
 

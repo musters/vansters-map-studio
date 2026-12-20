@@ -136,7 +136,24 @@ public sealed partial class EncoderTests(Xunit.Abstractions.ITestOutputHelper re
     }
 
     [InstalledEncoderFact(Timeout = 30000)]
-    public async Task SnapshotStreamsThroughTheRealEncoderWithoutRetainingASequence()
+    public Task SnapshotStreamsThroughTheRealEncoderWithoutRetainingASequence() =>
+        PublishVideo(OutputValidationTests.Tools(Environment.GetEnvironmentVariable(ToolVariable)!));
+
+    private sealed class InstalledVideoToolsFactAttribute : FactAttribute
+    {
+        public InstalledVideoToolsFactAttribute()
+        {
+            if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable(ToolVariable)) ||
+                string.IsNullOrEmpty(Environment.GetEnvironmentVariable("VMS_TEST_FFPROBE")))
+                Skip = "Set VMS_TEST_FFMPEG and VMS_TEST_FFPROBE to trusted local tools.";
+        }
+    }
+
+    [InstalledVideoToolsFact(Timeout = 60000)]
+    public Task PublishWithInstalledFfmpegAndFfprobe() => PublishVideo(new VideoOutputValidator(new(
+        Environment.GetEnvironmentVariable(ToolVariable)!, Environment.GetEnvironmentVariable("VMS_TEST_FFPROBE")!)));
+
+    private async Task PublishVideo(VideoOutputValidator validator)
     {
         var project = new AdventureProject("Loop", AdventureActivity.Hiking, "Trip", "North")
         {
@@ -148,16 +165,8 @@ public sealed partial class EncoderTests(Xunit.Abstractions.ITestOutputHelper re
         Assert.True(await ExportSnapshot.RunAsync(project, _directory.FullName, new ResourceLimits(new()), null,
             _ => throw new InvalidOperationException(), (job, _) => job.PublishAsync(Output,
                 (path, _) => job.StreamVideoAsync(encoder, path),
-                async (path, token) =>
-                {
-                    Assert.False(File.Exists(Output));
-                    Assert.True(File.Exists(path + ".credits.txt"));
-                    Assert.True(File.Exists(path + ".credits.json"));
-                    await using var stream = File.OpenRead(path);
-                    byte[] header = new byte[8];
-                    await stream.ReadExactlyAsync(header, token);
-                    Assert.True(header.AsSpan(4).SequenceEqual("ftyp"u8));
-                }, (_, _) => throw new InvalidOperationException()),
+                (_, _) => throw new InvalidOperationException(),
+                validator),
             confirmLarge: _ => true, progress: progress));
         Assert.Equal(ExportStage.Finished, progress.Read().Stage);
         Assert.Equal(6, progress.Read().Rendered);

@@ -71,14 +71,13 @@ public sealed class VideoToolProbe : IVideoToolProbe
             }
             return new(fields[2], null);
         }
-        catch (OperationCanceledException) when (!token.IsCancellationRequested)
-        {
-            return new(null, $"Check timed out. Check {name}.exe or select another build.");
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception
+        catch (Exception ex) when (ex is OperationCanceledException or IOException or UnauthorizedAccessException or Win32Exception
             or InvalidDataException or InvalidOperationException or ArgumentException or AggregateException)
         {
             token.ThrowIfCancellationRequested();
+            // Killing a timed-out tool can close the pipe before the read observes cancellation.
+            if (limit.IsCancellationRequested)
+                return new(null, $"Check timed out. Check {name}.exe or select another build.");
             return new(null, $"Check failed. Verify permissions or select a working {name}.exe.");
         }
     }

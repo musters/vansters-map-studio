@@ -1599,6 +1599,10 @@ Verification so far (REQ-088) — Settings checks both versions and libx264 avai
 - [ ] Invalid output reported as failure, not success.
 - [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
+**Verification so far (REQ-099)** — [Output validation tests](tests/VanstersMapStudio.Tests/OutputValidationTests.cs) exercised Windows PNG decoding, dimensions, RGB and alpha corruption, truncated data, sequence names, count and order, staged failure before overwrite, video metadata, fractional timing, visual mismatches, malformed tool responses, cancellation and child cleanup. A six-frame HD export used local FFmpeg for encoding and decoding with a stand-in ffprobe report. After correcting a timeout classification race exposed by the suite, Release built without warnings and 594 tests passed twice with one skip per run. Locked restore succeeded.
+
+**Remaining** — No local ffprobe executable was found. Keep open for [the real two-tool publication test](README.md) with VMS_TEST_FFMPEG and VMS_TEST_FFPROBE set. No live desktop checks performed.
+
 ### REQ-100 --- Batch export
 
 **Priority:** P1\

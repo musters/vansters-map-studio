@@ -85,3 +85,33 @@ Honor cancellation up to the commit boundary. Once renames begin, finish the
 transaction or undo it. Cleanup trouble after commitment is a warning about
 the retained folder, not a failed export. Keep the WPF confirmation on the
 owner dispatcher and all filesystem work on the snapshot worker.
+
+## Staged media validation (REQ-099)
+
+The snapshot supplies the mandatory validator before the overwrite prompt.
+Render references again from the pinned job so comparison needs no frame
+history. Keep Windows PNG decoding in the desktop project with the existing
+WIC and PNG checks. Compare straight BGRA, including alpha, at every pixel.
+Use one-based frame000001.png names in schedule order. Validate by index
+independently of directory enumeration order.
+
+Keep tool processes in Export. Require the configured version and capability
+checks before reading a local MP4. Inspect counted frames and stream metadata
+with ffprobe, then decode the first, middle and last frames with FFmpeg.
+Read raw 4:2:0 planes one frame at a time. Compare to the scheduled rendering
+after converting limited-range BT.709 to sRGB. Limit diagnostic and metadata
+handling and never surface raw tool output.
+
+Require a single H.264 yuv420p stream, matching dimensions, both rational
+rates, declared and counted frames, limited range and BT.709 tags. Allow
+1 ms of rounding in stream and container duration. Limit JSON to 128 KiB
+and inspection plus decoding to ten minutes. Treat error-level diagnostics
+as failures even if the process returns zero.
+
+For each sampled picture, allow up to four levels of mean absolute error
+per RGB channel. Also limit the absolute mean signed error per channel in
+each 32 × 32 tile to 12 levels. The second check catches localized changes
+while allowing edge errors from chroma subsampling to cancel. These are
+operational thresholds for lossy map images. The separate chart test still
+checks individual patch-interior samples against the four-level tolerance
+in [accuracy controls](accuracy.md#rec709-sdr-video).
