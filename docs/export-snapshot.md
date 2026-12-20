@@ -145,6 +145,16 @@ The coordinator controls sequence filenames, order and disposal. Video uses
 the configured encoder and validator as a pair. No video tool runs on a PNG
 path. Keep the shell commands limited to implemented formats.
 
+## PNG sequence (REQ-091)
+
+Use the same PNG dialog and encoder for the full applied intro. Select a
+parent and a single child name so the parent can never be replaced as the
+sequence. Let the existing transaction stage the folder and its three
+siblings. Keep the applied layer alpha, rate, duration and size independent
+of single-frame controls. Use the frame count to pad every number to the
+same width (at least six digits), including the manifest and validator.
+This keeps filename order chronological past frame 999999.
+
 ## Static PNG (REQ-092)
 
 The File menu opens a modal still-image editor. Seed its frame from the

@@ -781,7 +781,7 @@ public sealed class MainWindowViewModel(
     public bool CanExport => export.CanExport || CanExportPng;
     public bool CanExportPng => coordinator != null && CanOpenMap;
 
-    public StillExportViewModel CreateStillExport()
+    public PngExportViewModel CreatePngExport()
     {
         if (!CanExportPng) throw new InvalidOperationException("Open a project with a usable route.");
         WorkspacePreview?.Pause();

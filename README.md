@@ -2,7 +2,7 @@
 
 Vansters Map Studio is a Windows desktop app for turning recorded GPS tracks into animated route introductions and landmark minimaps for DaVinci Resolve.
 
-The development build supports creating, saving and reopening adventure projects, importing recorded GPX tracks, styling routes, previewing animated intros and configuring local application settings. Use **File → Export PNG…** to save a single intro frame or minimap. You can build and run the shell without GPS data, map assets, FFmpeg or Resolve.
+The development build supports creating, saving and reopening adventure projects, importing recorded GPX tracks, styling routes, previewing animated intros and configuring local application settings. Use **File → Export PNG…** to save an intro sequence, a single frame or a minimap. You can build and run the shell without GPS data, map assets, FFmpeg or Resolve.
 
 ## Build and run
 
@@ -147,6 +147,14 @@ Applying presets does not write media.
 4. Leave **Fill transparent areas with opaque white** unchecked to preserve alpha. Select it for a solid white background behind the artwork.
 5. Choose **Export PNG…**, pick a local filename and review any source permissions or size warnings. The [shared export coordinator](docs/export-snapshot.md#shared-safeguards-req-129) validates the image before asking about replacement. Wait for the saved path. For `Lake.png`, keep `Lake.png.credits.txt`, `Lake.png.credits.json` and `Lake.png.manifest.json` with the image.
 
+### Export a PNG sequence
+
+1. Set the intro duration, size and frame rate and choose **Apply duration and presets**. For a transparent canvas, clear **Background** under **Open map → Layers**. Visible map artwork can still cover the canvas.
+2. Choose **File → Export PNG…** and select **Intro PNG sequence** under **Output**. Check the displayed frame count, rate, dimensions and filenames. This exports the whole intro from frame zero. The playhead and single-image settings have no effect.
+3. Enter a dedicated **Sequence folder name** such as `Opening`. Choose **Export PNG…** and select its **parent** folder. For example, selecting `D:\Edits` creates `D:\Edits\Opening` and puts the manifest and both credit files alongside that folder.
+4. Wait for validation to finish. **Approving replacement replaces the whole sequence folder**, including extra frames from an older export. Keep unrelated images elsewhere. The app rejects folders with subfolders or files other than numbered PNGs.
+5. Import the numbered frames as an image sequence at the displayed frame rate. The manifest records the rate and the first filename. Each PNG contains lossless 8-bit RGBA pixels. Neither FFmpeg nor ffprobe is needed.
+
 ### Export safeguards
 
 The coordinator checks size and available space for the destination, verifies visible sources and applies the approved layer selection to rendering and credits. If an optional reference is missing or changed, restore it or explicitly hide it before retrying. Hiding a layer during rights review affects only that export. A required credit must fit inside the safe area without overlapping other text. Video requires an opaque background. PNG output supports transparency.
@@ -155,7 +163,7 @@ The [export progress view](docs/export-snapshot.md#export-progress-req-096) trac
 
 The [output safeguards](docs/export-snapshot.md#atomic-output-req-098) stage media and credits beside the destination. The replacement prompt lists existing items and defaults to **No**. Use a dedicated folder for a numbered PNG sequence. Approving replacement replaces that entire folder. Once replacement starts, the job completes or rolls back the set before returning. If interrupted or unable to restore a previous item, keep the `.vms-*.pending` folder and inspect its `previous` directory before retrying.
 
-Before replacement, [media validation](docs/export-snapshot.md#staged-media-validation-req-099) compares each decoded PNG with the expected frame, including transparency. Sequence names start at `frame000001.png`. PNG checks use Windows imaging and need no video tools. MP4 checks require both configured tools. They inspect the video format and timing and compare decoded samples with the scheduled rendering. Failed checks stop publication before any overwrite prompt.
+Before replacement, [media validation](docs/export-snapshot.md#staged-media-validation-req-099) compares each decoded PNG with the expected frame, including transparency. Sequence names start at `frame000001.png` and use extra leading zeros when the count exceeds six digits. PNG checks use Windows imaging and need no video tools. MP4 checks require both configured tools. They inspect the video format and timing and compare decoded samples with the scheduled rendering. Failed checks stop publication before any overwrite prompt.
 
 ### Check output size
 
@@ -656,7 +664,7 @@ The [font checks](docs/font-resolution.md) use the same layout for preview and P
 
 ## Transparent PNG verification
 
-The Export library converts rendered frames to [straight alpha](docs/accuracy.md#png-alpha-conversion). Tests encode and reopen RGBA PNGs using Windows imaging APIs and check route edges over black and white. PNG sequence controls are planned.
+The Export library converts rendered frames to [straight alpha](docs/accuracy.md#png-alpha-conversion). Tests encode and reopen RGBA PNGs using Windows imaging APIs and check route edges over black and white. [PNG sequence tests](tests/VanstersMapStudio.Tests/PngSequenceTests.cs) compare every decoded frame with its corresponding timeline still.
 
 ## Encoder verification
 
@@ -682,7 +690,7 @@ The integration tests check frame order and encode 15-second [Rec.709 SDR charts
 | --- | --- |
 | H.264 MP4 at 1080p or 4K UHD (planned) | Play the full route introduction. |
 | Transparent PNG | Place a landmark minimap over footage and set its duration in the editor. |
-| Numbered RGBA PNG sequence (planned) | Import lossless frames as an image sequence. |
+| Numbered RGBA PNG sequence | Import lossless frames as an image sequence. |
 
 Video export will use user-installed FFmpeg for encoding and ffprobe for inspection. Editing and PNG export work without either tool. Transparent video is deferred.
 
@@ -690,7 +698,7 @@ Video export will use user-installed FFmpeg for encoding and ffprobe for inspect
 
 The C# and WPF shell uses MVVM with no NuGet package references. The window in `Views` binds to `MainWindowViewModel` in `ViewModels`. Shared property notification support lives in the `Mvvm` folder in the shell. Add domain data in `Models` and application services in `Services` as features need them. Only the test project references xUnit and test tooling.
 
-At startup, the application creates one [composition root](src/VanstersMapStudio/CompositionRoot.cs). Each window receives a separate view model. Storage, preview and export capability interfaces are shared within that application instance. The default composition enables project storage, the route viewport and static PNG export.
+At startup, the application creates one [composition root](src/VanstersMapStudio/CompositionRoot.cs). Each window receives a separate view model. Storage, preview and export capability interfaces are shared within that application instance. The default composition enables project storage, the route viewport, static PNG export and PNG sequence export.
 
 The shell references four libraries. Core targets plain .NET 10 and has no project references. It converts between WGS84 and [a fixed local UTM grid](docs/accuracy.md#local-wgs84-transform) without a map provider. Routes, landmark anchors and rasters share [one project grid and screen transform](docs/accuracy.md#project-grid-and-layer-alignment). Infrastructure, Rendering and Export each reference only Core.
 

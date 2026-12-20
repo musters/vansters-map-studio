@@ -1465,15 +1465,19 @@ Verification so far (REQ-088) — Settings checks both versions and libx264 avai
 ### REQ-091 --- PNG sequence export
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-087, REQ-093, REQ-129
 
 **Requirement:** Export numbered lossless RGBA frames as fallback and optional intermediate.
 
 **Acceptance criteria:**
 
-- [ ] Names sort chronologically. Validate every frame in a synthetic sequence for expected dimensions, order and count, including decoded transparency samples. Works with neither video tool installed.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Names sort chronologically. Validate every frame in a synthetic sequence for expected dimensions, order and count, including decoded transparency samples. Works with neither video tool installed.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification (REQ-091)** — [PNG sequence tests](tests/VanstersMapStudio.Tests/PngSequenceTests.cs) exported a six-frame HD intro with empty tool paths and a guard against requesting video tools. Every decoded RGBA frame matched its timeline still, including transparent and partially transparent pixels. Tests checked filenames, frame count, manifest timing, padding through the millionth frame, cancellation, mixed-folder protection and replacement of older frames. Compiled WPF tests checked switching between still and sequence inputs. Locked restore passed. Release built without warnings and 643 tests passed twice. One video test skipped each time because ffprobe was unavailable.
+
+**Manual checks** — No live desktop or Resolve check performed. The dialog ran offscreen. See [Export a PNG sequence](README.md#export-a-png-sequence).
 
 ### REQ-092 --- Static image export
 
@@ -2049,7 +2053,7 @@ REQ-036 checks encoded bytes, dimensions, pixel count, decoded size and the cach
 
 **Verification so far (REQ-129)** — The [shared coordinator](src/VanstersMapStudio/ExportCoordinator.cs) runs preflight, review, isolated rendering, progress, cancellation, validation and publication for intro PNG, minimap PNG, PNG sequences and MP4. [Coordinator tests](tests/VanstersMapStudio.Tests/ExportCoordinatorTests.cs) exercised refused rights, cancellation, invalid data and write failure for each kind, preserving existing media, credits and manifests. They verified rollback with a locked manifest, export-only hiding, stale minimap selection, declined capacity warnings, missing, changed and locked reference files, unreadable credits and rejection of transparent video. [Transaction tests](tests/VanstersMapStudio.Tests/AtomicOutputTests.cs) verified recovery after a failed directory rename. Native PNG tests ran without video tools. Local FFmpeg encoded and decoded a credited six-frame video with stand-in probe metadata. Locked restore succeeded. Release built without warnings and 633 tests passed twice. The installed FFmpeg and ffprobe test skipped both times because ffprobe is unavailable.
 
-**Manual checks** — No live desktop check performed. REQ-092 exercised the production still encoder and dialog model. Keep open through the remaining format-specific failure checks and the real ffprobe check. The coordinator returns a committed result only after validation and publication.
+**Manual checks** — No live desktop check performed. REQ-092 and REQ-091 exercised the production PNG encoder and dialog model for stills and sequences. Keep open through the remaining format-specific failure checks and the real ffprobe check. The coordinator returns a committed result only after validation and publication.
 
 ## Remaining decisions and validation
 

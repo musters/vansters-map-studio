@@ -1,8 +1,11 @@
-<Window x:Class="VanstersMapStudio.Views.StillExportWindow"
+<Window x:Class="VanstersMapStudio.Views.PngExportWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Export PNG" Width="550" Height="560" MinWidth="390" MinHeight="370"
         WindowStartupLocation="CenterOwner">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="VisibleWhen"/>
+    </Window.Resources>
     <DockPanel Margin="20">
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0"
                     IsEnabled="{Binding Ready}">
@@ -12,7 +15,7 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,10,0">
                 <StackPanel IsEnabled="{Binding Ready}">
-                    <Label Content="_Image" Target="{Binding ElementName=Choices}"/>
+                    <Label Content="_Output" Target="{Binding ElementName=Choices}"/>
                     <ComboBox Name="Choices" ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected}"
                               Padding="6" HorizontalContentAlignment="Stretch" MaxDropDownHeight="300">
                         <ComboBox.ItemTemplate>
@@ -21,16 +24,8 @@
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
-                    <StackPanel Name="IntroOptions" Margin="0,12,0,0">
-                        <StackPanel.Style>
-                            <Style TargetType="StackPanel">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Selected.IsIntro}" Value="False">
-                                        <Setter Property="Visibility" Value="Collapsed"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </StackPanel.Style>
+                    <StackPanel Name="IntroOptions" Margin="0,12,0,0"
+                                Visibility="{Binding Selected.IsIntro, Converter={StaticResource VisibleWhen}}">
                         <WrapPanel>
                             <Label Content="_Frame" Target="{Binding ElementName=FrameInput}"/>
                             <TextBox Name="FrameInput" Text="{Binding Frame, UpdateSourceTrigger=PropertyChanged}" Width="90" Padding="5"/>
@@ -38,16 +33,8 @@
                         <TextBlock Text="{Binding FrameHelp}" TextWrapping="Wrap" Margin="0,5"/>
                         <CheckBox Content="_UHD (3840 × 2160) instead of HD (1920 × 1080)" IsChecked="{Binding Uhd}" Margin="0,6"/>
                     </StackPanel>
-                    <StackPanel Name="MapOptions" Margin="0,12,0,0">
-                        <StackPanel.Style>
-                            <Style TargetType="StackPanel">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Selected.IsIntro}" Value="True">
-                                        <Setter Property="Visibility" Value="Collapsed"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </StackPanel.Style>
+                    <StackPanel Name="MapOptions" Margin="0,12,0,0"
+                                Visibility="{Binding Selected.IsMap, Converter={StaticResource VisibleWhen}}">
                         <WrapPanel>
                             <Label Content="_Width (px)" Target="{Binding ElementName=WidthInput}"/>
                             <TextBox Name="WidthInput" Text="{Binding Width, UpdateSourceTrigger=PropertyChanged}" Width="82" Padding="5" Margin="0,0,14,0"/>
@@ -56,9 +43,20 @@
                         </WrapPanel>
                         <TextBlock Margin="0,8" TextWrapping="Wrap" Text="A saved minimap uses its camera and layout. A landmark uses the default panel at its saved route visit."/>
                     </StackPanel>
-                    <CheckBox Name="Opaque" Margin="0,12,0,6" IsChecked="{Binding OpaqueWhite}" Content="Fill transparent areas with _opaque white"/>
-                    <TextBlock TextWrapping="Wrap" Text="Keep this unchecked to preserve transparency. The image uses applied layers and excludes preview guides, placement and footage. Size changes apply only to this PNG."/>
-                    <TextBlock Margin="0,10" TextWrapping="Wrap" Text="Two credit files and an export manifest will be saved beside the PNG. You can review existing files before replacement."/>
+                    <StackPanel Name="SequenceOptions" Margin="0,12,0,0"
+                                Visibility="{Binding Selected.IsSequence, Converter={StaticResource VisibleWhen}}">
+                        <TextBlock Text="{Binding SequenceSummary}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                        <TextBlock TextWrapping="Wrap" Margin="0,8" Text="Exports the entire applied intro with layer transparency. Hide the background before export for a transparent canvas."/>
+                        <Label Content="_Sequence folder name" Target="{Binding ElementName=FolderInput}"/>
+                        <TextBox Name="FolderInput" Text="{Binding SequenceFolder, UpdateSourceTrigger=PropertyChanged}" Padding="5"/>
+                        <TextBlock TextWrapping="Wrap" Margin="0,8" Text="Choose the parent folder after clicking Export PNG. Replacing an existing sequence replaces its entire folder, including older frames. Use a dedicated folder for numbered PNGs."/>
+                    </StackPanel>
+                    <StackPanel Name="StillOptions"
+                                Visibility="{Binding Selected.IsStill, Converter={StaticResource VisibleWhen}}">
+                        <CheckBox Name="Opaque" Margin="0,12,0,6" IsChecked="{Binding OpaqueWhite}" Content="Fill transparent areas with _opaque white"/>
+                        <TextBlock TextWrapping="Wrap" Text="Keep this unchecked to preserve transparency. The image uses applied layers and excludes preview guides, placement and footage. Size changes apply only to this PNG."/>
+                    </StackPanel>
+                    <TextBlock Margin="0,10" TextWrapping="Wrap" Text="Two credit files and an export manifest will be saved beside the image or sequence folder. You can review existing files before replacement."/>
                 </StackPanel>
                 <ContentControl Name="ProgressHost" Margin="0,10"/>
                 <TextBlock Name="Result" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>

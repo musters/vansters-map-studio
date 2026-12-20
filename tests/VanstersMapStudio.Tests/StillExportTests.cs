@@ -99,7 +99,7 @@ public sealed class StillExportTests : IDisposable
         Assert.Null(editor.Error);
         var expected = new byte[second.Size.ByteCount];
         editor.Preview!.CopyPixels(expected, second.Size.Stride, 0);
-        var model = _shell.CreateStillExport();
+        var model = _shell.CreatePngExport();
         model.Selected = model.Choices.Single(c => c.MinimapId == second.Id);
         Assert.False(model.OpaqueWhite);
         Assert.True(await model.ExportAsync(At("second.png"), Prompts), model.Status);
@@ -152,7 +152,7 @@ public sealed class StillExportTests : IDisposable
         var trip = await OpenAsync();
         var before = trip.Output;
         _shell.WorkspacePreview!.IntroFrame = 123;
-        var model = _shell.CreateStillExport();
+        var model = _shell.CreatePngExport();
         Assert.Equal("123", model.Frame);
         model.Uhd = true;
         string output = At("frame.png");
@@ -175,7 +175,7 @@ public sealed class StillExportTests : IDisposable
     public async Task ReviewedLayersReachThePngAndCreditsAndCancelPreservesTheSet()
     {
         var trip = await OpenAsync("Trail credit");
-        var model = _shell.CreateStillExport();
+        var model = _shell.CreatePngExport();
         var map = trip.Minimaps[1];
         model.Selected = model.Choices.Single(c => c.MinimapId == map.Id);
         string path = At("trail.png");
@@ -213,7 +213,7 @@ public sealed class StillExportTests : IDisposable
     public async Task FailedAttributionAndStaleVisitsCannotPublish()
     {
         var trip = await OpenAsync("Unsupported \U0010FFFF");
-        var model = _shell.CreateStillExport();
+        var model = _shell.CreatePngExport();
         model.Selected = model.Choices.Single(c => c.MinimapId == trip.Minimaps[1].Id);
         string path = At("bad.png");
         Assert.False(await model.ExportAsync(path, Prompts with
@@ -235,15 +235,15 @@ public sealed class StillExportTests : IDisposable
         {
             try
             {
-                var model = _shell.CreateStillExport();
-                var dialog = new StillExportWindow(model);
+                var model = _shell.CreatePngExport();
+                var dialog = new PngExportWindow(model);
                 try
                 {
                     dialog.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
                     var items = (ComboBox)dialog.FindName("Choices");
-                    Assert.Equal(4, items.Items.Count);
+                    Assert.Equal(5, items.Items.Count);
                     Assert.Equal(Visibility.Visible, ((StackPanel)dialog.FindName("IntroOptions")).Visibility);
-                    items.SelectedIndex = 2;
+                    items.SelectedIndex = 3;
                     dialog.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
                     Assert.Equal(Visibility.Collapsed, ((StackPanel)dialog.FindName("IntroOptions")).Visibility);
                     Assert.Equal(Visibility.Visible, ((StackPanel)dialog.FindName("MapOptions")).Visibility);
@@ -252,6 +252,14 @@ public sealed class StillExportTests : IDisposable
                     Assert.False(matte.IsChecked);
                     matte.IsChecked = true;
                     Assert.True(model.OpaqueWhite);
+                    items.SelectedIndex = 1;
+                    dialog.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+                    Assert.True(model.Selected.IsSequence);
+                    Assert.Equal(Visibility.Collapsed, ((StackPanel)dialog.FindName("StillOptions")).Visibility);
+                    Assert.Equal(Visibility.Collapsed, ((StackPanel)dialog.FindName("MapOptions")).Visibility);
+                    Assert.Equal(Visibility.Visible, ((StackPanel)dialog.FindName("SequenceOptions")).Visibility);
+                    ((TextBox)dialog.FindName("FolderInput")).Text = "Opening";
+                    Assert.Equal("Opening", model.SequenceFolder);
                 }
                 finally { dialog.Close(); }
             }

@@ -14,7 +14,13 @@ namespace VanstersMapStudio;
 
 public static class PngOutputValidator
 {
-    public static string FrameName(int index) => FormattableString.Invariant($"frame{checked(index + 1):D6}.png");
+    public static string FrameName(int index, int count = 1)
+    {
+        const int minimumDigits = 6;
+        var invariant = System.Globalization.CultureInfo.InvariantCulture;
+        int digits = Math.Max(minimumDigits, count.ToString(invariant).Length);
+        return "frame" + checked(index + 1).ToString("D" + digits.ToString(invariant), invariant) + ".png";
+    }
 
     public static async Task ValidateAsync(string path, FrameSize size, ResourceLimits limits, FrameRender render,
         int? sequenceCount, int stillIndex, CancellationToken token)
@@ -39,7 +45,7 @@ public static class PngOutputValidator
         for (int i = 0; i < count; i++)
         {
             int index = sequenceCount == null ? stillIndex : i;
-            string file = sequenceCount == null ? path : Path.Combine(path, FrameName(i));
+            string file = sequenceCount == null ? path : Path.Combine(path, FrameName(i, count));
             token.ThrowIfCancellationRequested();
             if (!File.Exists(file)) throw new InvalidDataException($"Missing PNG frame {index}.");
             render(index, expected, token);

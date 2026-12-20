@@ -44,7 +44,7 @@ internal sealed class ExportManifest(Utf8JsonWriter json, int firstIndex, int co
         if (kind is OutputKind.MinimapPng or OutputKind.IntroPng)
             json.WriteBoolean("OpaqueWhite", job.OpaqueWhite);
         if (kind == OutputKind.PngSequence)
-            json.WriteString("FirstFile", PngOutputValidator.FrameName(0));
+            json.WriteString("FirstFile", PngOutputValidator.FrameName(0, count));
         if (kind != OutputKind.MinimapPng)
         {
             json.WritePropertyName("Intro");

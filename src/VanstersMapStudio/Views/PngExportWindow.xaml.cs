@@ -8,11 +8,11 @@ using VanstersMapStudio.ViewModels;
 
 namespace VanstersMapStudio.Views;
 
-public partial class StillExportWindow : Window
+public partial class PngExportWindow : Window
 {
-    private readonly StillExportViewModel _model;
+    private readonly PngExportViewModel _model;
 
-    public StillExportWindow(StillExportViewModel model)
+    public PngExportWindow(PngExportViewModel model)
     {
         InitializeComponent();
         DataContext = _model = model;
@@ -29,16 +29,28 @@ public partial class StillExportWindow : Window
     private async void Export(object sender, RoutedEventArgs e)
     {
         if (!_model.Ready) return;
+        string? path = _model.Selected.IsSequence ? PickParent() : PickStill();
+        if (path == null) return;
+        await _model.ExportAsync(path, new(Review, ConfirmSize,
+            (request, token) => ExportOverwritePrompt.ConfirmAsync(this, request, token)));
+        Result.BringIntoView();
+    }
+
+    private string? PickParent()
+    {
+        var picker = new OpenFolderDialog { Title = "Choose a parent folder for the PNG sequence" };
+        return picker.ShowDialog(this) == true ? picker.FolderName : null;
+    }
+
+    private string? PickStill()
+    {
         var picker = new SaveFileDialog
         {
             Title = "Export PNG", Filter = "PNG image (*.png)|*.png", DefaultExt = ".png",
             AddExtension = true, OverwritePrompt = false,
             FileName = _model.Selected.IsIntro ? "Intro.png" : "Minimap.png"
         };
-        if (picker.ShowDialog(this) != true) return;
-        await _model.ExportAsync(picker.FileName, new(Review, ConfirmSize,
-            (request, token) => ExportOverwritePrompt.ConfirmAsync(this, request, token)));
-        Result.BringIntoView();
+        return picker.ShowDialog(this) == true ? picker.FileName : null;
     }
 
     private ReviewDecision Review(LicenceReview review)

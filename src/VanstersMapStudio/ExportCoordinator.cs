@@ -80,7 +80,7 @@ public sealed class ExportCoordinator
                 if (request.Kind == OutputKind.PngSequence)
                 {
                     await job.StreamPngSequenceAsync((index, frame, frameToken) =>
-                        WritePngAsync(Path.Combine(path, PngOutputValidator.FrameName(index)), job.Size,
+                        WritePngAsync(Path.Combine(path, PngOutputValidator.FrameName(index, job.Preflight.FrameCount)), job.Size,
                             frame, frameToken)).ConfigureAwait(false);
                     return;
                 }

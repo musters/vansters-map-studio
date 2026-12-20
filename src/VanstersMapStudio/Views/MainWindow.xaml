@@ -39,7 +39,7 @@
                           ToolTipService.ShowOnDisabled="True" ToolTip="Review landmarks and minimaps before replacing a loaded recording in a writable project."/>
                 <MenuItem x:Name="SaveMenu" Header="_Save" Command="ApplicationCommands.Save"/>
                 <MenuItem x:Name="ExportPngMenu" Header="_Export PNG…" Command="{x:Static views:MainWindow.ExportPng}"
-                          ToolTipService.ShowOnDisabled="True" ToolTip="Export an intro frame, saved minimap or landmark visit from a project with a route."/>
+                          ToolTipService.ShowOnDisabled="True" ToolTip="Export a full intro sequence, single frame, saved minimap or landmark visit from a project with a route."/>
                 <MenuItem x:Name="RecoverMenu" Header="_Recover interrupted save…" Click="RecoverProject" IsEnabled="False"/>
             </MenuItem>
             <MenuItem Header="_Edit">

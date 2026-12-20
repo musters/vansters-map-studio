@@ -108,7 +108,7 @@ public partial class MainWindow : Window
         e.CanExecute = _settingsLoaded && _model.CanExportPng;
 
     private void ShowPngExport(object sender, ExecutedRoutedEventArgs e) =>
-        new StillExportWindow(_model.CreateStillExport()) { Owner = this }.ShowDialog();
+        new PngExportWindow(_model.CreatePngExport()) { Owner = this }.ShowDialog();
 
     public static RoutedUICommand OpenMap { get; } = new("Open map", nameof(OpenMap), typeof(MainWindow));
     private void CanUndo(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = _model.CanUndo;

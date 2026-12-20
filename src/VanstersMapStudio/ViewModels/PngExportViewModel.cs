@@ -11,17 +11,34 @@ using VanstersMapStudio.Mvvm;
 
 namespace VanstersMapStudio.ViewModels;
 
-public sealed record StillChoice(string Description, Guid? MinimapId, Guid? LandmarkId, FrameSize Size)
+public sealed record PngChoice(string Description, Guid? MinimapId, Guid? LandmarkId, FrameSize Size, bool IsSequence = false)
 {
-    public bool IsIntro => MinimapId == null && LandmarkId == null;
+    public bool IsMap => MinimapId != null || LandmarkId != null;
+    public bool IsStill => !IsSequence;
+    public bool IsIntro => IsStill && !IsMap;
 }
 
-public sealed class StillExportViewModel : ObservableObject
+public sealed class PngExportViewModel : ObservableObject
 {
     private readonly AdventureProject _project;
     private readonly string? _folder;
     private readonly ExportCoordinator _coordinator;
-    public IReadOnlyList<StillChoice> Choices { get; }
+    public IReadOnlyList<PngChoice> Choices { get; }
+    public string SequenceFolder { get; set; } = "Intro frames";
+    public string SequenceSummary
+    {
+        get
+        {
+            var intro = _project.Intro;
+            var size = _project.Output.Preset.IntroSize;
+            string rate = ExportPresetViewModel.Format(intro.RateNumerator, intro.RateDenominator);
+            int count = intro.FrameCount;
+            string first = PngOutputValidator.FrameName(0, count);
+            string range = count == 1 ? first : $"{first} through {PngOutputValidator.FrameName(intro.LastFrameIndex, count)}";
+            string frames = count == 1 ? "1 frame" : $"{count} frames";
+            return $"{frames} at {rate} fps · {size.Width} × {size.Height} px\n{range}";
+        }
+    }
     public string FrameHelp => $"Frame number from 0 to {_project.Intro.LastFrameIndex}. Starts at the timeline selection.";
     public string Frame { get; set; }
     public string Width { get; set => SetProperty(ref field, value); } = "";
@@ -31,7 +48,7 @@ public sealed class StillExportViewModel : ObservableObject
     public bool Ready { get; private set => SetProperty(ref field, value); } = true;
     public string Status { get; private set => SetProperty(ref field, value); } = "";
     public ExportProgress? Progress { get; private set => SetProperty(ref field, value); }
-    public StillChoice Selected
+    public PngChoice Selected
     {
         get;
         set
@@ -44,7 +61,7 @@ public sealed class StillExportViewModel : ObservableObject
         }
     } = null!;
 
-    internal StillExportViewModel(AdventureProject project, string? folder, int frame, ExportCoordinator coordinator)
+    internal PngExportViewModel(AdventureProject project, string? folder, int frame, ExportCoordinator coordinator)
     {
         _project = project;
         _folder = folder;
@@ -52,7 +69,11 @@ public sealed class StillExportViewModel : ObservableObject
         var preset = project.Output.Preset;
         Frame = frame.ToString(CultureInfo.CurrentCulture);
         Uhd = preset.Resolution == IntroResolution.UHD;
-        var choices = new List<StillChoice> { new("Intro frame", null, null, preset.IntroSize) };
+        var choices = new List<PngChoice>
+        {
+            new("Intro frame", null, null, preset.IntroSize),
+            new("Intro PNG sequence", null, null, preset.IntroSize, IsSequence: true)
+        };
         foreach (var map in project.Minimaps)
         {
             var visit = project.LinkedLandmark(map)?.Occurrence ?? map.Visit!;
@@ -71,6 +92,14 @@ public sealed class StillExportViewModel : ObservableObject
 
     private ExportRequest Request(string path)
     {
+        if (Selected.IsSequence)
+        {
+            string name = SequenceFolder;
+            if (string.IsNullOrWhiteSpace(name) || name != name.Trim() || name.EndsWith('.') ||
+                name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+                throw new ArgumentException("Enter a single folder name without a path or trailing dot.");
+            return new(OutputKind.PngSequence, Path.Combine(path, name));
+        }
         if (Selected.IsIntro)
         {
             if (!int.TryParse(Frame, out int index) || index < 0 || index > _project.Intro.LastFrameIndex)
@@ -94,11 +123,11 @@ public sealed class StillExportViewModel : ObservableObject
         {
             var request = Request(path);
             Progress = new();
-            var result = await _coordinator.ExportAsync(_project, _folder ?? Path.GetDirectoryName(path)!,
+            var result = await _coordinator.ExportAsync(_project, _folder ?? Path.GetDirectoryName(request.Destination)!,
                 request, prompts, Progress);
-            Status = !result.Committed ? "Export stopped. No PNG was replaced." :
-                result.RetainedFolder == null ? $"Saved {path}" :
-                $"Saved {path}. Check the retained staging folder {result.RetainedFolder}.";
+            Status = !result.Committed ? "Export stopped. No output was replaced." :
+                result.RetainedFolder == null ? $"Saved {request.Destination}" :
+                $"Saved {request.Destination}. Check the retained staging folder {result.RetainedFolder}.";
             return result.Committed;
         }
         catch (OperationCanceledException) { Status = "Export canceled."; }
@@ -112,7 +141,7 @@ public sealed class StillExportViewModel : ObservableObject
             COMException or System.ComponentModel.Win32Exception or FormatException or
             OutOfMemoryException or NotSupportedException or OverflowException or System.Text.Json.JsonException)
         {
-            Status = "Could not export the PNG. Check the dimensions, destination, file locks and free space.";
+            Status = "Could not export PNGs. Check dimensions, file locks and free space. Use a local destination outside Assets and a dedicated folder for sequences.";
         }
         finally
         {
