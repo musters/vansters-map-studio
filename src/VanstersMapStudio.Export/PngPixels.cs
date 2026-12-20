@@ -46,17 +46,17 @@ public static class PngPixels
         }
     }
 
-    private static void ValidateInk(FontManifest fonts, PixelBounds content)
+    public static void ValidateInk(FontManifest fonts, PixelBounds content)
     {
         if (fonts.Labels.IsDefaultOrEmpty || fonts.Labels[^1] is not { IsAttribution: true, MayClip: false,
             InkBounds: { } ink } credit || !credit.UnsupportedCodePoints.IsEmpty ||
             !(ink.Right > ink.Left && ink.Bottom > ink.Top) || !content.Contains(ink))
-            throw new AttributionException("Required minimap attribution did not render inside the safe area.");
+            throw new AttributionException("Required attribution did not render inside the safe area.");
         for (int i = 0; i < fonts.Labels.Length - 1; i++)
         {
             var label = fonts.Labels[i];
             if (label.IsAttribution || label.InkBounds?.Intersects(ink) == true)
-                throw new AttributionException("Minimap text overlaps attribution. Adjust the label or enlarge the minimap.");
+                throw new AttributionException("Text overlaps attribution. Adjust the label or enlarge the output.");
         }
     }
 

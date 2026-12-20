@@ -693,7 +693,7 @@ Verification so far (REQ-039) — [Commercial video review](README.md#commercial
 
 **Manual checks** — Inspected synthetic text and JSON files. Both listed the shared map once, retained the artist’s notice and omitted the source hidden during review.
 
-**Remaining** — Verify the staged pair against actual rendered layers and publish it with each output through REQ-098 and REQ-129. Keep open until the end-to-end checks pass.
+**Follow-up (REQ-129)** — Coordinator tests verified credit publication for all four output kinds, including exclusion of a hidden reference from the PNG outputs. Keep open for the user-facing commands and real video inspection.
 
 ### REQ-042 --- Local vector data
 
@@ -1881,7 +1881,7 @@ Verification so far (REQ-088) — Settings checks both versions and libx264 avai
 
 **Verification so far** — [Open project](README.md#open-a-project) reports asset issues by type, provider and relative path. Release tests covered missing GPX, changed map data, locked files, size limits, unaffected reads, recovery and WPF warnings. Licence review requires a verified selection. Tests confirmed that only explicitly hidden optional layers can bypass verification. All 218 tests passed.
 
-**Remaining** — Connect named layers and visibility controls to these checks when available and verify blocked exports end to end under REQ-129.
+**Follow-up (REQ-129)** — The coordinator identified a missing, changed or locked reference GPX by layer before review and refused publication. Explicitly hiding the optional reference allowed native PNG output. Verify the corresponding user-facing diagnostics with the export commands.
 
 ### REQ-120 --- Project path containment
 
@@ -2042,6 +2042,10 @@ REQ-036 checks encoded bytes, dimensions, pixel count, decoded size and the cach
 
 - [ ] For each format test unapproved layers, cancellation, invalid output and write failure. Preserve prior files and credits, clean staging and report errors. Test sequence and sidecar rollback. No output is reported successful before validation and publication.
 - [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification so far (REQ-129)** — The [shared coordinator](src/VanstersMapStudio/ExportCoordinator.cs) runs preflight, review, isolated rendering, progress, cancellation, validation and publication for intro PNG, minimap PNG, PNG sequences and MP4. [Coordinator tests](tests/VanstersMapStudio.Tests/ExportCoordinatorTests.cs) exercised refused rights, cancellation, invalid data and write failure for each kind, preserving existing media, credits and manifests. They verified rollback with a locked manifest, export-only hiding, stale minimap selection, declined capacity warnings, missing, changed and locked reference files, unreadable credits and rejection of transparent video. [Transaction tests](tests/VanstersMapStudio.Tests/AtomicOutputTests.cs) verified recovery after a failed directory rename. Native PNG tests ran without video tools. Local FFmpeg encoded and decoded a credited six-frame video with stand-in probe metadata. Locked restore succeeded. Release built without warnings and 633 tests passed twice. The installed FFmpeg and ffprobe test skipped both times because ffprobe is unavailable.
+
+**Manual checks** — No live desktop check performed. The PNG adapters are test fixtures. Keep open through format-specific failure checks with REQ-092, REQ-091 and REQ-089 and the outstanding real ffprobe check. The coordinator returns a committed result only after validation and publication.
 
 ## Remaining decisions and validation
 

@@ -8,6 +8,7 @@
     <Version>0.1.0</Version>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="VanstersMapStudio.Tests" />
     <ProjectReference Include="../VanstersMapStudio.Core/VanstersMapStudio.Core.csproj" />
     <ProjectReference Include="../VanstersMapStudio.Infrastructure/VanstersMapStudio.Infrastructure.csproj" />
     <ProjectReference Include="../VanstersMapStudio.Rendering/VanstersMapStudio.Rendering.csproj" />

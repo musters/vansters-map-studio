@@ -137,7 +137,9 @@ Choose **Apply duration and presets** to validate all fields together. Check the
 
 The intro preset sets the exact pixel dimensions of each offscreen frame. You can choose UHD on a smaller monitor. Resizing the map or changing Windows display scaling affects only the preview. The renderer calculates the camera and label positions at the selected output size.
 
-Applying presets does not write media. Export commands and final file validation are still in development.
+Applying presets does not write media. The [shared export coordinator](docs/export-snapshot.md#shared-safeguards-req-129) is exercised by automated tests. User-facing export commands are still in development.
+
+The coordinator checks size and available space for the destination, verifies visible sources and applies the approved layer selection to rendering and credits. If an optional reference is missing or changed, restore it or explicitly hide it before retrying. Hiding a layer during rights review affects only that export. A required credit must fit inside the safe area without overlapping other text. Video requires an opaque background. PNG output supports transparency.
 
 The [export progress view](docs/export-snapshot.md#export-progress-req-096) tracks frames rendered and total elapsed time. Its estimate covers the remaining frames and can change as rendering speeds up or slows down. **Finishing** means all frames have rendered and the job is still running. Choose **Cancel** to stop the job. While **Canceling…** is shown, the job is closing pending writes, stopping video tools and removing its temporary files. If a file lock prevents cleanup, the job reports a failure. Existing exports stay untouched. The view is not yet available from the project summary.
 

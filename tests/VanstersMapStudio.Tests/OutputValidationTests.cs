@@ -43,10 +43,15 @@ public sealed class OutputValidationTests : IDisposable
 
     internal static void Save(string path, FrameSize size, byte[] pixels)
     {
+        using var output = File.Create(path);
+        Save(output, size, pixels);
+    }
+
+    internal static void Save(Stream output, FrameSize size, byte[] pixels)
+    {
         var image = BitmapSource.Create(size.Width, size.Height, 96, 96, PixelFormats.Bgra32, null, pixels, size.Stride);
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(image));
-        using var output = File.Create(path);
         encoder.Save(output);
     }
 

@@ -133,3 +133,23 @@ output. This bounds retained history even if every frame differs. Stop
 collection before validation rerenders any frames. Require a complete set
 and the active encoder version for video. Include the manifest in the same
 approval, fingerprint and rollback checks as the other files.
+
+## Shared safeguards (REQ-129)
+
+Use ExportCoordinator as the application entry point for every format.
+Capture machine settings once per job. Use the destination parent for
+capacity checks and use the same normalized destination for publication.
+Keep the snapshot consumer and its staging API internal. A PNG adapter only
+receives a new stream, the frame dimensions and borrowed straight pixels.
+The coordinator controls sequence filenames, order and disposal. Video uses
+the configured encoder and validator as a pair. No video tool runs on a PNG
+path. Keep the existing shell capability disabled until user-facing commands
+are available.
+
+The project thread handles capture and review. The snapshot worker handles
+rendering, staging and validation. Overwrite confirmation must marshal to
+the owner dispatcher. Validate required intro ink on rendered frames and
+reject nonopaque video frames before encoding. Minimap checks remain in
+the PNG renderer. Propagate failures, cancellation and recovery details.
+Only return a committed publication after the snapshot and transaction have
+both finished. A declined review or overwrite returns an uncommitted result.

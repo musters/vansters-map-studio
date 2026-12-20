@@ -162,12 +162,12 @@ public sealed partial class EncoderTests(Xunit.Abstractions.ITestOutputHelper re
         project.SetOutput(0.2m, ExportPreset.Default);
         var encoder = new FFmpegEncoder(Environment.GetEnvironmentVariable(ToolVariable)!);
         var progress = new ExportProgress();
-        Assert.True(await ExportSnapshot.RunAsync(project, _directory.FullName, new ResourceLimits(new()), null,
-            _ => throw new InvalidOperationException(), (job, _) => job.PublishAsync(Output,
-                (path, _) => job.StreamVideoAsync(encoder, path),
-                (_, _) => throw new InvalidOperationException(),
-                validator),
-            confirmLarge: _ => true, progress: progress));
+        var coordinator = new ExportCoordinator(() => new(), (_, _, _, _) => throw new InvalidOperationException(),
+            _ => (encoder, validator));
+        var result = await coordinator.ExportAsync(project, _directory.FullName, new(OutputKind.Video, Output),
+            new(_ => throw new InvalidOperationException(), _ => true, (_, _) => throw new InvalidOperationException()),
+            progress);
+        Assert.True(result.Committed);
         Assert.Equal(ExportStage.Finished, progress.Read().Stage);
         Assert.Equal(6, progress.Read().Rendered);
         Assert.True(new FileInfo(Output).Length > 0);
@@ -184,7 +184,7 @@ public sealed partial class EncoderTests(Xunit.Abstractions.ITestOutputHelper re
         Assert.Equal(4, _directory.GetFileSystemInfos().Length);
     }
 
-    private sealed class InstalledEncoderFactAttribute : FactAttribute
+    internal sealed class InstalledEncoderFactAttribute : FactAttribute
     {
         public InstalledEncoderFactAttribute()
         {

@@ -28,6 +28,7 @@ public sealed class ExportSnapshot
     private readonly ResourceLimits _limits;
     private readonly JsonElement _composition;
     private ExportManifest? _manifest;
+    private readonly AttributionBlock? _introCredit;
     private int _publishing;
     private Publication? _publication;
     private Func<int, CancellationToken, EvaluatedFrame>? _evaluate;
@@ -48,6 +49,9 @@ public sealed class ExportSnapshot
         Preflight = preflight;
         _limits = limits;
         MinimapId = minimap?.Id;
+        if (minimap == null)
+            _introCredit = SourceCredits.Capture(copy).ForFrame(copy.Layers, copy.IconAssetId != null,
+                copy.Margins, copy.Theme.Current.LabelFont);
         Credits = credits;
         Assets = assets;
         _renderer = renderer;
@@ -73,9 +77,7 @@ public sealed class ExportSnapshot
         var frame = Evaluate(index, token);
         var fonts = PngPixels.RenderStraightBgra(_renderer, frame.Scene, frame.Camera, frame.Size, frame.State, pixels, token);
         token.ThrowIfCancellationRequested();
-        _manifest?.Record(index, fonts);
-        _progress.Rendered(index);
-        return fonts;
+        return FinishFrame(index, frame, fonts);
     }
 
     public FontManifest RenderIntro(int index, Span<byte> pixels) => RenderIntro(index, pixels, _token);
@@ -85,7 +87,28 @@ public sealed class ExportSnapshot
         if (Preflight.Kind != OutputKind.Video) throw new InvalidOperationException("Use PNG rendering for this output.");
         var frame = Evaluate(index, token);
         var fonts = _renderer.Render(frame.Scene, frame.Camera, frame.Size, frame.State, pixels, token);
+        int stride = Size.Stride;
+        for (int row = 0; row < Size.Height; row++)
+        {
+            token.ThrowIfCancellationRequested();
+            int start = row * stride;
+            for (int i = start + 3; i < start + stride; i += FrameSize.BytesPerPixel)
+                if (pixels[i] != byte.MaxValue)
+                    throw new InvalidDataException("Video requires an opaque background. Enable it at full opacity.");
+        }
         token.ThrowIfCancellationRequested();
+        return FinishFrame(index, frame, fonts);
+    }
+
+    private FontManifest FinishFrame(int index, EvaluatedFrame frame, FontManifest fonts)
+    {
+        if (_introCredit != null)
+        {
+            var blocks = frame.State.Foreground.OfType<AttributionBlock>();
+            if (!blocks.SequenceEqual([_introCredit]))
+                throw new AttributionException("Required source attribution differs from the reviewed layers.");
+            PngPixels.ValidateInk(fonts, _introCredit.Margins.Title(Size));
+        }
         _manifest?.Record(index, fonts);
         _progress.Rendered(index);
         return fonts;
@@ -106,7 +129,7 @@ public sealed class ExportSnapshot
             (index, pixels, token) => RenderPng(index, pixels, token), write, _token);
     }
 
-    public async Task<Publication> PublishAsync(string destination,
+    internal async Task<Publication> PublishAsync(string destination,
         Func<string, CancellationToken, Task> write, Func<OverwriteRequest, CancellationToken, Task<bool>> confirm,
         VideoOutputValidator? video = null, int stillIndex = 0)
     {
@@ -176,7 +199,7 @@ public sealed class ExportSnapshot
             throw new InvalidOperationException("Check the output format and streaming buffer count before rendering.");
     }
 
-    public static Task<bool> RunAsync(AdventureProject project, string folder, ResourceLimits limits,
+    internal static Task<bool> RunAsync(AdventureProject project, string folder, ResourceLimits limits,
         Guid? minimapId, Func<LicenceReview, ReviewDecision> ask,
         Func<ExportSnapshot, CancellationToken, Task> consume, CancellationToken token = default,
         OutputKind? kind = null, string? outputFolder = null, Func<OutputPreflight, bool>? confirmLarge = null,
@@ -319,7 +342,17 @@ public sealed class ExportSnapshot
             {
                 if (id == null) return;
                 var asset = copy.Assets[id.Value];
-                var stream = await store.OpenVerifiedAsync(asset.Id, token);
+                FileStream stream;
+                try { stream = await store.OpenVerifiedAsync(asset.Id, token); }
+                catch (InvalidDataException)
+                {
+                    throw new InvalidDataException($"{name} failed verification. Restore the imported file and check resource limits.");
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                {
+                    token.ThrowIfCancellationRequested();
+                    throw new InvalidDataException($"{name} is unavailable. Check the managed file, permissions and file locks.");
+                }
                 Files.Add(name, (asset, stream));
                 verified.Add(new(new(name, asset.SourceId, true), asset.Sha256));
             }

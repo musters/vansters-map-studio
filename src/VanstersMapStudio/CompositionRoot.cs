@@ -43,6 +43,8 @@ public sealed class CompositionRoot
             new LocalSettingsStore(Path.Combine(local, "VanstersMapStudio")), new Direct2DFrameRenderer());
     }
 
+    public ExportCoordinator CreateExportCoordinator(EncodePng png) => new(() => _settings.Current, png);
+
     public MainWindowViewModel CreateMainWindowViewModel() => new(_storage, _preview, _export, _settings, _videoTools, new RecordingImporter(), Diagnostics, FrameRenderer);
 
     // Replace each registration as its implementation becomes available.

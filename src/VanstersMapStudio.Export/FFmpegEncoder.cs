@@ -22,6 +22,7 @@ public sealed class FFmpegEncoder : IVideoEncoder
         "scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p";
 
     private readonly string _executable;
+    private readonly IVideoToolProbe _probe = new VideoToolProbe();
     private readonly Action<ProcessStartInfo>? _configureTestProcess;
 
     public FFmpegEncoder(string executable)
@@ -34,9 +35,12 @@ public sealed class FFmpegEncoder : IVideoEncoder
     internal FFmpegEncoder(string executable, Action<ProcessStartInfo> configureTestProcess)
         : this(executable) => _configureTestProcess = configureTestProcess;
 
+    internal FFmpegEncoder(string executable, Action<ProcessStartInfo> configureTestProcess, IVideoToolProbe probe)
+        : this(executable, configureTestProcess) => _probe = probe;
+
     public async Task<string> GetVersionAsync(CancellationToken token)
     {
-        var tools = await new VideoToolProbe().CheckAsync(_executable, "", token).ConfigureAwait(false);
+        var tools = await _probe.CheckAsync(_executable, "", token).ConfigureAwait(false);
         if (!tools.CanEncodeH264) throw new EncoderException("Check the selected FFmpeg encoder and libx264 support.");
         return tools.FFmpeg.Version!;
     }
