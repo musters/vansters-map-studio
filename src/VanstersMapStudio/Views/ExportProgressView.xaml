@@ -1,0 +1,16 @@
+<UserControl x:Class="VanstersMapStudio.Views.ExportProgressView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <WrapPanel>
+            <TextBlock Name="StageText" Text="{Binding Reading.Stage}" FontWeight="SemiBold" Margin="0,0,14,0"/>
+            <TextBlock Name="FrameText" Text="{Binding Frames}"/>
+        </WrapPanel>
+        <ProgressBar Name="Frames" AutomationProperties.Name="Frames rendered" Height="8" Margin="0,6"
+                     Maximum="{Binding Reading.Total}" Value="{Binding Reading.Rendered, Mode=OneWay}"/>
+        <WrapPanel>
+            <TextBlock Name="ElapsedText" Text="{Binding Elapsed}" Margin="0,0,14,0"/>
+            <TextBlock Name="RemainingText" Text="{Binding Remaining}"/>
+        </WrapPanel>
+    </StackPanel>
+</UserControl>

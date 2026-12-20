@@ -23,6 +23,7 @@ public sealed class ExportSnapshot
         Icon = "Activity icon";
     private readonly IFrameRenderer _renderer;
     private readonly CancellationToken _token;
+    private readonly ExportProgress _progress;
     private Func<int, CancellationToken, EvaluatedFrame>? _evaluate;
 
     public ProjectOutput Output { get; }
@@ -33,7 +34,7 @@ public sealed class ExportSnapshot
     public ImmutableArray<ExportAssetIdentity> Assets { get; }
 
     private ExportSnapshot(ProjectOutput output, OutputPreflight preflight, Minimap? minimap, AttributionManifest credits,
-        ImmutableArray<ExportAssetIdentity> assets, IFrameRenderer renderer, CancellationToken token,
+        ImmutableArray<ExportAssetIdentity> assets, IFrameRenderer renderer, ExportProgress progress, CancellationToken token,
         Func<int, CancellationToken, EvaluatedFrame> evaluate)
     {
         Output = output;
@@ -42,6 +43,7 @@ public sealed class ExportSnapshot
         Credits = credits;
         Assets = assets;
         _renderer = renderer;
+        _progress = progress;
         _token = token;
         _evaluate = evaluate;
     }
@@ -61,7 +63,10 @@ public sealed class ExportSnapshot
     {
         if (Preflight.Kind == OutputKind.Video) throw new InvalidOperationException("Check PNG dimensions before rendering PNG.");
         var frame = Evaluate(index, token);
-        return PngPixels.RenderStraightBgra(_renderer, frame.Scene, frame.Camera, frame.Size, frame.State, pixels, token);
+        var fonts = PngPixels.RenderStraightBgra(_renderer, frame.Scene, frame.Camera, frame.Size, frame.State, pixels, token);
+        token.ThrowIfCancellationRequested();
+        _progress.Rendered(index);
+        return fonts;
     }
 
     public FontManifest RenderIntro(int index, Span<byte> pixels) => RenderIntro(index, pixels, _token);
@@ -72,6 +77,7 @@ public sealed class ExportSnapshot
         var frame = Evaluate(index, token);
         var fonts = _renderer.Render(frame.Scene, frame.Camera, frame.Size, frame.State, pixels, token);
         token.ThrowIfCancellationRequested();
+        _progress.Rendered(index);
         return fonts;
     }
 
@@ -96,11 +102,22 @@ public sealed class ExportSnapshot
             throw new InvalidOperationException("Check the output format and streaming buffer count before rendering.");
     }
 
-    public static async Task<bool> RunAsync(AdventureProject project, string folder, ResourceLimits limits,
+    public static Task<bool> RunAsync(AdventureProject project, string folder, ResourceLimits limits,
         Guid? minimapId, Func<LicenceReview, ReviewDecision> ask,
         Func<ExportSnapshot, CancellationToken, Task> consume, CancellationToken token = default,
         OutputKind? kind = null, string? outputFolder = null, Func<OutputPreflight, bool>? confirmLarge = null,
-        int? buffers = null)
+        int? buffers = null, ExportProgress? progress = null)
+    {
+        progress ??= new();
+        return progress.TrackAsync(() => RunCoreAsync(project, folder, limits, minimapId, ask, consume,
+            token, kind, outputFolder, confirmLarge, buffers, progress));
+    }
+
+    private static async Task<bool> RunCoreAsync(AdventureProject project, string folder, ResourceLimits limits,
+        Guid? minimapId, Func<LicenceReview, ReviewDecision> ask,
+        Func<ExportSnapshot, CancellationToken, Task> consume, CancellationToken token,
+        OutputKind? kind, string? outputFolder, Func<OutputPreflight, bool>? confirmLarge,
+        int? buffers, ExportProgress progress)
     {
         token.ThrowIfCancellationRequested();
         var copy = project.CopyForRendering();
@@ -116,6 +133,7 @@ public sealed class ExportSnapshot
         token.ThrowIfCancellationRequested();
         var preflight = new OutputPreflight(copy.Output, format, minimap?.Size ?? copy.Output.Preset.IntroSize,
             limits, capacity, buffers);
+        progress.Prepare(preflight.FrameCount);
         if (!preflight.Warnings.IsEmpty)
         {
             if (confirmLarge == null)
@@ -141,10 +159,11 @@ public sealed class ExportSnapshot
         await Task.Run(async () =>
         {
             using var fonts = new Direct2DFrameRenderer.FontSession();
-            var snapshot = await PrepareAsync(copy, folder, limits, preflight, minimap, credits, pins, fonts, token);
+            var snapshot = await PrepareAsync(copy, folder, limits, preflight, minimap, credits, pins, fonts, progress, token);
             try
             {
                 token.ThrowIfCancellationRequested();
+                progress.BeginRendering();
                 await consume(snapshot, token).ConfigureAwait(false);
                 token.ThrowIfCancellationRequested();
             }
@@ -154,7 +173,7 @@ public sealed class ExportSnapshot
     }
 
     private static async Task<ExportSnapshot> PrepareAsync(AdventureProject copy, string folder, ResourceLimits limits,
-        OutputPreflight preflight, Minimap? minimap, AttributionManifest credits, PinnedAssets pins, IFrameRenderer renderer, CancellationToken token)
+        OutputPreflight preflight, Minimap? minimap, AttributionManifest credits, PinnedAssets pins, IFrameRenderer renderer, ExportProgress progress, CancellationToken token)
     {
         bool Included(string name) => pins.Files.ContainsKey(name);
         var assets = credits.Layers.Select(item =>
@@ -190,7 +209,7 @@ public sealed class ExportSnapshot
         if (minimap != null)
         {
             var still = new MinimapSnapshot(copy, minimap, map, bounds);
-            return new(copy.Output, preflight, minimap, credits, assets, renderer, token, (index, cancellation) =>
+            return new(copy.Output, preflight, minimap, credits, assets, renderer, progress, token, (index, cancellation) =>
                 index == 0 ? still.EvaluatePreview(minimap.Name, minimap.Size, cancellation) :
                     throw new ArgumentOutOfRangeException(nameof(index)));
         }
@@ -199,7 +218,7 @@ public sealed class ExportSnapshot
         var layout = display.Labels.Draw
             ? MapLabelLayout.Prepare(copy.Labels, theme, bounds.Projection, renderer, token) : null;
         var intro = new IntroSnapshot(copy.Output, map, bounds, layout, copy.Margins, icon, copy.Landmarks);
-        return new(copy.Output, preflight, null, credits, assets, renderer, token, intro.Evaluate);
+        return new(copy.Output, preflight, null, credits, assets, renderer, progress, token, intro.Evaluate);
     }
 
     private sealed class PinnedAssets : IDisposable

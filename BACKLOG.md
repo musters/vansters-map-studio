@@ -1538,15 +1538,19 @@ Verification so far (REQ-088) — Settings checks both versions and libx264 avai
 ### REQ-096 --- Export progress
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-095
 
 **Requirement:** Report frame count, stage, elapsed time and estimated remaining time.
 
 **Acceptance criteria:**
 
-- [ ] Progress is monotonic; UI remains responsive.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Progress is monotonic; UI remains responsive.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Progress tests](tests/VanstersMapStudio.Tests/ExportProgressTests.cs) verified ordered counts, elapsed time, estimates beyond 24 hours, repeated frames, incomplete jobs, cancellation and failed still writes. The compiled WPF view processed input with the PNG writer blocked. The local FFmpeg test reported all six frames and finished after encoding. One initial assertion read the label before WPF processed bindings. After waiting for dispatcher binding work, Release built cleanly and all 543 tests passed twice without skips.
+
+**Manual checks** — No live desktop check performed. The progress view was exercised offscreen. Hosting it in the user-facing export commands remains part of their integration.
 
 ### REQ-097 --- Cancellation
 

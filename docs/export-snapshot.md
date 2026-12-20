@@ -32,3 +32,17 @@ must interrupt a blocked encoder. Join both before closing the snapshot.
 Single images still use a caller-owned buffer. On every exit, invalidate access
 to the prepared composition and release native and file resources. The later
 export coordinator owns staging, output validation and publication.
+
+## Export progress (REQ-096)
+
+Each snapshot job can expose one current reading. Count successful renders in
+schedule order, including a single selected still. Use a monotonic clock for
+job elapsed time and measure rendering separately so time spent reviewing
+sources does not inflate the estimate. The estimate covers remaining frames.
+Keep showing Finishing until the consumer returns and resources are released.
+A finished snapshot does not imply publication of a file.
+
+The WPF progress view samples that reading five times a second at background
+priority. This bounds UI work even for fast producers and keeps elapsed time
+moving while a sink stalls. No per-frame dispatcher queue or frame history is
+needed. The export commands will host this view when they are available.

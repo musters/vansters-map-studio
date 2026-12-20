@@ -144,9 +144,12 @@ public sealed partial class EncoderTests(Xunit.Abstractions.ITestOutputHelper re
         };
         project.SetOutput(0.2m, ExportPreset.Default);
         var encoder = new FFmpegEncoder(Environment.GetEnvironmentVariable(ToolVariable)!);
+        var progress = new ExportProgress();
         Assert.True(await ExportSnapshot.RunAsync(project, _directory.FullName, new ResourceLimits(new()), null,
             _ => throw new InvalidOperationException(), (job, _) => job.StreamVideoAsync(encoder, Output),
-            confirmLarge: _ => true));
+            confirmLarge: _ => true, progress: progress));
+        Assert.Equal(ExportStage.Finished, progress.Read().Stage);
+        Assert.Equal(6, progress.Read().Rendered);
         Assert.True(new FileInfo(Output).Length > 0);
         Assert.Single(_directory.GetFiles());
     }
