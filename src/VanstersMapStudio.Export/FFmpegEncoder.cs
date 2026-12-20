@@ -34,6 +34,13 @@ public sealed class FFmpegEncoder : IVideoEncoder
     internal FFmpegEncoder(string executable, Action<ProcessStartInfo> configureTestProcess)
         : this(executable) => _configureTestProcess = configureTestProcess;
 
+    public async Task<string> GetVersionAsync(CancellationToken token)
+    {
+        var tools = await new VideoToolProbe().CheckAsync(_executable, "", token).ConfigureAwait(false);
+        if (!tools.CanEncodeH264) throw new EncoderException("Check the selected FFmpeg encoder and libx264 support.");
+        return tools.FFmpeg.Version!;
+    }
+
     public async Task EncodeAsync(VideoSpec video, FrameSource source, string outputPath,
         CancellationToken token = default)
     {

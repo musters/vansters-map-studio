@@ -20,6 +20,8 @@ public sealed class OutputRecoveryException(string folder, Exception cause)
 
 public sealed class AtomicOutput
 {
+    private const int CreditFileCount = 2;
+    public const string ManifestSuffix = ".manifest.json";
     private readonly Action<int>? _beforeInstall;
 
     public AtomicOutput() { }
@@ -35,7 +37,8 @@ public sealed class AtomicOutput
         internal bool Installed;
     }
 
-    // Run on the export worker. Validators must throw on rejection and close their handles.
+    // Run on the export worker. The writer stages media and its manifest after
+    // credit creation. Validators must throw on rejection and close their handles.
     public async Task<Publication> PublishAsync(string destination, OutputKind kind, AttributionManifest credits,
         Func<string, CancellationToken, Task> write, Func<string, CancellationToken, Task> validate,
         Func<OverwriteRequest, CancellationToken, Task<bool>> confirm, CancellationToken token = default)
@@ -58,6 +61,7 @@ public sealed class AtomicOutput
         string previous = Path.Combine(root, "previous", Path.GetFileName(target));
         Part[] parts = [new(target + ".credits.txt", staged + ".credits.txt", previous + ".credits.txt", false),
             new(target + ".credits.json", staged + ".credits.json", previous + ".credits.json", false),
+            new(target + ManifestSuffix, staged + ManifestSuffix, previous + ManifestSuffix, false),
             new(target, staged, previous, sequence)];
         bool committed = false, retain = false;
         if (Path.Exists(root)) throw new IOException("Cannot reserve export staging.");
@@ -67,9 +71,11 @@ public sealed class AtomicOutput
             Directory.CreateDirectory(Path.GetDirectoryName(staged)!);
             Directory.CreateDirectory(Path.GetDirectoryName(previous)!);
             if (sequence) Directory.CreateDirectory(staged);
-            await write(staged, token).ConfigureAwait(false);
             await credits.StageAsync(staged, token).ConfigureAwait(false);
-            foreach (var part in parts)
+            foreach (var part in parts.Take(CreditFileCount))
+                part.Validated = await Fingerprint(part.Stage, false, true, token).ConfigureAwait(false);
+            await write(staged, token).ConfigureAwait(false);
+            foreach (var part in parts.Skip(CreditFileCount))
                 part.Validated = await Fingerprint(part.Stage, part.Directory, true, token).ConfigureAwait(false);
             await validate(staged, token).ConfigureAwait(false);
 

@@ -1619,15 +1619,19 @@ Verification so far (REQ-088) — Settings checks both versions and libx264 avai
 ### REQ-101 --- Export manifest
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-041, REQ-099, REQ-124, REQ-126
 
 **Requirement:** Write safe project-relative output names or basenames, export settings, source hashes, app and renderer versions, resolved fonts, applicable encoder version and credits. Exclude private paths, executable locations and raw GPS by default.
 
 **Acceptance criteria:**
 
-- [ ] Manifest enables reproduction and excludes private raw GPS by default.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Manifest enables reproduction and excludes private raw GPS by default.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Manifest tests](tests/VanstersMapStudio.Tests/ExportSnapshotTests.cs) published a selected still, a six-frame PNG sequence and a minimap. They verified frozen settings, source selection, hashes, credit references, substitution, repeated font reports, privacy and incomplete render cleanup. [Video tests](tests/VanstersMapStudio.Tests/EncoderTests.cs) verified the local FFmpeg version and rate control with stand-in probe metadata. [Publication tests](tests/VanstersMapStudio.Tests/AtomicOutputTests.cs) covered manifest approval, tampering and rollback. After adding a missing test import and explicitly naming AssetId, Release built cleanly and 599 tests passed twice. Locked restore passed. The real two-tool test skipped both times because ffprobe is unavailable, tracked under REQ-099.
+
+**Manual checks** — No live desktop checks performed. [Reproduction](README.md#export-manifest) requires the matching project and source files.
 
 ### REQ-102 --- Hardware encoding
 
@@ -1948,19 +1952,21 @@ REQ-036 checks encoded bytes, dimensions, pixel count, decoded size and the cach
 ### REQ-124 --- Font availability and reproducibility
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-049, REQ-005
 
 **Requirement:** Record requested and resolved font identity, fallback order and applicable usage rights. Warn about substitution and remeasure labels consistently. Never copy restricted fonts automatically.
 
 **Acceptance criteria:**
 
-- [ ] Missing font and unsupported glyph fixtures show visible diagnostics. Preview and export agree on layout and manifests record substitutions.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Missing font and unsupported glyph fixtures show visible diagnostics. Preview and export agree on layout and manifests record substitutions.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
-**Verification so far (REQ-124)** — Seven [font tests](tests/VanstersMapStudio.Tests/FontResolutionTests.cs) covered ordered fallback, missing families, unsupported Unicode, mixed faces, remeasurement, cancellation and reopening without copying fonts. The compiled [project summary](README.md#check-map-fonts) displayed both warnings. WPF preview and decoded PNG pixels matched, with identical serialized [font reports](docs/font-resolution.md) for the frame. The locked Release build passed without warnings and all 328 tests passed with zero skips.
+**Verification (REQ-124)** — Seven [font tests](tests/VanstersMapStudio.Tests/FontResolutionTests.cs) covered ordered fallback, missing families, unsupported Unicode, mixed faces, remeasurement, cancellation and reopening without copying fonts. The compiled [project summary](README.md#check-map-fonts) displayed both warnings. WPF preview and decoded PNG pixels matched, with identical serialized [font reports](docs/font-resolution.md) for the frame. The locked Release build passed without warnings and all 328 tests passed with zero skips.
 
-**Manual checks** — None recorded. Keep open until REQ-101 verifies substitutions in the published export manifest. REQ-056 can use the tested font and layout support.
+**Follow-up** — REQ-101 verified a published PNG manifest with the missing requested title family, its ordered fallback and actual Arial substitution. The manifest excluded the title and local licence description.
+
+**Manual checks** — None recorded. Automated checks covered the compiled warnings, layout, rendered pixels and published record.
 
 ### REQ-125 --- Geographic and rendering tolerances
 

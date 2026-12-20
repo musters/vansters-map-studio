@@ -173,7 +173,15 @@ public sealed partial class EncoderTests(Xunit.Abstractions.ITestOutputHelper re
         Assert.True(new FileInfo(Output).Length > 0);
         Assert.True(File.Exists(Output + ".credits.txt"));
         Assert.True(File.Exists(Output + ".credits.json"));
-        Assert.Equal(3, _directory.GetFileSystemInfos().Length);
+        using var manifest = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(Output + ".manifest.json"));
+        var root = manifest.RootElement;
+        Assert.Equal(6, root.GetProperty("Output").GetProperty("FrameCount").GetInt32());
+        Assert.Equal("libx264", root.GetProperty("Encoder").GetProperty("Codec").GetString());
+        Assert.NotEmpty(root.GetProperty("Encoder").GetProperty("Version").GetString()!);
+        Assert.Equal("Quality", root.GetProperty("Encoder").GetProperty("Control").GetProperty("Mode").GetString());
+        Assert.DoesNotContain(_directory.Name, root.GetRawText());
+        Assert.DoesNotContain("ffmpeg.exe", root.GetRawText(), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(4, _directory.GetFileSystemInfos().Length);
     }
 
     private sealed class InstalledEncoderFactAttribute : FactAttribute

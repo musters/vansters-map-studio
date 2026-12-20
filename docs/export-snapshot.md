@@ -115,3 +115,21 @@ while allowing edge errors from chroma subsampling to cancel. These are
 operational thresholds for lossy map images. The separate chart test still
 checks individual patch-interior samples against the four-level tolerance
 in [accuracy controls](accuracy.md#rec709-sdr-video).
+
+## Export manifest (REQ-101)
+
+Publish a versioned JSON record beside the media and two credit files. Keep
+assembly versions and the frozen composition projection in the desktop project
+where both renderer and export contracts are available. Stage the reviewed
+credits first and bind their basenames and SHA-256 digests to the manifest.
+This avoids duplicating user-entered notices and URLs in the technical record.
+Use the verified asset IDs and hashes. Never serialize a project, paths, tool
+settings, coordinate data, label strings or local font licence descriptions.
+
+Collect font evidence from the actual ordered renders inside the write
+callback. Serialize one report at a time and record its zero-based starting
+frame only when it changes. The last report applies through the end of the
+output. This bounds retained history even if every frame differs. Stop
+collection before validation rerenders any frames. Require a complete set
+and the active encoder version for video. Include the manifest in the same
+approval, fingerprint and rollback checks as the other files.

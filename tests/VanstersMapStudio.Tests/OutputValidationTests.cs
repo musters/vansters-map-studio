@@ -231,7 +231,11 @@ public sealed class OutputValidationTests : IDisposable
         var progress = new ExportProgress();
         await Assert.ThrowsAsync<InvalidDataException>(() => ExportSnapshot.RunAsync(project, _folder.FullName,
             Limits, null, _ => throw new InvalidOperationException(), (job, _) => job.PublishAsync(path,
-                (stage, token) => File.WriteAllTextAsync(stage, "invalid", token),
+                (stage, token) =>
+                {
+                    job.RenderPng(0, new byte[job.Size.ByteCount]);
+                    return File.WriteAllTextAsync(stage, "invalid", token);
+                },
                 (_, _) => throw new InvalidOperationException()), kind: OutputKind.IntroPng,
             progress: progress, confirmLarge: _ => true));
         Assert.Equal(ExportStage.Failed, progress.Read().Stage);

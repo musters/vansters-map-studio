@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using VanstersMapStudio.Core;
@@ -25,6 +26,8 @@ public sealed class ExportSnapshot
     private readonly CancellationToken _token;
     private readonly ExportProgress _progress;
     private readonly ResourceLimits _limits;
+    private readonly JsonElement _composition;
+    private ExportManifest? _manifest;
     private int _publishing;
     private Publication? _publication;
     private Func<int, CancellationToken, EvaluatedFrame>? _evaluate;
@@ -36,11 +39,12 @@ public sealed class ExportSnapshot
     public AttributionManifest Credits { get; }
     public ImmutableArray<ExportAssetIdentity> Assets { get; }
 
-    private ExportSnapshot(ProjectOutput output, OutputPreflight preflight, ResourceLimits limits, Minimap? minimap, AttributionManifest credits,
+    private ExportSnapshot(AdventureProject copy, OutputPreflight preflight, ResourceLimits limits, Minimap? minimap, AttributionManifest credits,
         ImmutableArray<ExportAssetIdentity> assets, IFrameRenderer renderer, ExportProgress progress, CancellationToken token,
         Func<int, CancellationToken, EvaluatedFrame> evaluate)
     {
-        Output = output;
+        Output = copy.Output;
+        _composition = ExportManifest.Capture(copy, minimap);
         Preflight = preflight;
         _limits = limits;
         MinimapId = minimap?.Id;
@@ -69,6 +73,7 @@ public sealed class ExportSnapshot
         var frame = Evaluate(index, token);
         var fonts = PngPixels.RenderStraightBgra(_renderer, frame.Scene, frame.Camera, frame.Size, frame.State, pixels, token);
         token.ThrowIfCancellationRequested();
+        _manifest?.Record(index, fonts);
         _progress.Rendered(index);
         return fonts;
     }
@@ -81,15 +86,17 @@ public sealed class ExportSnapshot
         var frame = Evaluate(index, token);
         var fonts = _renderer.Render(frame.Scene, frame.Camera, frame.Size, frame.State, pixels, token);
         token.ThrowIfCancellationRequested();
+        _manifest?.Record(index, fonts);
         _progress.Rendered(index);
         return fonts;
     }
 
-    public Task StreamVideoAsync(IVideoEncoder encoder, string stagedPath)
+    public async Task StreamVideoAsync(IVideoEncoder encoder, string stagedPath)
     {
         CheckStream(OutputKind.Video);
-        return FrameStream.EncodeAsync(Output.Video, (index, pixels, token) => RenderIntro(index, pixels, token),
-            encoder, stagedPath, _token);
+        if (_manifest != null) await _manifest.CheckEncoderAsync(encoder, _token).ConfigureAwait(false);
+        await FrameStream.EncodeAsync(Output.Video, (index, pixels, token) => RenderIntro(index, pixels, token),
+            encoder, stagedPath, _token).ConfigureAwait(false);
     }
 
     public Task StreamPngSequenceAsync(PngFrameWriter write)
@@ -109,7 +116,22 @@ public sealed class ExportSnapshot
         if (Preflight.Kind == OutputKind.Video && video == null)
             throw new InvalidOperationException("Configure FFmpeg and ffprobe for video validation.");
         _publication = await new AtomicOutput().PublishAsync(destination, Preflight.Kind, Credits,
-            write, ValidateAsync, confirm, _token).ConfigureAwait(false);
+            WriteAsync, ValidateAsync, confirm, _token).ConfigureAwait(false);
+
+        async Task WriteAsync(string path, CancellationToken token)
+        {
+            await using var file = new FileStream(path + AtomicOutput.ManifestSuffix, FileMode.CreateNew,
+                FileAccess.Write, FileShare.None);
+            using var json = new Utf8JsonWriter(file);
+            int first = Preflight.Kind == OutputKind.IntroPng ? stillIndex : 0;
+            var manifest = new ExportManifest(json, first, Preflight.FrameCount);
+            await manifest.BeginAsync(this, path, _composition, token).ConfigureAwait(false);
+            _manifest = manifest;
+            try { await write(path, token).ConfigureAwait(false); }
+            finally { _manifest = null; }
+            token.ThrowIfCancellationRequested();
+            manifest.Finish(this);
+        }
 
         Task ValidateAsync(string path, CancellationToken token) => Preflight.Kind == OutputKind.Video
             ? video!.ValidateAsync(path, Output.Video, (index, pixels, stop) => RenderIntro(index, pixels, stop), token)
@@ -265,7 +287,7 @@ public sealed class ExportSnapshot
         if (minimap != null)
         {
             var still = new MinimapSnapshot(copy, minimap, map, bounds);
-            return new(copy.Output, preflight, limits, minimap, credits, assets, renderer, progress, token, (index, cancellation) =>
+            return new(copy, preflight, limits, minimap, credits, assets, renderer, progress, token, (index, cancellation) =>
                 index == 0 ? still.EvaluatePreview(minimap.Name, minimap.Size, cancellation) :
                     throw new ArgumentOutOfRangeException(nameof(index)));
         }
@@ -274,7 +296,7 @@ public sealed class ExportSnapshot
         var layout = display.Labels.Draw
             ? MapLabelLayout.Prepare(copy.Labels, theme, bounds.Projection, renderer, token) : null;
         var intro = new IntroSnapshot(copy.Output, map, bounds, layout, copy.Margins, icon, copy.Landmarks);
-        return new(copy.Output, preflight, limits, null, credits, assets, renderer, progress, token, intro.Evaluate);
+        return new(copy, preflight, limits, null, credits, assets, renderer, progress, token, intro.Evaluate);
     }
 
     private sealed class PinnedAssets : IDisposable

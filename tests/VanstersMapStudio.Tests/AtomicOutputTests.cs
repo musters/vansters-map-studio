@@ -14,6 +14,7 @@ public sealed class AtomicOutputTests : IDisposable
     private string Media => Path.Combine(_folder.FullName, "lake.png");
     private string Text => Media + ".credits.txt";
     private string Json => Media + ".credits.json";
+    private string Manifest => Media + ".manifest.json";
     private const string Frame = "frame0001.png";
     private static readonly AttributionManifest Credits = AttributionManifest.Review(
         new AdventureProject("Lake", AdventureActivity.Hiking, "Trip", "North"),
@@ -27,6 +28,7 @@ public sealed class AtomicOutputTests : IDisposable
         File.WriteAllText(sequence ? Path.Combine(Media, Frame) : Media, "old");
         File.WriteAllText(Text, "old text");
         File.WriteAllText(Json, "old json");
+        File.WriteAllText(Manifest, "old manifest");
     }
 
     private void Preserved(bool sequence = false)
@@ -34,14 +36,19 @@ public sealed class AtomicOutputTests : IDisposable
         Assert.Equal("old", File.ReadAllText(sequence ? Path.Combine(Media, Frame) : Media));
         Assert.Equal("old text", File.ReadAllText(Text));
         Assert.Equal("old json", File.ReadAllText(Json));
-        Assert.Equal(3, _folder.GetFileSystemInfos().Length);
+        Assert.Equal("old manifest", File.ReadAllText(Manifest));
+        Assert.Equal(4, _folder.GetFileSystemInfos().Length);
     }
 
     private Task<Publication> Publish(bool sequence = false, AtomicOutput? publisher = null,
         Func<OverwriteRequest, bool>? approve = null, Action<string>? validate = null,
         CancellationToken token = default) =>
         (publisher ?? new()).PublishAsync(Media, sequence ? OutputKind.PngSequence : OutputKind.IntroPng, Credits,
-            (path, stop) => File.WriteAllTextAsync(sequence ? Path.Combine(path, Frame) : path, "new", stop),
+            async (path, stop) =>
+            {
+                await File.WriteAllTextAsync(sequence ? Path.Combine(path, Frame) : path, "new", stop);
+                await File.WriteAllTextAsync(path + ".manifest.json", "new manifest", stop);
+            },
             (path, _) =>
             {
                 Assert.Equal(_folder.FullName, Directory.GetParent(path)!.Parent!.Parent!.FullName);
@@ -63,7 +70,7 @@ public sealed class AtomicOutputTests : IDisposable
         {
             Assert.True(validated);
             Assert.Equal(sequence, request.IncludesSequence);
-            Assert.Equal(3, request.Names.Count);
+            Assert.Equal(4, request.Names.Count);
             Assert.Equal("old text", File.ReadAllText(Text));
             asked = true;
             return true;
@@ -74,13 +81,15 @@ public sealed class AtomicOutputTests : IDisposable
         Assert.Equal("new", File.ReadAllText(sequence ? Path.Combine(Media, Frame) : Media));
         Assert.Contains("Source credits", File.ReadAllText(Text));
         Assert.Contains("Sources", File.ReadAllText(Json));
-        Assert.Equal(3, _folder.GetFileSystemInfos().Length);
+        Assert.Equal("new manifest", File.ReadAllText(Manifest));
+        Assert.Equal(4, _folder.GetFileSystemInfos().Length);
     }
 
     [Theory]
     [InlineData(false, 1)]
     [InlineData(false, 2)]
-    [InlineData(true, 2)]
+    [InlineData(false, 3)]
+    [InlineData(true, 3)]
     public async Task MidCommitFailureReversesReplacements(bool sequence, int fail)
     {
         Existing(sequence);
@@ -98,7 +107,7 @@ public sealed class AtomicOutputTests : IDisposable
     {
         var publisher = new AtomicOutput(index =>
         {
-            if (index == 2) throw new IOException("Interrupted");
+            if (index == 3) throw new IOException("Interrupted");
         });
         await Assert.ThrowsAsync<IOException>(() => Publish(publisher: publisher,
             approve: _ => throw new InvalidOperationException()));
@@ -125,6 +134,21 @@ public sealed class AtomicOutputTests : IDisposable
     }
 
     [Fact]
+    public async Task ManifestAloneRequiresPermissionAndIsProtectedAgainstChanges()
+    {
+        File.WriteAllText(Manifest, "existing");
+        Assert.False((await Publish(approve: request =>
+        {
+            Assert.Equal(Path.GetFileName(Manifest), Assert.Single(request.Names));
+            return false;
+        })).Committed);
+        await Assert.ThrowsAsync<IOException>(() =>
+            Publish(validate: stage => File.WriteAllText(stage + ".manifest.json", "changed")));
+        Assert.Equal("existing", File.ReadAllText(Manifest));
+        Assert.Single(_folder.GetFileSystemInfos());
+    }
+
+    [Fact]
     public async Task ExistingSidecarAloneRequiresApprovalAndExternalEditsSurvive()
     {
         File.WriteAllText(Text, "old");
@@ -144,7 +168,7 @@ public sealed class AtomicOutputTests : IDisposable
         Existing(true);
         var publisher = new AtomicOutput(index =>
         {
-            if (index != 2) return;
+            if (index != 3) return;
             File.WriteAllText(Media, "concurrent");
         });
         var error = await Assert.ThrowsAsync<OutputRecoveryException>(() => Publish(true, publisher));
@@ -152,6 +176,7 @@ public sealed class AtomicOutputTests : IDisposable
         Assert.Equal("old", File.ReadAllText(Path.Combine(error.RecoveryFolder, "previous", "lake.png", Frame)));
         Assert.Equal("old text", File.ReadAllText(Text));
         Assert.Equal("old json", File.ReadAllText(Json));
+        Assert.Equal("old manifest", File.ReadAllText(Manifest));
     }
 
     [Fact]
@@ -180,13 +205,14 @@ public sealed class AtomicOutputTests : IDisposable
         Existing();
         var publisher = new AtomicOutput(index =>
         {
-            if (index == 2) File.WriteAllText(Media, "changed after review");
+            if (index == 3) File.WriteAllText(Media, "changed after review");
         });
         await Assert.ThrowsAsync<IOException>(() => Publish(publisher: publisher));
         Assert.Equal("changed after review", File.ReadAllText(Media));
         Assert.Equal("old text", File.ReadAllText(Text));
         Assert.Equal("old json", File.ReadAllText(Json));
-        Assert.Equal(3, _folder.GetFileSystemInfos().Length);
+        Assert.Equal("old manifest", File.ReadAllText(Manifest));
+        Assert.Equal(4, _folder.GetFileSystemInfos().Length);
     }
 
     [Fact]
@@ -227,7 +253,8 @@ public sealed class AtomicOutputTests : IDisposable
         Assert.Equal("new", File.ReadAllText(Media));
         Assert.Contains("Source credits", File.ReadAllText(Text));
         Assert.Contains("Sources", File.ReadAllText(Json));
-        Assert.Equal(3, _folder.GetFileSystemInfos().Length);
+        Assert.Equal("new manifest", File.ReadAllText(Manifest));
+        Assert.Equal(4, _folder.GetFileSystemInfos().Length);
     }
 
     [Theory]

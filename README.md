@@ -596,9 +596,17 @@ The [export snapshot](docs/export-snapshot.md) captures one intro or saved minim
 
 Managed files are checked against their saved hashes and held open for reading while in use. A changed file stops preparation. Restore the verified copy before retrying. Hiding an optional source during review excludes it from that job’s rendering and credits without changing the project. These checks currently run through the internal rendering workflow. User-facing export controls are still in development.
 
+### Export manifest
+
+The [export job](docs/export-snapshot.md#export-manifest-req-101) publishes a UTF-8 JSON manifest beside the media and credits. For example, `Lake.mp4.manifest.json` belongs to `Lake.mp4`. A sequence uses the folder name. The replacement prompt includes an existing manifest.
+
+To reproduce an output, keep the matching project, source files and both credit files. Check the project and asset IDs, SHA-256 hashes, app and renderer versions, output dimensions and settings. For video, also check the FFmpeg version and rate control. Frame indices start at zero. Each entry in `FontChanges` applies from that frame until the next change. Review substitutions and font usage rights on the destination machine.
+
+The manifest references the credit files by basename and digest. It excludes raw GPS, private folders, executable paths, label text and local licence descriptions. Review the output name and the separate credit notices before sharing. User-facing export commands are still in development.
+
 ### Export credit files
 
-The [attribution manifest](src/VanstersMapStudio.Export/AttributionManifest.cs) prepares two UTF-8 files for the reviewed selection. For example, `Lake.mp4` gets `Lake.mp4.credits.txt` and `Lake.mp4.credits.json`. For a frame sequence, both files sit beside the sequence folder and use its name. The export controls and final publication step are still in development.
+The [attribution manifest](src/VanstersMapStudio.Export/AttributionManifest.cs) prepares two UTF-8 files for the reviewed selection. For example, `Lake.mp4` gets `Lake.mp4.credits.txt` and `Lake.mp4.credits.json`. For a frame sequence, both files sit beside the sequence folder and use its name. The export job publishes both files with the media and manifest.
 
 Both files list each source once, in order of first use. They include provider, dataset version, attribution, licence, permitted use, acquisition date and any public URL. JSON also includes the source ID. Hiding a layer during review removes its source unless another included layer uses it. An empty selection gives an explicit empty source list.
 

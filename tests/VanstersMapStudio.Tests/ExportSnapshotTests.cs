@@ -1,10 +1,13 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
+using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using VanstersMapStudio.Core;
 using VanstersMapStudio.Core.Rendering;
+using VanstersMapStudio.Export;
 using VanstersMapStudio.Infrastructure;
 using VanstersMapStudio.Rendering;
 using Xunit;
@@ -97,6 +100,106 @@ public sealed class ExportSnapshotTests : IDisposable
     }
 
     [Fact]
+    public async Task PublishedManifestUsesFrozenSettingsVerifiedAssetsAndActualFontSubstitutions()
+    {
+        await PrepareAsync();
+        const string missing = "VMS Missing Fixture 61B85219";
+        _trip.Theme.SetOverrides(new() { TitleFont = new(missing, 24) { Fallbacks = ["Arial"] } });
+        string media = At("Lake.png");
+        int index = _trip.Output.Timing.LastFrameIndex;
+        var expected = _trip.Assets[_trip.RecordingAssetId!.Value];
+        Assert.True(await ExportSnapshot.RunAsync(_trip, _folder.FullName, _limits, null, _ =>
+        {
+            _trip.SetOutput(10, new(IntroResolution.UHD, 25, 1, 800, 600, ExportPreset.Default.Control));
+            return ReviewDecision.ConfirmCommercialVideoRights;
+        }, (job, _) => job.PublishAsync(media, (path, _) =>
+        {
+            var pixels = new byte[job.Size.ByteCount];
+            job.RenderPng(index, pixels);
+            OutputValidationTests.Save(path, job.Size, pixels);
+            return Task.CompletedTask;
+        }, (_, _) => throw new InvalidOperationException(), stillIndex: index),
+            kind: OutputKind.IntroPng, confirmLarge: _ => true));
+
+        string text = await File.ReadAllTextAsync(media + ".manifest.json");
+        foreach (string secret in new[] { _folder.Name, "-75.006", "-74.994", "input.gpx", "Original",
+            "LicenceDescription", "RouteSegments", "ffmpeg.exe", "ffprobe.exe", "RelativePath" })
+            Assert.DoesNotContain(secret, text);
+        using var document = JsonDocument.Parse(text);
+        var root = document.RootElement;
+        Assert.Equal(1, root.GetProperty("SchemaVersion").GetInt32());
+        Assert.NotEmpty(root.GetProperty("AppVersion").GetString()!);
+        Assert.NotEmpty(root.GetProperty("RendererVersion").GetString()!);
+        Assert.False(root.TryGetProperty("Encoder", out _));
+        var output = root.GetProperty("Output");
+        Assert.Equal("Lake.png", output.GetProperty("Name").GetString());
+        Assert.Equal(index, output.GetProperty("FirstFrameIndex").GetInt32());
+        Assert.Equal(1920, output.GetProperty("Width").GetInt32());
+        Assert.Equal(30, root.GetProperty("Intro").GetProperty("RateNumerator").GetInt32());
+        Assert.Equal(_trip.ProjectId, root.GetProperty("Composition").GetProperty("ProjectId").GetGuid());
+        Assert.Contains(root.GetProperty("Sources").EnumerateArray(),
+            source => source.GetProperty("Sha256").GetString() == expected.Sha256);
+        foreach (string field in new[] { "Text", "Json" })
+        {
+            var receipt = root.GetProperty("Credits").GetProperty(field);
+            string name = receipt.GetProperty("Name").GetString()!;
+            Assert.Equal("Lake.png.credits." + (field == "Text" ? "txt" : "json"), name);
+            byte[] file = File.ReadAllBytes(At(name));
+            Assert.Equal(Convert.ToHexString(SHA256.HashData(file)), receipt.GetProperty("Sha256").GetString());
+            Assert.Contains("Trail credit", File.ReadAllText(At(name)));
+        }
+        var changes = Assert.Single(root.GetProperty("FontChanges").EnumerateArray());
+        Assert.Equal(index, changes.GetProperty("FrameIndex").GetInt32());
+        var fonts = changes.GetProperty("Fonts").Deserialize<FontManifest>()!;
+        Assert.Contains(fonts.Labels, label => label.Requested.Family == missing && label.MissingFamily &&
+            label.Substituted && label.Resolved[0].Family == "Arial" && label.Requested.Fallbacks[0] == "Arial");
+    }
+
+    [Fact]
+    public async Task SequenceManifestFollowsTheReviewedSelectionAndSkipsRepeatedFontReports()
+    {
+        await PrepareAsync();
+        _trip.SetOutput(0.2m, ExportPreset.Default);
+        _trip.SetLayers(_trip.Layers with { Labels = new(false, 100) });
+        string path = At("Sequence");
+        Assert.True(await ExportSnapshot.RunAsync(_trip, _folder.FullName, _limits, null,
+            _ => ReviewDecision.HideLayer, (job, _) => job.PublishAsync(path,
+                (folder, _) => job.StreamPngSequenceAsync((index, frame, token) =>
+                {
+                    token.ThrowIfCancellationRequested();
+                    OutputValidationTests.Save(Path.Combine(folder, PngOutputValidator.FrameName(index)),
+                        job.Size, frame.ToArray());
+                    return ValueTask.CompletedTask;
+                }), (_, _) => throw new InvalidOperationException()), kind: OutputKind.PngSequence,
+            confirmLarge: _ => true));
+        using var document = JsonDocument.Parse(File.ReadAllBytes(path + ".manifest.json"));
+        var root = document.RootElement;
+        Assert.Equal(6, Directory.GetFiles(path).Length);
+        Assert.Equal(6, root.GetProperty("Output").GetProperty("FrameCount").GetInt32());
+        Assert.Equal("frame000001.png", root.GetProperty("FirstFile").GetString());
+        Assert.Equal(0, Assert.Single(root.GetProperty("FontChanges").EnumerateArray()).GetProperty("FrameIndex").GetInt32());
+        Assert.False(root.GetProperty("Composition").GetProperty("Layers").GetProperty("ReferenceRoute")
+            .GetProperty("Visible").GetBoolean());
+        Assert.Equal(_trip.RecordingAssetId, Assert.Single(root.GetProperty("Sources").EnumerateArray())
+            .GetProperty("AssetId").GetGuid());
+        Assert.DoesNotContain("Trail credit", File.ReadAllText(path + ".credits.txt"));
+        Assert.False(root.TryGetProperty("Encoder", out _));
+    }
+
+    [Fact]
+    public async Task IncompleteRenderCannotLeaveAnExportOrManifest()
+    {
+        await PrepareAsync();
+        string path = At("Incomplete.png");
+        await Assert.ThrowsAsync<InvalidDataException>(() => ExportSnapshot.RunAsync(_trip, _folder.FullName,
+            _limits, null, _ => ReviewDecision.HideLayer, (job, _) => job.PublishAsync(path,
+                (stage, stop) => File.WriteAllTextAsync(stage, "unfinished", stop),
+                (_, _) => throw new InvalidOperationException()), kind: OutputKind.IntroPng, confirmLarge: _ => true));
+        Assert.Empty(_folder.GetFileSystemInfos("Incomplete*"));
+        Assert.Empty(_folder.GetDirectories(".vms-*.pending"));
+    }
+
+    [Fact]
     public async Task HidingDuringReviewExcludesTheSameLayerFromBothOutputs()
     {
         await PrepareAsync();
@@ -173,8 +276,23 @@ public sealed class ExportSnapshotTests : IDisposable
             job.RenderPng(0, pixels);
             Assert.Equal(0, PngAlphaTests.EncodeAndDecode(job.Size, pixels)[3]);
             Assert.Throws<ArgumentOutOfRangeException>(() => job.Evaluate(1));
-            return Task.CompletedTask;
+            return job.PublishAsync(At("Panel.png"), (path, _) =>
+            {
+                job.RenderPng(0, pixels);
+                OutputValidationTests.Save(path, job.Size, pixels);
+                return Task.CompletedTask;
+            }, (_, _) => throw new InvalidOperationException());
         }, minimap: map.Id));
+        using var document = JsonDocument.Parse(File.ReadAllBytes(At("Panel.png.manifest.json")));
+        var root = document.RootElement;
+        Assert.False(root.TryGetProperty("Intro", out _));
+        Assert.Equal(960, root.GetProperty("Output").GetProperty("Width").GetInt32());
+        var panel = root.GetProperty("Composition").GetProperty("Minimap");
+        Assert.Equal(map.Id, panel.GetProperty("Id").GetGuid());
+        Assert.Equal(landmark.Id, panel.GetProperty("LandmarkId").GetGuid());
+        Assert.False(panel.TryGetProperty("Visit", out _));
+        Assert.DoesNotContain("Detail", root.GetRawText());
+        Assert.DoesNotContain("Icon credit", File.ReadAllText(At("Panel.png.credits.txt")));
         Assert.True(await Run((job, _) =>
         {
             var frame = job.Evaluate(0);
