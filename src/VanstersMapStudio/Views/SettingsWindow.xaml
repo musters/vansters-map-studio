@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Settings" Width="560" MinWidth="420" Height="710" MinHeight="380"
-        WindowStartupLocation="CenterOwner" ResizeMode="CanResize">
+        WindowStartupLocation="CenterOwner" FocusManager.FocusedElement="{Binding ElementName=Encoder}" ResizeMode="CanResize">
     <Window.Resources>
         <Style TargetType="TextBox">
             <Setter Property="Padding" Value="5,4"/>
@@ -31,13 +31,13 @@
         <DockPanel>
             <Button DockPanel.Dock="Right" Content="Browse…" Click="BrowseEncoder"
                     AutomationProperties.Name="Browse for FFmpeg"/>
-            <TextBox x:Name="Encoder" Text="{Binding FFmpegPath, UpdateSourceTrigger=PropertyChanged}"/>
+            <TextBox x:Name="Encoder" AutomationProperties.Name="FFmpeg executable" Text="{Binding FFmpegPath, UpdateSourceTrigger=PropertyChanged}"/>
         </DockPanel>
         <Label Content="FF_probe executable" Target="{Binding ElementName=Probe}" Margin="0,6,0,0"/>
         <DockPanel>
             <Button DockPanel.Dock="Right" Content="Browse…" Click="BrowseProbe"
                     AutomationProperties.Name="Browse for ffprobe"/>
-            <TextBox x:Name="Probe" Text="{Binding FFprobePath, UpdateSourceTrigger=PropertyChanged}"/>
+            <TextBox x:Name="Probe" AutomationProperties.Name="FFprobe executable" Text="{Binding FFprobePath, UpdateSourceTrigger=PropertyChanged}"/>
         </DockPanel>
         <Button x:Name="CheckVideoTools" Content="_Check video tools" HorizontalAlignment="Left" Margin="0,10,0,4"
                 IsEnabled="{Binding CanCheck}" Click="CheckTools"/>
@@ -46,47 +46,47 @@
         <TextBlock Text="Enter whole numbers. Each limit applies independently." TextWrapping="Wrap"/>
         <DockPanel Margin="0,5,0,0">
             <Label Content="Project file (MiB)" Target="{Binding ElementName=ProjectMiB}"/>
-            <TextBox x:Name="ProjectMiB" Width="126" HorizontalAlignment="Right"
+            <TextBox x:Name="ProjectMiB" AutomationProperties.Name="Project file (MiB)" Width="126" HorizontalAlignment="Right"
                      ToolTip="1 to 256" Text="{Binding ProjectMiB, UpdateSourceTrigger=PropertyChanged}"/>
         </DockPanel>
         <DockPanel Margin="0,5,0,0">
             <Label Content="GPX file (MiB)" Target="{Binding ElementName=GpxMiB}"/>
-            <TextBox x:Name="GpxMiB" Width="126" HorizontalAlignment="Right"
+            <TextBox x:Name="GpxMiB" AutomationProperties.Name="GPX file (MiB)" Width="126" HorizontalAlignment="Right"
                      ToolTip="1 to 1,024" Text="{Binding GpxMiB, UpdateSourceTrigger=PropertyChanged}"/>
         </DockPanel>
         <DockPanel Margin="0,5,0,0">
             <Label Content="GPS samples" Target="{Binding ElementName=SampleCount}"/>
-            <TextBox x:Name="SampleCount" Width="126" HorizontalAlignment="Right"
+            <TextBox x:Name="SampleCount" AutomationProperties.Name="GPS samples" Width="126" HorizontalAlignment="Right"
                      ToolTip="1 to 10,000,000" Text="{Binding SampleCount, UpdateSourceTrigger=PropertyChanged}"/>
         </DockPanel>
         <DockPanel Margin="0,5,0,0">
             <Label Content="Raster file (MiB)" Target="{Binding ElementName=RasterMiB}"/>
-            <TextBox x:Name="RasterMiB" Width="126" HorizontalAlignment="Right"
+            <TextBox x:Name="RasterMiB" AutomationProperties.Name="Raster file (MiB)" Width="126" HorizontalAlignment="Right"
                      ToolTip="1 to 16,384" Text="{Binding RasterMiB, UpdateSourceTrigger=PropertyChanged}"/>
         </DockPanel>
         <DockPanel Margin="0,5,0,0">
             <Label Content="Raster width (px)" Target="{Binding ElementName=RasterWidth}"/>
-            <TextBox x:Name="RasterWidth" Width="126" HorizontalAlignment="Right"
+            <TextBox x:Name="RasterWidth" AutomationProperties.Name="Raster width (px)" Width="126" HorizontalAlignment="Right"
                      ToolTip="1 to 65,536" Text="{Binding RasterWidth, UpdateSourceTrigger=PropertyChanged}"/>
         </DockPanel>
         <DockPanel Margin="0,5,0,0">
             <Label Content="Raster height (px)" Target="{Binding ElementName=RasterHeight}"/>
-            <TextBox x:Name="RasterHeight" Width="126" HorizontalAlignment="Right"
+            <TextBox x:Name="RasterHeight" AutomationProperties.Name="Raster height (px)" Width="126" HorizontalAlignment="Right"
                      ToolTip="1 to 65,536" Text="{Binding RasterHeight, UpdateSourceTrigger=PropertyChanged}"/>
         </DockPanel>
         <DockPanel Margin="0,5,0,0">
             <Label Content="Decoded pixels" Target="{Binding ElementName=RasterPixels}"/>
-            <TextBox x:Name="RasterPixels" Width="126" HorizontalAlignment="Right"
+            <TextBox x:Name="RasterPixels" AutomationProperties.Name="Decoded pixels" Width="126" HorizontalAlignment="Right"
                      ToolTip="1 to 1,000,000,000" Text="{Binding RasterPixels, UpdateSourceTrigger=PropertyChanged}"/>
         </DockPanel>
         <DockPanel Margin="0,5,0,0">
             <Label Content="Decoded image (MiB)" Target="{Binding ElementName=ImageBudget}"/>
-            <TextBox x:Name="ImageBudget" Width="126" HorizontalAlignment="Right"
+            <TextBox x:Name="ImageBudget" AutomationProperties.Name="Decoded image (MiB)" Width="126" HorizontalAlignment="Right"
                      ToolTip="1 to 65,536" Text="{Binding DecodedImageMiB, UpdateSourceTrigger=PropertyChanged}"/>
         </DockPanel>
         <DockPanel Margin="0,5,0,0">
             <Label Content="Cache (MiB)" Target="{Binding ElementName=CacheBudget}"/>
-            <TextBox x:Name="CacheBudget" Width="126" HorizontalAlignment="Right"
+            <TextBox x:Name="CacheBudget" AutomationProperties.Name="Cache (MiB)" Width="126" HorizontalAlignment="Right"
                      ToolTip="1 to 65,536" Text="{Binding CacheMiB, UpdateSourceTrigger=PropertyChanged}"/>
         </DockPanel>
         </StackPanel>

@@ -17,7 +17,7 @@
             <TextBlock Text="{Binding Error}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
                 <Button Name="ImportButton" Content="_Import" Click="Import" IsDefault="True" Padding="16,5"/>
-                <Button Content="_Cancel" Click="Cancel" Margin="8,0,0,0" Padding="16,5"/>
+                <Button Content="_Cancel" IsCancel="True" Margin="8,0,0,0" Padding="16,5"/>
             </StackPanel>
         </StackPanel>
         <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -28,7 +28,7 @@
                 <StackPanel Name="RasterFields">
                 <TextBlock Text="{Binding GridHint}" Margin="0,6"/>
                 <Label Content="Map _EPSG code (digits only)" Target="{Binding ElementName=Code}"/>
-                <TextBox Name="Code" Text="{Binding Epsg, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBox Name="Code" AutomationProperties.Name="Map EPSG code (digits only)" Text="{Binding Epsg, UpdateSourceTrigger=PropertyChanged}"/>
                 <TextBlock Text="Choose a world file or enter the four outer pixel edges in UTM metres. The PNG must face north without rotation or shear."
                            TextWrapping="Wrap" Margin="0,10"/>
                 <DockPanel>
@@ -49,38 +49,38 @@
                     </UniformGrid.Style>
                     <StackPanel Margin="0,0,6,0">
                         <Label Content="West (left)" Target="{Binding ElementName=WestInput}"/>
-                        <TextBox Name="WestInput" Text="{Binding West, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBox Name="WestInput" AutomationProperties.Name="West (left)" Text="{Binding West, UpdateSourceTrigger=PropertyChanged}"/>
                     </StackPanel>
                     <StackPanel Margin="0,0,6,0">
                         <Label Content="North (top)" Target="{Binding ElementName=NorthInput}"/>
-                        <TextBox Name="NorthInput" Text="{Binding North, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBox Name="NorthInput" AutomationProperties.Name="North (top)" Text="{Binding North, UpdateSourceTrigger=PropertyChanged}"/>
                     </StackPanel>
                     <StackPanel Margin="0,0,6,0">
                         <Label Content="East (right)" Target="{Binding ElementName=EastInput}"/>
-                        <TextBox Name="EastInput" Text="{Binding East, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBox Name="EastInput" AutomationProperties.Name="East (right)" Text="{Binding East, UpdateSourceTrigger=PropertyChanged}"/>
                     </StackPanel>
                     <StackPanel Margin="0,0,6,0">
                         <Label Content="South (bottom)" Target="{Binding ElementName=SouthInput}"/>
-                        <TextBox Name="SouthInput" Text="{Binding South, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBox Name="SouthInput" AutomationProperties.Name="South (bottom)" Text="{Binding South, UpdateSourceTrigger=PropertyChanged}"/>
                     </StackPanel>
                 </UniformGrid>
                 <Separator Margin="0,10"/>
                 <CheckBox Content="I created this map entirely from my own artwork" IsChecked="{Binding Original}"/>
                 </StackPanel>
-                <Label Content="Provider or creator" Target="{Binding ElementName=ProviderInput}"/>
-                <TextBox Name="ProviderInput" Text="{Binding Provider, UpdateSourceTrigger=PropertyChanged}"/>
+                <Label Content="_Provider or creator" Target="{Binding ElementName=ProviderInput}"/>
+                <TextBox Name="ProviderInput" AutomationProperties.Name="Provider or creator" Text="{Binding Provider, UpdateSourceTrigger=PropertyChanged}"/>
                 <Label Content="Dataset version" Target="{Binding ElementName=VersionInput}"/>
-                <TextBox Name="VersionInput" Text="{Binding Version, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBox Name="VersionInput" AutomationProperties.Name="Dataset version" Text="{Binding Version, UpdateSourceTrigger=PropertyChanged}"/>
                 <Label Content="Licence or ownership" Target="{Binding ElementName=LicenceInput}"/>
-                <TextBox Name="LicenceInput" Text="{Binding Licence, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBox Name="LicenceInput" AutomationProperties.Name="Licence or ownership" Text="{Binding Licence, UpdateSourceTrigger=PropertyChanged}"/>
                 <Label Content="Required attribution (enter None if none required)" Target="{Binding ElementName=CreditInput}"/>
-                <TextBox Name="CreditInput" Text="{Binding Credit, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBox Name="CreditInput" AutomationProperties.Name="Required attribution (enter None if none required)" Text="{Binding Credit, UpdateSourceTrigger=PropertyChanged}"/>
                 <Label Content="Permitted use" Target="{Binding ElementName=PermittedInput}"/>
-                <TextBox Name="PermittedInput" Text="{Binding Permitted, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBox Name="PermittedInput" AutomationProperties.Name="Permitted use" Text="{Binding Permitted, UpdateSourceTrigger=PropertyChanged}"/>
                 <Label Content="Public source URL (optional)" Target="{Binding ElementName=UrlInput}"/>
-                <TextBox Name="UrlInput" Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBox Name="UrlInput" AutomationProperties.Name="Public source URL (optional)" Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}"/>
                 <Label Content="Acquisition date" Target="{Binding ElementName=AcquiredInput}"/>
-                <DatePicker Name="AcquiredInput" SelectedDate="{Binding Acquired}"/>
+                <DatePicker Name="AcquiredInput" AutomationProperties.Name="Acquisition date" SelectedDate="{Binding Acquired}"/>
             </StackPanel>
         </ScrollViewer>
     </DockPanel>

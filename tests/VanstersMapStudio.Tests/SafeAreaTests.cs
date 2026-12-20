@@ -239,7 +239,7 @@ public sealed class SafeAreaTests
 
                         var guide = Assert.IsType<SafeAreaGuides>(window.FindName("GuideOverlay"));
                         var check = Assert.IsType<CheckBox>(window.FindName("GuideToggle"));
-                        var surface = Assert.IsType<Grid>(window.FindName("Surface"));
+                        var surface = Assert.IsType<RouteSurface>(window.FindName("Surface"));
                         var layoutSize = new Size(size.Width, size.Height);
                         surface.Measure(layoutSize);
                         surface.Arrange(new Rect(layoutSize));

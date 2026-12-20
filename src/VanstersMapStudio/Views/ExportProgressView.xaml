@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <StackPanel>
         <WrapPanel>
-            <TextBlock Name="StageText" Text="{Binding Reading.Stage}" FontWeight="SemiBold" Margin="0,0,14,0"/>
+            <TextBlock AutomationProperties.LiveSetting="Polite" Name="StageText" Text="{Binding Reading.Stage}" FontWeight="SemiBold" Margin="0,0,14,0"/>
             <TextBlock Name="FrameText" Text="{Binding Frames}"/>
         </WrapPanel>
         <Button Name="CancelButton" Content="{Binding CancelLabel}" IsEnabled="{Binding Reading.CanCancel}"

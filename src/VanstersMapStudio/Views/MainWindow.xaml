@@ -3,7 +3,7 @@
         xmlns:views="clr-namespace:VanstersMapStudio.Views"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Width="1180" Height="760" MinWidth="880" MinHeight="540"
-        WindowStartupLocation="CenterScreen" Loaded="OnLoaded">
+        WindowStartupLocation="CenterScreen" Loaded="OnLoaded" PreviewKeyDown="SwitchPane">
     <Window.Style>
         <Style TargetType="Window">
             <Setter Property="Title" Value="{Binding Title}"/>
@@ -15,6 +15,7 @@
         </Style>
     </Window.Style>
     <Window.CommandBindings>
+        <CommandBinding Command="ApplicationCommands.New" Executed="CreateProject" CanExecute="CanCreateProject"/>
         <CommandBinding Command="ApplicationCommands.Undo" CanExecute="CanUndo" Executed="Undo"/>
         <CommandBinding Command="ApplicationCommands.Redo" CanExecute="CanRedo" Executed="Redo"/>
         <CommandBinding Command="{x:Static views:MainWindow.ManageReference}" CanExecute="CanManageMap" Executed="ManageReferenceRoute"/>
@@ -31,7 +32,7 @@
     <DockPanel>
         <Menu DockPanel.Dock="Top">
             <MenuItem Header="_File">
-                <MenuItem Header="_New adventure project…" Click="NewProject"/>
+                <MenuItem Header="_New adventure project…" Command="ApplicationCommands.New"/>
                 <MenuItem x:Name="OpenMenu" Header="_Open project…" Command="ApplicationCommands.Open"/>
                 <MenuItem x:Name="ImportMenu" Header="_Import recorded GPX…" Command="{x:Static views:MainWindow.ImportGpx}"
                           ToolTipService.ShowOnDisabled="True" ToolTip="Save a writable project without a route first. Use your own recording."/>
@@ -110,7 +111,7 @@
                         </Style>
                     </StackPanel.Style>
                     <TextBlock x:Name="Heading" Text="{Binding Title}" FontSize="28" TextAlignment="Center"/>
-                    <Button Content="_New adventure project…" Click="NewProject" Padding="20,9"
+                    <Button x:Name="NewProjectButton" Content="_New adventure project…" Command="ApplicationCommands.New" Padding="20,9"
                             Margin="0,18,0,0" HorizontalAlignment="Center"/>
                     <Button Content="_Open project…" Command="ApplicationCommands.Open" Padding="20,9"
                             Margin="0,10,0,0" HorizontalAlignment="Center"/>
@@ -141,11 +142,14 @@
                                TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
                 </Border>
                 <DockPanel x:Name="Explorer" AutomationProperties.Name="Project explorer">
-                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource PaneHeading}" Text="Project explorer"/>
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock Style="{StaticResource PaneHeading}" Text="Project explorer"/>
+                        <TextBlock TextWrapping="Wrap" Text="F6 switches panes. Shift+F6 goes back." Margin="10,0,10,6"/>
+                    </StackPanel>
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="10,0,10,10">
                         <StackPanel>
                             <TextBlock Text="{Binding Project.Name}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="2,4,0,10"/>
-                            <Button Content="Project details" Style="{StaticResource ExplorerLink}" Click="ShowDetails"/>
+                            <Button x:Name="DetailsButton" Content="Project details" Style="{StaticResource ExplorerLink}" Click="ShowDetails"/>
                             <Button Content="Recorded route" Style="{StaticResource ExplorerLink}" Click="ShowRoute"/>
                             <Button Content="Intro and presets" Style="{StaticResource ExplorerLink}" Click="ShowIntro"/>
                             <Button Content="Fonts and rights" Style="{StaticResource ExplorerLink}" Click="ShowFonts"/>
@@ -186,7 +190,7 @@
                     <DockPanel>
                         <Button x:Name="MapButton" DockPanel.Dock="Right" Content="Open _map…" Margin="8,5" Padding="10,3"
                                 Command="{x:Static views:MainWindow.OpenMap}" ToolTip="Pan, zoom, edit labels and style map layers"/>
-                        <TextBlock Style="{StaticResource PaneHeading}" Text="Map preview"/>
+                        <TextBlock Style="{StaticResource PaneHeading}" Text="Map preview" ToolTip="F6 moves between workspace panes. Shift+F6 moves back."/>
                     </DockPanel>
                     <Grid Grid.Row="1" x:Name="WorkspaceSurface" Background="#202626" ClipToBounds="True"
                           SizeChanged="PreviewResized" Loaded="PreviewLoaded">
@@ -208,7 +212,7 @@
                     </Grid>
                     <GridSplitter x:Name="TimelineSplitter" Grid.Row="2" Style="{StaticResource PaneDivider}"
                                   ResizeDirection="Rows" AutomationProperties.Name="Resize timeline"/>
-                    <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer Name="TimelinePanel" Grid.Row="3" VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="12,8" DataContext="{Binding WorkspacePreview}">
                             <DockPanel>
                                 <TextBlock FontWeight="SemiBold" FontSize="15" Text="Timeline"/>
@@ -220,7 +224,7 @@
                                         TickFrequency="1" SmallChange="1" LargeChange="10" IsMoveToPointEnabled="True"
                                         AutomationProperties.Name="Timeline frame" ToolTip="Drag to seek. Home and End jump to the first and last frames."/>
                                 <DockPanel>
-                                    <Button x:Name="WorkspacePlay" Click="PlayPreview" Width="56" Padding="4,3">
+                                    <Button x:Name="WorkspacePlay" AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}" Click="PlayPreview" Width="56" Padding="4,3">
                                         <Button.Style>
                                             <Style TargetType="Button">
                                                 <Setter Property="Content" Value="Play"/>
@@ -269,7 +273,7 @@
                             </Style.Triggers>
                         </Style>
                     </StackPanel.Style>
-                    <TextBlock Text="{Binding Project.Title}" TextWrapping="Wrap" FontSize="30" Margin="0,4,0,8"/>
+                    <TextBlock Name="DetailsHeading" Focusable="True" KeyboardNavigation.IsTabStop="False" Text="{Binding Project.Title}" TextWrapping="Wrap" FontSize="30" Margin="0,4,0,8"/>
                     <TextBlock Text="{Binding Project.Region}" TextWrapping="Wrap" FontSize="18"/>
                     <TextBlock x:Name="ProjectDate" Text="{Binding Project.Date, StringFormat={}{0:yyyy-MM-dd}}"/>
                     <Separator Margin="0,16"/>
@@ -294,7 +298,7 @@
                         </StackPanel.Style>
                         <WrapPanel>
                             <Label Content="Intro _duration (seconds)" Target="{Binding ElementName=DurationInput}" Padding="0,5,8,5"/>
-                            <TextBox x:Name="DurationInput" Width="90" VerticalContentAlignment="Center"
+                            <TextBox x:Name="DurationInput" AutomationProperties.Name="Intro duration (seconds)" Width="90" VerticalContentAlignment="Center"
                                      Text="{Binding DurationText, UpdateSourceTrigger=PropertyChanged}"
                                      ToolTip="Enter seconds with up to three decimal places. New projects start at 15 seconds."/>
                         </WrapPanel>
@@ -307,8 +311,8 @@
                         <Expander x:Name="PhasePanel" Header="Intro phases" DataContext="{Binding PhaseEditor}" Margin="0,6,0,0">
                             <StackPanel Margin="18,4,0,4">
                                 <WrapPanel Margin="0,0,0,6">
-                                    <Label Content="Travel _easing" Target="{Binding ElementName=TravelEasingInput}" Padding="0,5,8,5"/>
-                                    <ComboBox x:Name="TravelEasingInput" MinWidth="145" ItemsSource="{Binding Easings}"
+                                    <Label Content="Travel easin_g" Target="{Binding ElementName=TravelEasingInput}" Padding="0,5,8,5"/>
+                                    <ComboBox x:Name="TravelEasingInput" AutomationProperties.Name="Travel easing" MinWidth="145" ItemsSource="{Binding Easings}"
                                               DisplayMemberPath="Value" SelectedValuePath="Key" SelectedValue="{Binding Easing}"
                                               ToolTip="Linear keeps a steady distance per frame. Ease in starts slowly. Ease out slows at the finish."/>
                                 </WrapPanel>
@@ -316,15 +320,15 @@
                                 <WrapPanel IsEnabled="{Binding Custom}">
                                     <StackPanel Margin="0,2,10,4">
                                         <Label Content="Camera approach" Target="{Binding ElementName=ApproachInput}"/>
-                                        <TextBox x:Name="ApproachInput" Text="{Binding Approach, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBox x:Name="ApproachInput" AutomationProperties.Name="Camera approach" Text="{Binding Approach, UpdateSourceTrigger=PropertyChanged}"/>
                                     </StackPanel>
                                     <StackPanel Margin="0,2,10,4">
                                         <Label Content="Route travel" Target="{Binding ElementName=TravelInput}"/>
-                                        <TextBox x:Name="TravelInput" Text="{Binding Travel, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBox x:Name="TravelInput" AutomationProperties.Name="Route travel" Text="{Binding Travel, UpdateSourceTrigger=PropertyChanged}"/>
                                     </StackPanel>
                                     <StackPanel Margin="0,2,10,4">
                                         <Label Content="Final hold" Target="{Binding ElementName=HoldInput}"/>
-                                        <TextBox x:Name="HoldInput" Text="{Binding Hold, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBox x:Name="HoldInput" AutomationProperties.Name="Final hold" Text="{Binding Hold, UpdateSourceTrigger=PropertyChanged}"/>
                                     </StackPanel>
                                 </WrapPanel>
                                 <TextBlock TextWrapping="Wrap" Text="Establish starts at zero. Automatic times scale with duration. Custom starts stay fixed, so changing duration adjusts the final hold."/>
@@ -333,19 +337,19 @@
                         <WrapPanel DataContext="{Binding PresetEditor}" Margin="0,6,0,0">
                             <StackPanel Margin="0,0,12,6">
                                 <Label Content="Intro _preset" Target="{Binding ElementName=IntroResolutionInput}"/>
-                                <ComboBox x:Name="IntroResolutionInput" ItemsSource="{Binding Resolutions}" MinWidth="158"
+                                <ComboBox x:Name="IntroResolutionInput" AutomationProperties.Name="Intro preset" ItemsSource="{Binding Resolutions}" MinWidth="158"
                                           ToolTip="Sets the intro frame size in pixels. Map window size and Windows display scaling do not change it."
                                           SelectedValuePath="Key" DisplayMemberPath="Value" SelectedValue="{Binding Resolution}"/>
                             </StackPanel>
                             <StackPanel Margin="0,0,12,6">
                                 <Label Content="Frames per second" Target="{Binding ElementName=RateInput}"/>
-                                <ComboBox x:Name="RateInput" ItemsSource="{Binding Rates}" IsEditable="True" IsTextSearchEnabled="False"
+                                <ComboBox x:Name="RateInput" AutomationProperties.Name="Frames per second" ItemsSource="{Binding Rates}" IsEditable="True" IsTextSearchEnabled="False"
                                           Width="120" Text="{Binding Rate, UpdateSourceTrigger=PropertyChanged}"
                                           ToolTip="Choose a rate or type a positive whole number or fraction such as 30000/1001."/>
                             </StackPanel>
                             <StackPanel Margin="0,0,12,6">
                                 <Label Content="H.264 mode" Target="{Binding ElementName=ModeInput}"/>
-                                <ComboBox x:Name="ModeInput" ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" Width="100"/>
+                                <ComboBox x:Name="ModeInput" AutomationProperties.Name="H.264 mode" ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" Width="100"/>
                             </StackPanel>
                             <Grid Margin="0,0,0,6">
                                 <StackPanel>
@@ -359,7 +363,7 @@
                                         </Style>
                                     </StackPanel.Style>
                                     <Label Content="Quality (CRF)" Target="{Binding ElementName=QualityInput}"/>
-                                    <TextBox x:Name="QualityInput" Text="{Binding Quality, UpdateSourceTrigger=PropertyChanged}"
+                                    <TextBox x:Name="QualityInput" AutomationProperties.Name="Quality (CRF)" Text="{Binding Quality, UpdateSourceTrigger=PropertyChanged}"
                                              Width="117" VerticalContentAlignment="Center" MinHeight="23"
                                              ToolTip="Enter 0–51. Lower values favor quality and usually increase file size."/>
                                 </StackPanel>
@@ -375,7 +379,7 @@
                                         </Style>
                                     </StackPanel.Style>
                                     <Label Content="Target (Mb/s)" Target="{Binding ElementName=BitrateInput}"/>
-                                    <ComboBox x:Name="BitrateInput" Width="117" ItemsSource="{Binding Bitrates}"
+                                    <ComboBox x:Name="BitrateInput" AutomationProperties.Name="Target (Mb/s)" Width="117" ItemsSource="{Binding Bitrates}"
                                               IsEditable="True" IsTextSearchEnabled="False"
                                               Text="{Binding Bitrate, UpdateSourceTrigger=PropertyChanged}"
                                               ToolTip="Try 8 or 16 for HD and 20, 40 or 60 for UHD. Low rates can blur fine labels."/>
@@ -385,12 +389,12 @@
                         <WrapPanel Margin="0,2,0,8">
                             <StackPanel Margin="0,0,12,0">
                                 <Label Content="Minimap width (px)" Target="{Binding ElementName=MinimapWidthInput}"/>
-                                <TextBox x:Name="MinimapWidthInput" MinHeight="23" VerticalContentAlignment="Center"
+                                <TextBox x:Name="MinimapWidthInput" AutomationProperties.Name="Minimap width (px)" MinHeight="23" VerticalContentAlignment="Center"
                                          Text="{Binding PresetEditor.MinimapWidth, UpdateSourceTrigger=PropertyChanged}"/>
                             </StackPanel>
                             <StackPanel>
                                 <Label Content="Height (px)" Target="{Binding ElementName=MinimapHeightInput}"/>
-                                <TextBox x:Name="MinimapHeightInput" Width="98" MinHeight="23" VerticalContentAlignment="Center"
+                                <TextBox x:Name="MinimapHeightInput" AutomationProperties.Name="Minimap height (px)" Width="98" MinHeight="23" VerticalContentAlignment="Center"
                                          Text="{Binding PresetEditor.MinimapHeight, UpdateSourceTrigger=PropertyChanged}"/>
                             </StackPanel>
                         </WrapPanel>
@@ -420,14 +424,14 @@
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
-                    <Expander x:Name="FontPanel" Header="Map _fonts and usage rights" Margin="0,4,0,8">
+                    <Expander x:Name="FontPanel" Header="Map fonts and usage r_ights" Margin="0,4,0,8">
                         <StackPanel Margin="18,6,0,2">
                             <TextBlock Text="These checks use the map title and region. Review usage rights for every face before publishing. Font files stay on this computer."
                                        TextWrapping="Wrap" Margin="0,0,0,8"/>
-                            <TextBlock x:Name="FontDetails" Text="{Binding FontReview.Details}" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="FontDetails" Focusable="True" KeyboardNavigation.IsTabStop="False" Text="{Binding FontReview.Details}" TextWrapping="Wrap"/>
                         </StackPanel>
                     </Expander>
-                    <TextBlock x:Name="ProjectRoute" Text="{Binding SegmentCount, StringFormat='Route segments  •  {0}'}"/>
+                    <TextBlock x:Name="ProjectRoute" Focusable="True" KeyboardNavigation.IsTabStop="False" Text="{Binding SegmentCount, StringFormat='Route segments  •  {0}'}"/>
                     <StackPanel Margin="0,8,0,0">
                         <StackPanel.Style>
                             <Style TargetType="StackPanel">
@@ -440,7 +444,7 @@
                         </StackPanel.Style>
                         <TextBlock Text="{Binding ProcessingSummary}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
                         <WrapPanel>
-                            <Button Content="_Collapse repeated positions" Command="{x:Static views:MainWindow.CollapsePositions}"
+                            <Button Content="Collapse repeated posi_tions" Command="{x:Static views:MainWindow.CollapsePositions}"
                                     Margin="0,6,8,0" Padding="10,4" ToolTipService.ShowOnDisabled="True"
                                     ToolTip="Show consecutive identical positions once per segment. Keep every recorded sample."/>
                             <Button Content="_Reset processing" Command="{x:Static views:MainWindow.ResetProcessing}"

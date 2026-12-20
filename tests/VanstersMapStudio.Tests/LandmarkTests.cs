@@ -6,6 +6,8 @@ using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
 using System.Windows.Media.Imaging;
@@ -259,10 +261,25 @@ public sealed class LandmarkTests
             var projection = new RouteGeometry(trip).GetBounds()!.Projection;
             await view.FindAtPixelAsync(new FrameTransform(view.Camera, Size).WorldToScreen(projection.Project(Crossing)));
             Assert.Equal(2, view.Visits.Length);
-            view.LongitudeInput = "-75";
-            view.LatitudeInput = "46";
-            await view.FindCoordinatesAsync();
+            // Supply a hidden input source without activating a window or sending system keystrokes.
+            using var input = new HwndSource(new HwndSourceParameters("Route search")
+                { WindowStyle = 0, Width = 1, Height = 1 });
+            bool Press(Control control, Key key)
+            {
+                var args = new KeyEventArgs(Keyboard.PrimaryDevice, input, Environment.TickCount, key)
+                    { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+                control.RaiseEvent(args);
+                return args.Handled;
+            }
+            var longitude = Assert.IsType<TextBox>(window.FindName("Longitude"));
+            var latitude = Assert.IsType<TextBox>(window.FindName("Latitude"));
+            longitude.Text = "-75";
+            latitude.Text = "46";
+            Assert.False(Press(longitude, Key.Right));
+            Assert.True(Press(latitude, Key.Enter));
+            for (int i = 0; i < 250 && list.Items.Count != 2; i++) await Task.Delay(10);
             Assert.Equal(2, list.Items.Count);
+            Assert.False(Press(list, Key.Down));
             Assert.Equal(-1, list.SelectedIndex);
             view.LandmarkName = "Return";
             view.CreateLandmark();

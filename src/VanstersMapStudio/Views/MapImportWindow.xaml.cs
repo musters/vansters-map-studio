@@ -19,6 +19,7 @@ public partial class MapImportWindow : Window
         InitializeComponent();
         _shell = shell;
         DataContext = _draft = draft;
+        Loaded += (_, _) => (draft.IsReference ? ProviderInput : Code).Focus();
         if (draft.IsReference)
         {
             Title = "Import official reference route";
@@ -35,7 +36,6 @@ public partial class MapImportWindow : Window
     }
 
     private void ClearWorld(object sender, RoutedEventArgs e) => _draft.WorldPath = "";
-    private void Cancel(object sender, RoutedEventArgs e) => Close();
 
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {

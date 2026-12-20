@@ -26,16 +26,16 @@
                 <TextBlock Text="Use File → Save to create a .vmsproj file. Open it again with Ctrl+O."
                            TextWrapping="Wrap" Margin="0,6,0,4"/>
                 <Label Content="Project _name" Target="{Binding ElementName=ProjectName}"/>
-                <TextBox x:Name="ProjectName" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBox x:Name="ProjectName" AutomationProperties.Name="Project name" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
                 <Label Content="_Activity" Target="{Binding ElementName=Activity}"/>
-                <ComboBox x:Name="Activity" ItemsSource="{Binding Activities}" DisplayMemberPath="Value"
+                <ComboBox x:Name="Activity" AutomationProperties.Name="Activity" ItemsSource="{Binding Activities}" DisplayMemberPath="Value"
                           SelectedValuePath="Key" SelectedValue="{Binding Activity, Mode=TwoWay}" Padding="6,5"/>
                 <Label Content="Map _title" Target="{Binding ElementName=MapTitle}"/>
-                <TextBox x:Name="MapTitle" Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBox x:Name="MapTitle" AutomationProperties.Name="Map title" Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}"/>
                 <Label Content="_Region" Target="{Binding ElementName=Region}"/>
-                <TextBox x:Name="Region" Text="{Binding Region, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBox x:Name="Region" AutomationProperties.Name="Region" Text="{Binding Region, UpdateSourceTrigger=PropertyChanged}"/>
                 <Label Content="_Date (optional, YYYY-MM-DD)" Target="{Binding ElementName=AdventureDate}"/>
-                <TextBox x:Name="AdventureDate" Text="{Binding Date, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBox x:Name="AdventureDate" AutomationProperties.Name="Date (optional, YYYY-MM-DD)" Text="{Binding Date, UpdateSourceTrigger=PropertyChanged}"/>
             </StackPanel>
         </ScrollViewer>
     </DockPanel>

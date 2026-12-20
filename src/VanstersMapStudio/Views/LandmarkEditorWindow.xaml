@@ -15,15 +15,15 @@
             <StackPanel Margin="0,0,8,0">
                 <TextBlock Text="Map text" FontWeight="SemiBold" FontSize="16"/>
                 <Label Content="_Label" Target="{Binding ElementName=LabelInput}"/>
-                <TextBox Name="LabelInput" Text="{Binding Label, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
+                <TextBox Name="LabelInput" AutomationProperties.Name="Label" Text="{Binding Label, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
                 <Label Content="_Description (appears below the label)" Target="{Binding ElementName=DescriptionInput}"/>
-                <TextBox Name="DescriptionInput" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
+                <TextBox Name="DescriptionInput" AutomationProperties.Name="Description (appears below the label)" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
                          TextWrapping="Wrap" Height="64" Padding="4"
                          Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"/>
                 <TextBlock Text="Symbol" FontWeight="SemiBold" FontSize="16" Margin="0,14,0,4"/>
                 <DockPanel>
                     <Label Content="_Icon" Target="{Binding ElementName=IconInput}"/>
-                    <ComboBox Name="IconInput" ItemsSource="{Binding Icons}" SelectedItem="{Binding Icon}"/>
+                    <ComboBox Name="IconInput" AutomationProperties.Name="Icon" ItemsSource="{Binding Icons}" SelectedItem="{Binding Icon}"/>
                 </DockPanel>
                 <CheckBox Name="ThemeCheck" Content="Use _theme color" IsChecked="{Binding UseTheme}" Margin="0,10,0,6"/>
                 <DockPanel>
@@ -40,7 +40,7 @@
                             </Style>
                         </Border.Style>
                     </Border>
-                    <TextBox Name="ColorInput" Text="{Binding Color.Text, UpdateSourceTrigger=PropertyChanged}" Padding="4">
+                    <TextBox Name="ColorInput" AutomationProperties.Name="Color (#RRGGBB)" Text="{Binding Color.Text, UpdateSourceTrigger=PropertyChanged}" Padding="4">
                         <TextBox.Style>
                             <Style TargetType="TextBox">
                                 <Style.Triggers>
@@ -57,11 +57,11 @@
                 <UniformGrid Columns="2" Margin="0,6,0,0">
                     <DockPanel Margin="0,0,6,0">
                         <Label Content="_X (px)" Target="{Binding ElementName=OffsetX}"/>
-                        <TextBox Name="OffsetX" Text="{Binding Horizontal, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
+                        <TextBox Name="OffsetX" AutomationProperties.Name="X (px)" Text="{Binding Horizontal, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
                     </DockPanel>
                     <DockPanel>
                         <Label Content="_Y (px)" Target="{Binding ElementName=OffsetY}"/>
-                        <TextBox Name="OffsetY" Text="{Binding Vertical, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
+                        <TextBox Name="OffsetY" AutomationProperties.Name="Y (px)" Text="{Binding Vertical, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
                     </DockPanel>
                 </UniformGrid>
                 <TextBlock Text="Intro animation" FontWeight="SemiBold" FontSize="16" Margin="0,14,0,4"/>
@@ -69,15 +69,15 @@
                 <UniformGrid Columns="3" Margin="0,6,0,0">
                     <StackPanel Margin="0,0,6,0">
                         <Label Content="_Fade (ms)" Target="{Binding ElementName=FadeInput}"/>
-                        <TextBox Name="FadeInput" Text="{Binding Fade, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
+                        <TextBox Name="FadeInput" AutomationProperties.Name="Fade (ms)" Text="{Binding Fade, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
                     </StackPanel>
                     <StackPanel Margin="0,0,6,0">
                         <Label Content="_Scale (ms)" Target="{Binding ElementName=ScaleInput}"/>
-                        <TextBox Name="ScaleInput" Text="{Binding Scale, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
+                        <TextBox Name="ScaleInput" AutomationProperties.Name="Scale (ms)" Text="{Binding Scale, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
                     </StackPanel>
                     <StackPanel Margin="0,0,6,0">
                         <Label Content="_Hold (ms)" Target="{Binding ElementName=HoldInput}"/>
-                        <TextBox Name="HoldInput" Text="{Binding Hold, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
+                        <TextBox Name="HoldInput" AutomationProperties.Name="Hold (ms)" Text="{Binding Hold, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
                     </StackPanel>
                 </UniformGrid>
             </StackPanel>

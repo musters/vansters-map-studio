@@ -1703,7 +1703,11 @@ Verification so far (REQ-088) — Settings checks both versions and libx264 avai
 **Acceptance criteria:**
 
 - [ ] Core workflow usable without mouse except optional map placement with coordinate alternative.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification so far (REQ-105)** — [Keyboard navigation](README.md#keyboard-navigation) covers pane traversal, map and timeline navigation, coordinate or distance entry, repeated visits and export. [Keyboard tests](tests/VanstersMapStudio.Tests/KeyboardAccessibilityTests.cs) checked compiled WPF focus targets, the focus template, pane order, keyboard shortcuts and UI Automation names. [Landmark tests](tests/VanstersMapStudio.Tests/LandmarkTests.cs) routed Enter from the coordinate field, checked that arrow keys reach the field and visit list, and verified second-visit selection and restoration. Initial test failures identified an unnamed field and missing list Tab stop. Both were corrected. Locked restore passed. Release built without warnings and 652 tests passed twice. The real FFmpeg and ffprobe integration test skipped both times because ffprobe was unavailable.
+
+**Manual checks remaining** — Offscreen tests did not verify physical keyboard traversal or visible focus on a live desktop. Use only the keyboard to create and save a project, import a synthetic recording, move between panes, choose the second visit at a crossing, save and reopen, edit a minimap, review rights and export. Check focus visibility and return after dialogs, including cancellation. Keep REQ-061 open for the physical repeated-visit check.
 
 ### REQ-106 --- High DPI
 

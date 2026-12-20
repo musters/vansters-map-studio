@@ -79,18 +79,57 @@ public partial class MainWindow : Window
     private void PreviousFrame(object sender, RoutedEventArgs e) => _preview?.StepBack();
     private void NextFrame(object sender, RoutedEventArgs e) => _preview?.StepForward();
 
-    private void ShowDetails(object sender, RoutedEventArgs e) => Inspector.ScrollToTop();
-    private void ShowRoute(object sender, RoutedEventArgs e) => ProjectRoute.BringIntoView();
-    private void ShowIntro(object sender, RoutedEventArgs e) => DurationInput.BringIntoView();
+    private void SwitchPane(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.F6 || Keyboard.Modifiers is not (ModifierKeys.None or ModifierKeys.Shift) ||
+            !Workspace.IsVisible) return;
+        FrameworkElement[] regions = [Explorer, MapButton, TimelinePanel, Inspector];
+        FrameworkElement[] targets = [DetailsButton, MapButton, WorkspaceSlider, DetailsHeading];
+        int current = Array.FindIndex(regions, pane => pane.IsKeyboardFocusWithin);
+        foreach (int index in PaneOrder(current, targets.Length, Keyboard.Modifiers == ModifierKeys.Shift))
+        {
+            var target = targets[index];
+            if (!target.IsVisible || !target.IsEnabled || !target.Focus()) continue;
+            target.BringIntoView();
+            e.Handled = true;
+            return;
+        }
+    }
+
+    internal static System.Collections.Generic.IEnumerable<int> PaneOrder(int current, int count, bool reverse)
+    {
+        if (current < 0) current = reverse ? 0 : count - 1;
+        for (int step = 0; step < count; step++)
+        {
+            current = (current + (reverse ? count - 1 : 1)) % count;
+            yield return current;
+        }
+    }
+
+    private static void GoTo(FrameworkElement target)
+    {
+        target.Focus();
+        target.BringIntoView();
+    }
+
+    private void ShowDetails(object sender, RoutedEventArgs e)
+    {
+        GoTo(DetailsHeading);
+        Inspector.ScrollToTop();
+    }
+    private void ShowRoute(object sender, RoutedEventArgs e) => GoTo(ProjectRoute);
+    private void ShowIntro(object sender, RoutedEventArgs e) => GoTo(DurationInput.IsEnabled ? DurationInput : CheckSizeButton);
     private void ShowFonts(object sender, RoutedEventArgs e)
     {
         FontPanel.IsExpanded = true;
-        FontPanel.BringIntoView();
+        FontPanel.UpdateLayout();
+        GoTo(FontDetails);
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         Loaded -= OnLoaded;
+        if (NewProjectButton.IsVisible && !IsKeyboardFocusWithin) NewProjectButton.Focus();
         await _model.LoadSettingsAsync();
         if (!IsLoaded)
             return;
@@ -103,7 +142,8 @@ public partial class MainWindow : Window
             MessageBox.Show(this, warning, "Settings", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
-    public static RoutedUICommand ExportMedia { get; } = new("Export", nameof(ExportMedia), typeof(MainWindow));
+    public static RoutedUICommand ExportMedia { get; } = new("Export", nameof(ExportMedia), typeof(MainWindow),
+        new InputGestureCollection { new KeyGesture(Key.E, ModifierKeys.Control | ModifierKeys.Shift) });
     private void CanOpenExport(object sender, CanExecuteRoutedEventArgs e) =>
         e.CanExecute = _settingsLoaded && _model.CanOpenExport;
 
@@ -271,7 +311,9 @@ public partial class MainWindow : Window
         MessageBox.Show(this, message, "Recover interrupted save", MessageBoxButton.OK);
     }
 
-    private void NewProject(object sender, RoutedEventArgs e)
+    private void CanCreateProject(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = !_model.IsBusy;
+
+    private void CreateProject(object sender, ExecutedRoutedEventArgs e)
     {
         if (!_model.IsBusy)
             new NewProjectWindow(_model) { Owner = this }.ShowDialog();

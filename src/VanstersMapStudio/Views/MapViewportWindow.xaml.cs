@@ -71,7 +71,13 @@ public partial class MapViewportWindow : Window
     {
         LayerToggle.IsChecked = false;
         _model.Pause();
-        SavedList.Focus();
+        // Let the toggle's visibility binding run before moving into the panel.
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (LandmarkToggle.IsChecked != true || !IsActive) return;
+            if (SavedList.HasItems) SavedList.Focus();
+            else Longitude.Focus();
+        }, System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
     private async void FindCoordinates(object sender, RoutedEventArgs e) => await _model.FindCoordinatesAsync();
@@ -195,21 +201,34 @@ public partial class MapViewportWindow : Window
 
     private void Navigate(object sender, KeyEventArgs e)
     {
-        if (SeekPanel.IsKeyboardFocusWithin && e.Key != Key.Escape)
+        // Leave selection, caret movement and Escape to an open drop-down.
+        if (SavedList.IsDropDownOpen || MinimapList.IsDropDownOpen || IconInput.IsDropDownOpen ||
+            CapInput.IsDropDownOpen || JoinInput.IsDropDownOpen) return;
+        if (Keyboard.Modifiers == ModifierKeys.None)
         {
-            if (FrameInput.IsKeyboardFocusWithin && e.Key == Key.Enter)
+            if (e.Key == Key.Escape)
             {
                 e.Handled = true;
-                _ = _model.SeekAsync();
+                Close();
+                return;
             }
-            return;
+            if (e.Key == Key.F6)
+            {
+                e.Handled = Surface.Focus();
+                return;
+            }
+            if (e.Key == Key.Enter)
+            {
+                if (e.OriginalSource == FrameInput) _ = _model.SeekAsync();
+                else if (e.OriginalSource == Longitude || e.OriginalSource == Latitude) _ = _model.FindCoordinatesAsync();
+                else if (e.OriginalSource == Metres) _ = _model.FindDistanceAsync();
+                else return;
+                e.Handled = true;
+                return;
+            }
         }
-        if (LayerPanel.IsKeyboardFocusWithin && e.Key != Key.Escape) return;
-        if (LandmarkPanel.IsKeyboardFocusWithin && (e.Key != Key.Escape || SavedList.IsDropDownOpen)) return;
-        if (MarkerEditor.IsKeyboardFocusWithin && (e.Key != Key.Escape || IconInput.IsDropDownOpen)) return;
-        if ((ProgressSlider.IsKeyboardFocusWithin || CameraSlider.IsKeyboardFocusWithin) && e.Key != Key.Escape) return;
-        if (StyleEditor.IsKeyboardFocusWithin && (e.Key != Key.Escape || CapInput.IsDropDownOpen || JoinInput.IsDropDownOpen))
-            return;
+        if (e.OriginalSource != Surface || (Keyboard.Modifiers != ModifierKeys.None &&
+            !(Keyboard.Modifiers == ModifierKeys.Shift && e.Key == Key.OemPlus))) return;
         double dx = _model.Size.Width * KeyboardPanFraction;
         double dy = _model.Size.Height * KeyboardPanFraction;
         switch (e.Key)
@@ -221,7 +240,6 @@ public partial class MapViewportWindow : Window
             case Key.Add or Key.OemPlus: _ = ZoomCenter(ZoomStep); break;
             case Key.Subtract or Key.OemMinus: _ = ZoomCenter(1 / ZoomStep); break;
             case Key.Home: _ = _model.FitAsync(); break;
-            case Key.Escape: Close(); break;
             default: return;
         }
         e.Handled = true;

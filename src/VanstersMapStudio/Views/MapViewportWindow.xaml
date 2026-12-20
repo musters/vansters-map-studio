@@ -50,17 +50,17 @@
         <StackPanel DockPanel.Dock="Top" Margin="12,0,12,10">
             <WrapPanel x:Name="StyleEditor" IsEnabled="{Binding CanEditStroke}">
                 <Label Content="_Width (px)" Target="{Binding ElementName=WidthInput}"/>
-                <TextBox x:Name="WidthInput" Width="66" VerticalContentAlignment="Center" Margin="0,0,8,0"
+                <TextBox x:Name="WidthInput" AutomationProperties.Name="Route width (px)" Width="66" VerticalContentAlignment="Center" Margin="0,0,8,0"
                          Text="{Binding WidthText, UpdateSourceTrigger=PropertyChanged}"/>
                 <Label Content="Progress width (px)" Target="{Binding ElementName=ProgressWidthInput}"/>
-                <TextBox x:Name="ProgressWidthInput" Width="60" VerticalContentAlignment="Center" Margin="0,0,8,0"
+                <TextBox x:Name="ProgressWidthInput" AutomationProperties.Name="Progress width (px)" Width="60" VerticalContentAlignment="Center" Margin="0,0,8,0"
                          Text="{Binding ProgressWidthText, UpdateSourceTrigger=PropertyChanged}"/>
                 <StackPanel Orientation="Horizontal">
                     <Label Content="_Cap" Target="{Binding ElementName=CapInput}"/>
-                    <ComboBox x:Name="CapInput" ItemsSource="{Binding Caps}" SelectedItem="{Binding Cap}" MinWidth="86"/>
+                    <ComboBox x:Name="CapInput" AutomationProperties.Name="Cap" ItemsSource="{Binding Caps}" SelectedItem="{Binding Cap}" MinWidth="86"/>
                 </StackPanel>
                 <Label Content="_Join" Target="{Binding ElementName=JoinInput}" Margin="8,0,0,0"/>
-                <ComboBox x:Name="JoinInput" ItemsSource="{Binding Joins}" SelectedItem="{Binding Join}" MinWidth="86"/>
+                <ComboBox x:Name="JoinInput" AutomationProperties.Name="Join" ItemsSource="{Binding Joins}" SelectedItem="{Binding Join}" MinWidth="86"/>
                 <Button x:Name="ApplyStrokeButton" Content="_Apply stroke" Click="ApplyStroke" Padding="10,4" Margin="10,0,0,0"/>
             </WrapPanel>
             <TextBlock Text="{Binding StrokeError}" Style="{StaticResource EditError}"/>
@@ -68,14 +68,14 @@
         <StackPanel DockPanel.Dock="Top" Margin="12,0,12,10">
             <WrapPanel x:Name="MarkerEditor" IsEnabled="{Binding CanEditStroke}">
                 <Label Content="_Icon" Target="{Binding ElementName=IconInput}"/>
-                <ComboBox x:Name="IconInput" ItemsSource="{Binding Icons}" SelectedItem="{Binding Icon}" MinWidth="86"/>
+                <ComboBox x:Name="IconInput" AutomationProperties.Name="Icon" ItemsSource="{Binding Icons}" SelectedItem="{Binding Icon}" MinWidth="86"/>
                 <Label Content="_Size (px)" Target="{Binding ElementName=MarkerSizeInput}" Margin="8,0,0,0"/>
-                <TextBox x:Name="MarkerSizeInput" Width="60" VerticalContentAlignment="Center"
+                <TextBox x:Name="MarkerSizeInput" AutomationProperties.Name="Size (px)" Width="60" VerticalContentAlignment="Center"
                          Text="{Binding MarkerSizeText, UpdateSourceTrigger=PropertyChanged}"/>
-                <CheckBox x:Name="OrientMarkerInput" Content="Follow _direction" Margin="10,0,0,0"
+                <CheckBox x:Name="OrientMarkerInput" Content="Follow direc_tion" Margin="10,0,0,0"
                           VerticalAlignment="Center" IsChecked="{Binding OrientMarker}"
                           ToolTip="Rotate the icon along the route and smooth turns at corners"/>
-                <Button x:Name="ApplyMarkerButton" Content="Apply _marker" Click="ApplyMarker" Padding="10,4" Margin="10,0,0,0"/>
+                <Button x:Name="ApplyMarkerButton" Content="Apply marke_r" Click="ApplyMarker" Padding="10,4" Margin="10,0,0,0"/>
             </WrapPanel>
             <DockPanel Margin="0,6,0,0">
                 <StackPanel Orientation="Horizontal" IsEnabled="{Binding CanEditStroke}">
@@ -97,7 +97,7 @@
                            Text="{Binding ProgressLabel}"/>
                 <Grid>
                     <StackPanel Orientation="Horizontal" Visibility="{Binding ShowIntroCamera, Converter={StaticResource VisibleWhenTrue}}">
-                        <Button x:Name="PlayPauseButton" Click="TogglePlayback" Width="58"
+                        <Button x:Name="PlayPauseButton" AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}" Click="TogglePlayback" Width="58"
                                 ToolTip="Play at the project frame rate or pause on the current frame">
                             <Button.Style>
                                 <Style TargetType="Button">
@@ -129,7 +129,7 @@
                             </Style>
                         </DockPanel.Style>
                         <Label Content="_Progress" Target="{Binding ElementName=ProgressSlider}"/>
-                        <Slider x:Name="ProgressSlider" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10"
+                        <Slider x:Name="ProgressSlider" AutomationProperties.Name="Progress" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10"
                                 IsMoveToPointEnabled="True" Value="{Binding ProgressPercent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                 VerticalAlignment="Center" ToolTip="Preview distance manually when Intro preview is off"/>
                     </DockPanel>
@@ -167,7 +167,7 @@
                 <Button x:Name="LastFrameButton" Content="Last" Click="SeekLast" Padding="8,3" Margin="4,0,8,0"
                         ToolTip="Seek to the last frame"/>
                 <Label Content="Frame" Target="{Binding ElementName=FrameInput}"/>
-                <TextBox x:Name="FrameInput" Text="{Binding SeekText, UpdateSourceTrigger=PropertyChanged}"
+                <TextBox x:Name="FrameInput" AutomationProperties.Name="Frame" Text="{Binding SeekText, UpdateSourceTrigger=PropertyChanged}"
                          Width="82" VerticalContentAlignment="Center" ToolTip="Enter a zero-based frame number and press Enter"/>
                 <Button x:Name="SeekButton" Content="Go" Click="SeekFrame" Padding="8,3" Margin="4,0,8,0"
                         AutomationProperties.Name="Go to frame"/>
@@ -188,16 +188,16 @@
             <!-- Keep the frame dimensions stable when panning changes the warnings. -->
             <ScrollViewer Height="38" Margin="0,3,0,0" VerticalScrollBarVisibility="Auto">
                 <TextBlock x:Name="LabelWarning" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
-                           Text="{Binding LabelWarning, TargetNullValue='Drag or use arrows to pan. Scroll to zoom at the pointer. Home fits the route. Esc closes.'}"/>
+                           Text="{Binding LabelWarning, TargetNullValue='Press F6 to focus the map. Arrows pan, + and − zoom, Home fits the route. Alt+K opens landmarks. Esc closes.'}"/>
             </ScrollViewer>
         </StackPanel>
         <ScrollViewer x:Name="LandmarkPanel" DockPanel.Dock="Right" Width="270" VerticalScrollBarVisibility="Auto"
                       Visibility="{Binding IsChecked, ElementName=LandmarkToggle, Converter={StaticResource VisibleWhenTrue}}">
             <StackPanel Margin="10,0,8,8">
                 <TextBlock FontWeight="SemiBold" Text="Landmarks"/>
-                <TextBlock TextWrapping="Wrap" Margin="0,4" Text="Click the recorded line or search below. Drag to pan. Choose a visit to preview its progress. Intro preview shows all saved landmarks as the route reaches them."/>
+                <TextBlock TextWrapping="Wrap" Margin="0,4" Text="Click the route or search by coordinates (Alt+O) or distance (Alt+D). Press Enter to search, then Alt+V and the arrow keys to choose a visit."/>
                 <Label Content="Saved landmarks" Target="{Binding ElementName=SavedList}"/>
-                <ComboBox x:Name="SavedList" ItemsSource="{Binding SavedLandmarks}" DisplayMemberPath="Name"
+                <ComboBox x:Name="SavedList" AutomationProperties.Name="Saved landmarks" ItemsSource="{Binding SavedLandmarks}" DisplayMemberPath="Name"
                           SelectedItem="{Binding SelectedLandmark}" IsSynchronizedWithCurrentItem="False"/>
                 <UniformGrid Columns="2" Margin="0,4">
                     <UniformGrid.Resources>
@@ -219,21 +219,26 @@
                             AutomationProperties.Name="Delete landmark" ToolTip="Review the landmark and linked minimaps before deleting."/>
                 </UniformGrid>
                 <UniformGrid Columns="2" Margin="0,6,0,0">
-                    <Label Content="Longitude" Target="{Binding ElementName=Longitude}"/>
+                    <Label Content="L_ongitude" Target="{Binding ElementName=Longitude}"/>
                     <Label Content="Latitude" Target="{Binding ElementName=Latitude}"/>
-                    <TextBox Name="Longitude" Text="{Binding LongitudeInput, UpdateSourceTrigger=PropertyChanged}"/>
-                    <TextBox Name="Latitude" Text="{Binding LatitudeInput, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBox Name="Longitude" AutomationProperties.Name="Longitude" Text="{Binding LongitudeInput, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBox Name="Latitude" AutomationProperties.Name="Latitude" Text="{Binding LatitudeInput, UpdateSourceTrigger=PropertyChanged}"/>
                 </UniformGrid>
                 <Button Content="Find coordinates (within 10 m)" Click="FindCoordinates" Padding="4,3" Margin="0,4"/>
-                <Label Content="Distance from start (m)" Target="{Binding ElementName=Metres}"/>
+                <Label Content="_Distance from start (m)" Target="{Binding ElementName=Metres}"/>
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Content="Find distance" Click="FindDistance" Padding="6,3" Margin="4,0,0,0"/>
-                    <TextBox Name="Metres" Text="{Binding DistanceInput, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBox Name="Metres" AutomationProperties.Name="Distance from start (m)" Text="{Binding DistanceInput, UpdateSourceTrigger=PropertyChanged}"/>
                 </DockPanel>
                 <Label Content="_Visits in route order" Target="{Binding ElementName=VisitList}"/>
-                <ListBox x:Name="VisitList" ItemsSource="{Binding Visits}" SelectedItem="{Binding SelectedVisit}"
+                <ListBox TextSearch.TextPath="Description" IsTabStop="True" KeyboardNavigation.TabNavigation="Once" x:Name="VisitList" AutomationProperties.Name="Visits in route order" ItemsSource="{Binding Visits}" SelectedItem="{Binding SelectedVisit}"
                          IsSynchronizedWithCurrentItem="False" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          MaxHeight="150" MinHeight="36">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="AutomationProperties.Name" Value="{Binding Description}"/>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Margin="1,3"/>
@@ -243,7 +248,7 @@
                 <TextBlock Text="{Binding LandmarkHint}" TextWrapping="Wrap" Margin="0,6" AutomationProperties.LiveSetting="Polite"/>
                 <StackPanel IsEnabled="{Binding CanEditStroke}">
                     <Label Content="Landmark _name" Target="{Binding ElementName=LandmarkNameInput}"/>
-                    <TextBox Name="LandmarkNameInput" Text="{Binding LandmarkName, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBox Name="LandmarkNameInput" AutomationProperties.Name="Landmark name" Text="{Binding LandmarkName, UpdateSourceTrigger=PropertyChanged}"/>
                     <Button Name="CreateLandmarkButton" Content="Add landmark" Click="AddLandmark" Padding="6,4" Margin="0,6"/>
                 </StackPanel>
                 <Separator Margin="0,10"/>
@@ -252,8 +257,13 @@
                 <Button Name="NewMinimapButton" Content="New _minimap…" Click="NewMinimap"
                         IsEnabled="{Binding CanEditStroke}" Padding="6,4"/>
                 <Label Content="Project minimaps" Target="{Binding ElementName=MinimapList}"/>
-                <ComboBox Name="MinimapList" ItemsSource="{Binding SavedMinimaps}" TextSearch.TextPath="Name"
+                <ComboBox Name="MinimapList" AutomationProperties.Name="Project minimaps" ItemsSource="{Binding SavedMinimaps}" TextSearch.TextPath="Name"
                           SelectedItem="{Binding SelectedMinimap}" IsSynchronizedWithCurrentItem="False">
+                    <ComboBox.ItemContainerStyle>
+                        <Style TargetType="ComboBoxItem">
+                            <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
+                        </Style>
+                    </ComboBox.ItemContainerStyle>
                     <ComboBox.ItemTemplate>
                         <DataTemplate>
                             <DockPanel>
@@ -321,8 +331,8 @@
                 <TextBlock TextWrapping="Wrap" Text="{Binding LayerHelp}"/>
             </StackPanel>
         </ScrollViewer>
-        <Grid x:Name="Surface" ClipToBounds="True" Cursor="Hand"
-              Focusable="True" AutomationProperties.Name="Route map"
+        <views:RouteSurface x:Name="Surface" ClipToBounds="True" Cursor="Hand"
+              Focusable="True" AutomationProperties.Name="Route map" AutomationProperties.HelpText="Arrow keys pan, plus and minus zoom, Home fits the route. Alt+K opens landmarks."
               SizeChanged="SurfaceChanged" MouseWheel="Wheel" MouseLeftButtonDown="BeginDrag"
               MouseLeftButtonUp="EndDrag" MouseMove="Drag" LostMouseCapture="StopDrag">
             <Grid.Background>
@@ -348,6 +358,10 @@
                     </Style>
                 </views:SafeAreaGuides.Style>
             </views:SafeAreaGuides>
-        </Grid>
+            <Border IsHitTestVisible="False" BorderThickness="1" BorderBrush="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"
+                    Visibility="{Binding IsKeyboardFocused, ElementName=Surface, Converter={StaticResource VisibleWhenTrue}}">
+                <Border BorderThickness="2" BorderBrush="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}"/>
+            </Border>
+        </views:RouteSurface>
     </DockPanel>
 </Window>

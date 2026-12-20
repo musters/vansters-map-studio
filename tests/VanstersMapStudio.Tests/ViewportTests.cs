@@ -181,7 +181,7 @@ public sealed class ViewportTests
                         var cameraToggle = Assert.IsType<CheckBox>(window.FindName("CameraToggle"));
                         var cameraSlider = Assert.IsType<Slider>(window.FindName("CameraSlider"));
                         var panel = Assert.IsType<DockPanel>(window.Content);
-                        var surface = Assert.IsType<Grid>(window.FindName("Surface"));
+                        var surface = Assert.IsType<RouteSurface>(window.FindName("Surface"));
                         System.Windows.Size Layout()
                         {
                             var available = new System.Windows.Size(940, 638);

@@ -11,7 +11,7 @@
             <TextBlock Text="{Binding Error}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
             <DockPanel Margin="0,8,0,0">
                 <Button Content="_Preview" Click="Refresh" IsEnabled="{Binding Ready}" Padding="14,5" DockPanel.Dock="Left"/>
-                <Button Content="Check si_ze…" DockPanel.Dock="Left" Margin="6,0" Padding="8,5" Click="CheckSize"
+                <Button Content="Ch_eck size…" DockPanel.Dock="Left" Margin="6,0" Padding="8,5" Click="CheckSize"
                         ToolTip="Estimate memory and disk space at the PNG dimensions."/>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button IsCancel="True" Content="Close" Padding="14,5"/>
@@ -20,7 +20,7 @@
                 </StackPanel>
             </DockPanel>
         </StackPanel>
-        <TabControl Name="PreviewTabs">
+        <TabControl Name="PreviewTabs" AutomationProperties.Name="Minimap and overlay placement">
             <TabItem Header="_Minimap">
                 <DockPanel Margin="8">
                     <ScrollViewer DockPanel.Dock="Top" MaxHeight="320" VerticalScrollBarVisibility="Auto">
@@ -28,34 +28,34 @@
                             <TextBlock Text="{Binding Anchor}" ToolTip="{Binding Anchor}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                             <StackPanel IsEnabled="{Binding CanEdit}">
                                 <Label Content="_Name" Target="{Binding ElementName=NameInput}"/>
-                                <TextBox Name="NameInput" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
+                                <TextBox Name="NameInput" AutomationProperties.Name="Name" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
                                 <UniformGrid Columns="2" Margin="0,4">
                                     <DockPanel Margin="0,0,8,0">
                                         <Label Content="_Width (px)" Target="{Binding ElementName=WidthInput}"/>
-                                        <TextBox Name="WidthInput" Text="{Binding Width, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
+                                        <TextBox Name="WidthInput" AutomationProperties.Name="Width (px)" Text="{Binding Width, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
                                     </DockPanel>
                                     <DockPanel>
                                         <Label Content="_Height (px)" Target="{Binding ElementName=HeightInput}"/>
-                                        <TextBox Name="HeightInput" Text="{Binding Height, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
+                                        <TextBox Name="HeightInput" AutomationProperties.Name="Height (px)" Text="{Binding Height, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
                                     </DockPanel>
                                 </UniformGrid>
                                 <UniformGrid Columns="3" Margin="0,2">
                                     <StackPanel Margin="0,0,6,0">
                                         <Label Content="_Opacity (%)" Target="{Binding ElementName=OpacityInput}"/>
-                                        <TextBox Name="OpacityInput" Text="{Binding Opacity, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
+                                        <TextBox Name="OpacityInput" AutomationProperties.Name="Opacity (%)" Text="{Binding Opacity, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
                                     </StackPanel>
                                     <StackPanel Margin="0,0,6,0">
                                         <Label Content="_Radius (px)" Target="{Binding ElementName=RadiusInput}"/>
-                                        <TextBox Name="RadiusInput" Text="{Binding Radius, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
+                                        <TextBox Name="RadiusInput" AutomationProperties.Name="Radius (px)" Text="{Binding Radius, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
                                     </StackPanel>
                                     <StackPanel>
                                         <Label Content="Paddin_g (px)" Target="{Binding ElementName=PaddingInput}"/>
-                                        <TextBox Name="PaddingInput" Text="{Binding Padding, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
+                                        <TextBox Name="PaddingInput" AutomationProperties.Name="Padding (px)" Text="{Binding Padding, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
                                     </StackPanel>
                                 </UniformGrid>
                                 <DockPanel Margin="0,6,0,4">
                                     <Label Content="Label _density" Target="{Binding ElementName=DensityInput}"/>
-                                    <ComboBox Name="DensityInput" ItemsSource="{Binding Densities}" SelectedItem="{Binding Density}"/>
+                                    <ComboBox Name="DensityInput" AutomationProperties.Name="Label density" ItemsSource="{Binding Densities}" SelectedItem="{Binding Density}"/>
                                 </DockPanel>
                                 <TextBlock TextWrapping="Wrap" Text="The checkerboard shows transparency. Opacity (0–100%) affects the background and terrain. Set radius to zero for square corners. Padding moves content inward. Full includes the description. Name shows just the name. None hides the visit text. Required credits stay visible. Check the lower left for overlap before export."/>
                                 <CheckBox Name="LocalCamera" Content="_Local zoom around the visit" Margin="0,8,0,4"
@@ -64,15 +64,15 @@
                                 <UniformGrid Columns="3" IsEnabled="{Binding Local}" Margin="0,4">
                                     <StackPanel Margin="0,0,6,0">
                                         <Label Content="_Zoom (×)" Target="{Binding ElementName=ZoomInput}"/>
-                                        <TextBox Name="ZoomInput" Text="{Binding Zoom, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
+                                        <TextBox Name="ZoomInput" AutomationProperties.Name="Zoom (×)" Text="{Binding Zoom, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
                                     </StackPanel>
                                     <StackPanel Margin="0,0,6,0">
                                         <Label Content="Marker _X (%)" Target="{Binding ElementName=MarkerXInput}"/>
-                                        <TextBox Name="MarkerXInput" Text="{Binding MarkerX, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
+                                        <TextBox Name="MarkerXInput" AutomationProperties.Name="Marker X (%)" Text="{Binding MarkerX, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
                                     </StackPanel>
                                     <StackPanel>
                                         <Label Content="Marker _Y (%)" Target="{Binding ElementName=MarkerYInput}"/>
-                                        <TextBox Name="MarkerYInput" Text="{Binding MarkerY, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
+                                        <TextBox Name="MarkerYInput" AutomationProperties.Name="Marker Y (%)" Text="{Binding MarkerY, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
                                     </StackPanel>
                                 </UniformGrid>
                             </StackPanel>
@@ -102,15 +102,15 @@
                             <UniformGrid Columns="3" Margin="0,6">
                                 <StackPanel Margin="0,0,6,0">
                                     <Label Content="_Scale (%)" Target="{Binding ElementName=ScaleInput}"/>
-                                    <TextBox Name="ScaleInput" Padding="4" Text="{Binding Placement.Scale, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <TextBox Name="ScaleInput" AutomationProperties.Name="Scale (%)" Padding="4" Text="{Binding Placement.Scale, UpdateSourceTrigger=PropertyChanged}"/>
                                 </StackPanel>
                                 <StackPanel Margin="0,0,6,0">
-                                    <Label Content="From _left (%)" Target="{Binding ElementName=LeftInput}"/>
-                                    <TextBox Name="LeftInput" Padding="4" Text="{Binding Placement.FromLeft, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <Label Content="From le_ft (%)" Target="{Binding ElementName=LeftInput}"/>
+                                    <TextBox Name="LeftInput" AutomationProperties.Name="From left (%)" Padding="4" Text="{Binding Placement.FromLeft, UpdateSourceTrigger=PropertyChanged}"/>
                                 </StackPanel>
                                 <StackPanel>
                                     <Label Content="From _bottom (%)" Target="{Binding ElementName=BottomInput}"/>
-                                    <TextBox Name="BottomInput" Padding="4" Text="{Binding Placement.FromBottom, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <TextBox Name="BottomInput" AutomationProperties.Name="From bottom (%)" Padding="4" Text="{Binding Placement.FromBottom, UpdateSourceTrigger=PropertyChanged}"/>
                                 </StackPanel>
                             </UniformGrid>
                             <TextBlock Text="{Binding Placement.Summary}" TextWrapping="Wrap" FontWeight="SemiBold"

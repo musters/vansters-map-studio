@@ -35,6 +35,28 @@ dotnet test --configuration Release --no-build
 
 The tests use the Release binaries produced by the build. If restore reports a lock mismatch, compare project references and lock files with the [dependency inventory](DEPENDENCIES.md) before updating them.
 
+## Keyboard navigation
+
+Press **Tab** or **Shift+Tab** to move between controls. A two-tone outline marks keyboard focus. Use **Space** to toggle a checkbox or press a focused button. **Alt+Down** opens a combo box. Press **Esc** to dismiss the list before closing its window.
+
+| Task | Keys |
+| --- | --- |
+| New, open or save a project | Ctrl+N, Ctrl+O, Ctrl+S |
+| Import a recording after saving | Alt+F, then I |
+| Move between Project explorer, Open map, Timeline and Properties | F6 forward, Shift+F6 backward. Unavailable controls are skipped. |
+| Jump to a section in Properties | In Project explorer, focus its button and press Space. |
+| Resize a pane | Tab to its divider and use the arrow keys. |
+| Scrub the timeline | Focus the slider and use Left, Right, Home or End. |
+| Open the map and return focus to its canvas | Alt+M from the workspace, then F6 in the map window |
+| Edit layers or open landmarks | Alt+Y or Alt+K in the map window |
+| Apply a marker or create a minimap | Alt+R for the marker. Alt+M in the open Landmarks panel for a minimap. |
+| Open export | Ctrl+Shift+E. Choose an output with the arrow keys. |
+| Request cancellation while exporting | Esc. Wait for cleanup and the final status. |
+
+For a keyboard-only landmark, open **Landmarks**, press **Alt+O**, type longitude, press **Tab**, type latitude and press **Enter**. Alternatively, press **Alt+D**, enter metres from the start and press **Enter**. Press **Alt+V** and use the arrow keys to choose the correct visit. Press **Alt+N** to name it, then **Tab** and **Space** to add it. Close the map with **Esc** and save with **Ctrl+S**.
+
+For a minimap, enter marker X and Y percentages and use the **Overlay placement** tab for numeric scale and offsets. These preview offsets stay out of exported images. In the rights review, read the terms with the scrolling keys before tabbing to the confirmation and action buttons.
+
 ## Create an adventure project
 
 Select **New adventure project** on the welcome screen or choose **File → New adventure project**. Enter a project name, map title and region. Choose Hiking, Canoeing or Road trip. Leave the date blank or enter a calendar date in `YYYY-MM-DD` format.
@@ -302,7 +324,7 @@ The [route-only map](src/VanstersMapStudio.Core/Rendering/RouteOnlyMap.cs) works
 
 | Action | Mouse | Keyboard |
 | --- | --- | --- |
-| Pan | Drag the map | Arrow keys |
+| Pan | Drag the map | F6 to focus the map, then arrow keys |
 | Zoom | Scroll at the location to keep fixed | + or − at the centre |
 | Restore the full route | **Fit route** | Home |
 | Previous or next map view | **←** or **→** beside Landmarks | Alt+Left or Alt+Right |
@@ -313,7 +335,7 @@ The status line shows the UTM grid's EPSG code and metres per rendered pixel. Th
 ### Create a landmark
 
 1. Choose **Open map → Landmarks** (Alt+K). Click the recorded line, enter WGS84 longitude and latitude in decimal degrees and choose **Find coordinates**, or enter metres from the start and choose **Find distance**. Searching leaves intro preview.
-2. Check **Visits in route order**. Each result shows the segment, sample interval, cumulative metres and UTC time when available. A single match is selected automatically. For multiple matches, press Alt+V and use the arrow keys to choose a visit. The gold star and red progress line show where that visit falls on the trip.
+2. Check **Visits in route order**. Each result shows the segment, sample interval, cumulative metres and UTC time when available. A single match is selected automatically. For multiple matches, press Alt+V and use the arrow keys to choose a visit. Press F6 to return to the map without closing Landmarks. The gold star and red progress line show where that visit falls on the trip.
 3. Press Alt+N, enter a name, then press Tab and Space to **Add landmark**. Close the map and press **Ctrl+S** to save the project.
 
 Clicks search within 10 rendered pixels. Coordinate searches use a 10 m radius. Zoom in or use distance to narrow crowded results. A gap adds no travel distance. Its two ends can appear at the same distance, each on its own segment. The space between them is never selectable as a route leg.

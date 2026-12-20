@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Input;
 using Microsoft.Win32;
 using VanstersMapStudio.Core;
 using VanstersMapStudio.Export;
@@ -66,6 +67,16 @@ public partial class ExportWindow : Window
         MessageBox.Show(this, string.Join(Environment.NewLine, estimate.Warnings) +
             $"\n\n{estimate.Size.Width} × {estimate.Size.Height} px. Continue?",
             "Check output size", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+        if (!e.Handled && !_model.Ready && e.Key == Key.Escape)
+        {
+            _model.Progress?.RequestCancel();
+            e.Handled = true;
+        }
+    }
 
     protected override void OnClosing(CancelEventArgs e)
     {
