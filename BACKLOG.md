@@ -2067,6 +2067,219 @@ REQ-036 checks encoded bytes, dimensions, pixel count, decoded size and the cach
 
 **Manual checks** — No live desktop check performed. REQ-092 and REQ-091 exercised the production PNG encoder and dialog model for stills and sequences. REQ-089 verified missing tool and transparency handling and compared both video modes with real FFmpeg. Keep open for real ffprobe verification. The coordinator returns a committed result only after validation and publication.
 
+## Manual testing follow-up — 2026-12-20
+
+Priorities and scheduling are pending review. These additions leave the current P0 sequence unchanged.
+
+### REQ-130 --- File menu exit
+
+**Priority:** TBD\
+**Status:** Open\
+**Dependencies:** REQ-105
+
+**Requirement:** Add File → Exit with X as the access key (WPF E_xit).
+
+**Acceptance criteria:**
+
+- [ ] Opening File and pressing X exits through the usual window-close flow. Cancel or a failed save keeps the project open.
+
+### REQ-131 --- Close project
+
+**Priority:** TBD\
+**Status:** Open\
+**Dependencies:** REQ-104
+
+**Requirement:** Add File → Close Project to return to the main screen without exiting.
+
+**Acceptance criteria:**
+
+- [ ] With a project open, honor save, discard and cancel. On successful close stop playback, release project resources and clear the workspace. A new or existing project can then be opened.
+
+### REQ-132 --- Main screen visuals
+
+**Priority:** TBD\
+**Status:** Open\
+**Dependencies:** REQ-131
+
+**Requirement:** Give the no-project screen more visual content. Artwork and layout are TBD.
+
+**Acceptance criteria:**
+
+- [ ] Agree on a design before implementation. Verify it on startup and after closing a project, with New and Open easy to find at supported display scales.
+
+### REQ-133 --- Workspace toolbar and menus
+
+**Priority:** TBD\
+**Status:** Open\
+**Dependencies:** REQ-104, REQ-105
+
+**Requirement:** Move all left-side buttons to the toolbar. Mirror their functionality in View. Order the top-level menus File, Edit, View, Settings, Help.
+
+**Acceptance criteria:**
+
+- [ ] Inventory each existing left-side action and verify its toolbar and View commands share behavior, availability and keyboard access. Keep commands reachable at narrow widths.
+
+### REQ-134 --- Help and About
+
+**Priority:** TBD\
+**Status:** Open\
+**Dependencies:** REQ-133
+
+**Requirement:** Add Help → Help and Help → About, each with a separate dialog.
+
+**Acceptance criteria:**
+
+- [ ] Help opens local guidance offline. About identifies Vansters Map Studio and shows the application version from the build. Both dialogs support keyboard dismissal.
+
+### REQ-135 --- Project notification bar
+
+**Priority:** TBD\
+**Status:** Open\
+**Dependencies:** REQ-133, REQ-108
+
+**Requirement:** Move the “Keep .vmsproj and Assets private” reminder from the left pane to a reusable full-width bar directly below the toolbar. Support size, performance and licensing warnings too.
+
+**Acceptance criteria:**
+
+- [ ] Show the privacy reminder for a new project without a .vmsproj path. Keep it after a canceled or failed first save, remove it after success and omit it for previously saved projects with unsaved edits.
+- [ ] A right-aligned × dismisses the reminder for that project lifetime only. Other warnings and subsequent new projects remain eligible.
+- [ ] Use accessible black text on yellow-orange, with keyboard dismissal and readable contrast in high contrast mode. Start at one row, wrap up to three rows and scroll vertically beyond three.
+
+### REQ-136 --- GPX assets in Properties
+
+**Priority:** TBD\
+**Status:** Open\
+**Dependencies:** REQ-104
+
+**Requirement:** Move GPX asset information from the left pane into Properties.
+
+**Acceptance criteria:**
+
+- [ ] Verify imported and reopened GPX details, including asset status and any recovery actions, remain accessible.
+
+### REQ-137 --- Properties visibility and shortcut
+
+**Priority:** TBD\
+**Status:** Open\
+**Dependencies:** REQ-104, REQ-105
+
+**Requirement:** Add a top-right × to temporarily hide Properties. Reopen or focus it with View → Properties or F4, matching [Visual Studio Properties Window](https://learn.microsoft.com/en-us/visualstudio/ide/default-keyboard-shortcuts-in-visual-studio?view=visualstudio).
+
+**Acceptance criteria:**
+
+- [ ] Show command availability and shortcut consistently. Hiding and reopening preserves selection and edits. Verify keyboard focus and avoid conflicts with Alt+F4.
+
+### REQ-138 --- Contextual Properties and editor layout
+
+**Priority:** TBD\
+**Status:** Open\
+**Dependencies:** REQ-137
+
+**Requirement:** Offer Properties on applicable map, route, timeline, title and other asset context menus. Evaluate integrating Open Map into the main editor and using a separate animation Preview dialog with Export.
+
+**Acceptance criteria:**
+
+- [ ] Record the layout decision before changing the editor. For each applicable item, right-click or keyboard context menu opens the correct inspector or focuses the item in the relevant editor, including when Properties was hidden.
+- [ ] If integrated, retain existing editing tools and verify Preview plays the animation and invokes the shared export flow.
+
+### REQ-139 --- Application icon
+
+**Priority:** TBD\
+**Status:** Open\
+**Dependencies:** REQ-002
+
+**Requirement:** Provide a Windows application icon. Preferred artwork is the existing circular yellow and black hiking position marker.
+
+**Acceptance criteria:**
+
+- [ ] Confirm artwork choice and usage rights. Check legibility in Explorer, window chrome and taskbar at small and large sizes.
+
+### REQ-140 --- Bevel route joins by default
+
+**Priority:** TBD\
+**Status:** Open\
+**Dependencies:** REQ-050
+
+**Requirement:** Default new routes to Bevel joins to trim spikes at abrupt turns. Manual testing found the existing Bevel option resolves the jagged edges.
+
+**Acceptance criteria:**
+
+- [ ] Ask for the user’s screenshot when starting this item. Compare sharp turns in editor, preview and export. Preserve existing saved join choices and allow other joins.
+
+### REQ-141 --- Route and map colors in Properties
+
+**Priority:** TBD\
+**Status:** Open\
+**Dependencies:** REQ-049, REQ-137
+
+**Requirement:** Expose route and map color controls in Properties.
+
+**Acceptance criteria:**
+
+- [ ] Verify independent changes update the editor, preview and export consistently, support undo and redo and survive save and reopen.
+
+### REQ-142 --- Font choices and licensing guidance
+
+**Priority:** TBD\
+**Status:** Open\
+**Dependencies:** REQ-124, REQ-134, REQ-135
+
+**Requirement:** Move Maps Fonts and Usage licensing guidance from Properties to Help. Explain default and example fonts and let users select custom fonts they download and install locally.
+
+**Acceptance criteria:**
+
+- [ ] Verify a user-installed font in preview and export, including save, reopen and missing-font fallback. Preserve font identity and rights checks without automatic downloads or redistribution.
+- [ ] Use the notification bar to remind users to check video usage rights for each publication destination. Keep required source credits and approval checks intact.
+
+### REQ-143 --- Toolbar Export
+
+**Priority:** TBD\
+**Status:** Open\
+**Dependencies:** REQ-133, REQ-129
+
+**Requirement:** Add an Export button to the toolbar.
+
+**Acceptance criteria:**
+
+- [ ] Verify it uses the existing export dialog, command availability, validation, rights review and overwrite safeguards.
+
+### REQ-144 --- Editor and preview labels
+
+**Priority:** TBD\
+**Status:** Open\
+**Dependencies:** REQ-104
+
+**Requirement:** Hide hike title and location labels on the editing map while retaining them in the composed preview and output.
+
+**Acceptance criteria:**
+
+- [ ] Verify the labels remain editable and that switching views neither deletes them nor changes saved visibility or export placement.
+
+### REQ-145 --- Moving marker speed
+
+**Priority:** TBD\
+**Status:** Open\
+**Dependencies:** REQ-073
+
+**Requirement:** Add a discoverable speed control in the map editor so users can slow the current marker animation.
+
+**Acceptance criteria:**
+
+- [ ] Verify slower and faster settings over the same route, with clear units or duration feedback. Preserve the setting on reopen and match timing across playback, scrubbing and export.
+
+### REQ-146 --- Manual GPX segment ordering
+
+**Priority:** TBD\
+**Status:** Open\
+**Dependencies:** REQ-021, REQ-026
+
+**Requirement:** Let users rearrange out-of-order GPX segments to correct playback jumps. Reported example is Hermit Lake from the Nastawgan Trails website.
+
+**Acceptance criteria:**
+
+- [ ] Use a synthetic out-of-order fixture. Show the order and segment endpoints, allow keyboard reordering, undo and restore of source order. Keep original GPX bytes and points within each segment intact.
+- [ ] Persist order across reopen. Verify preview and export follow it without drawing or counting artificial gap connections. Preserve landmark and timeline associations or surface conflicts before applying changes.
+
 ## Remaining decisions and validation
 
 - Verify Windows offscreen rendering, text quality, deployment and resource use with representative synthetic fixtures. Escalate shortcomings for review before considering any third-party library.
