@@ -1917,7 +1917,13 @@ REQ-036 checks encoded bytes, dimensions, pixel count, decoded size and the cach
 **Acceptance criteria:**
 
 - [ ] Cancel and undo restore the previous route and links. No automatic nearest-crossing reassignment occurs. Unresolved compositions cannot export.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification so far (REQ-123)** — [Replace a recorded GPX](README.md#replace-a-recorded-gpx) keeps the active recording intact while each affected visit is unresolved. The review lists linked minimaps and requires an explicit assignment or removal before copying the new recording. [Replacement tests](tests/VanstersMapStudio.Tests/RecordingReplacementTests.cs) covered the compiled WPF dialog, repeated crossings, standalone and linked maps, cancellation, stale reviews, read-only access, incompatible place labels, one-step undo and redo, bounded recording history, save/reopen and rejection of stale minimap visits by the snapshot. Locked restore passed. Release built with no warnings and all 513 tests passed twice with no skips.
+
+**Manual checks** — No live desktop check performed. Tests used synthetic GPX files and an offscreen dialog.
+
+**Remaining** — Unresolved proposals cannot become active compositions. Keep open for an end-to-end check that the export coordinator and PNG workflow reject stale or unresolved visits before publication under REQ-129 and REQ-092.
 
 ### REQ-124 --- Font availability and reproducibility
 

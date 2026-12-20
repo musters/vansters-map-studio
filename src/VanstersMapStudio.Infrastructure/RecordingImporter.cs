@@ -11,11 +11,24 @@ namespace VanstersMapStudio.Infrastructure;
 [SupportedOSPlatform("windows")]
 public sealed class RecordingImporter : IRecordingImporter
 {
-    public Task<RecordingImport> ImportAsync(string path, string projectFolder, ProjectGrid? grid,
-        ResourceLimits limits, CancellationToken token) => Task.Run(async () =>
+    public async Task<RecordingImport> ImportAsync(string path, string projectFolder, ProjectGrid? grid,
+        ResourceLimits limits, CancellationToken token) =>
+        await ReviewAsync(path, projectFolder, grid, limits, _ => Task.FromResult(true), token)
+            ?? throw new InvalidOperationException("Recording import was declined.");
+
+    public async Task<RecordingImport?> ReviewAsync(string path, string projectFolder, ProjectGrid? grid,
+        ResourceLimits limits, Func<RecordedGpx, Task<bool>> review, CancellationToken token)
     {
-        // Deny writes and replacement between validation and copying the original.
-        await using var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        // Hold the same read handle through review. No managed file exists until confirmation.
+        await using var input = await Task.Run(() =>
+            new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read), token);
+        var recording = await Task.Run(() => Read(input, grid, limits, token), token);
+        if (!await review(recording)) return null;
+        return await Task.Run(() => CopyAsync(input, projectFolder, recording, limits, token), token);
+    }
+
+    private static RecordedGpx Read(Stream input, ProjectGrid? grid, ResourceLimits limits, CancellationToken token)
+    {
         var recording = GpxReader.Read(input, limits, token);
         if (grid != null)
         {
@@ -27,6 +40,12 @@ public sealed class RecordingImporter : IRecordingImporter
                     projection.Project(point);
                 }
         }
+        return recording;
+    }
+
+    private static async Task<RecordingImport> CopyAsync(Stream input, string projectFolder, RecordedGpx recording,
+        ResourceLimits limits, CancellationToken token)
+    {
         var source = new MapSource
         {
             Id = Guid.NewGuid(), Origin = SourceOrigin.UserRecording, Provider = "User recording",
@@ -38,5 +57,5 @@ public sealed class RecordingImporter : IRecordingImporter
         var asset = await ManagedAssetStore.StoreAsync(files, limits, input, source.Id, AssetKind.Gpx, null, token)
             .ConfigureAwait(false);
         return new RecordingImport(recording, source, asset);
-    }, token);
+    }
 }

@@ -33,21 +33,42 @@ public sealed class EditHistory<T>(T initial) where T : notnull
         else _index++;
     }
 
+    internal void TrimOldestWhileOverBudget(Func<T, bool> retain)
+    {
+        for (int i = _index - 1; i >= 0; i--)
+        {
+            if (retain(_entries[i].Value)) continue;
+            _entries.RemoveRange(0, i + 1);
+            _index -= i + 1;
+            break;
+        }
+    }
+
+    internal void Transform(Func<T, T> change)
+    {
+        for (int i = 0; i < _entries.Count; i++)
+            _entries[i] = (_entries[i].Version, change(_entries[i].Value));
+    }
+
     public T Undo() => CanUndo ? _entries[--_index].Value : Current;
     public T Redo() => CanRedo ? _entries[++_index].Value : Current;
 }
 
 public sealed partial class AdventureProject
 {
-    // Share immutable edit values only. Recordings, native images, managed files
-    // and commercial approvals have independent lifetimes outside edit history.
+    // Share the immutable recording across edits. Imports and approvals remain registered
+    // when undo switches the active recording and its associations.
+    private sealed record ActiveRoute(Guid? Id, RecordedGpx? Recording,
+        ImmutableArray<ImmutableArray<Geography.Wgs84Point>> Segments);
+    private ActiveRoute CaptureRoute() => new(RecordingAssetId, Recording, RouteSegments);
+
     private sealed record EditState(MapTheme Defaults, ThemeOverrides Overrides, MapLabels Labels,
         SafeMargins Margins, LayerSettings Layers, ImmutableArray<Landmark> Landmarks, ImmutableArray<Minimap> Minimaps,
         Guid? Icon, ReferencePreviewPermission? Permission, ProjectOutput Output,
-        RouteProcessingSettings Processing);
+        RouteProcessingSettings Processing, ActiveRoute Route);
 
     private EditState CaptureEdits() => new(Theme.Defaults, Theme.Overrides, Labels, Margins, Layers,
-        Landmarks, Minimaps, IconAssetId, ReferencePermission, Output, Processing);
+        Landmarks, Minimaps, IconAssetId, ReferencePermission, Output, Processing, CaptureRoute());
 
     public sealed class History(AdventureProject project)
     {
@@ -59,6 +80,31 @@ public sealed partial class AdventureProject
         public bool Restoring { get; private set; }
         private bool _draggingLayer;
         private long? _lastLayerChange;
+
+        // First import has always been independent of project undo. Earlier style
+        // edits must still target that recording after a replacement is undone.
+        public void IncludeFirstImport()
+        {
+            var route = project.CaptureRoute();
+            lock (_edits) _edits.Transform(state => state.Route.Segments.IsEmpty ? state with { Route = route } : state);
+        }
+
+        // Count each immutable recording once. Keep the immediately preceding
+        // route even when the user has lowered the sample limit since opening it.
+        public void LimitPreviousRecordings(int sampleBudget)
+        {
+            lock (_edits)
+            {
+                var seen = new HashSet<Guid?> { _edits.Current.Route.Id };
+                long retained = 0;
+                _edits.TrimOldestWhileOverBudget(state =>
+                {
+                    if (!seen.Add(state.Route.Id)) return true;
+                    retained += state.Route.Recording?.SampleCount ?? 0;
+                    return seen.Count == 2 || retained <= sampleBudget;
+                });
+            }
+        }
 
         public void SetLayerDrag(bool active)
         {
@@ -108,6 +154,9 @@ public sealed partial class AdventureProject
     private void RestoreEdits(EditState state)
     {
         var before = CaptureEdits();
+        RecordingAssetId = state.Route.Id;
+        Recording = state.Route.Recording;
+        _segments = state.Route.Segments;
         Labels = state.Labels;
         Margins = state.Margins;
         Landmarks = state.Landmarks;
@@ -120,6 +169,7 @@ public sealed partial class AdventureProject
             ? state.Layers with { ReferenceRoute = new(false, state.Layers.ReferenceRoute.OpacityPercent) }
             : state.Layers;
         Theme.Apply(state.Defaults, state.Overrides);
+        if (state.Route != before.Route) RecordingChanged?.Invoke(this, EventArgs.Empty);
         if (Labels != before.Labels) LabelsChanged?.Invoke(this, EventArgs.Empty);
         if (Margins != before.Margins) MarginsChanged?.Invoke(this, EventArgs.Empty);
         if (Landmarks != before.Landmarks) LandmarksChanged?.Invoke(this, EventArgs.Empty);

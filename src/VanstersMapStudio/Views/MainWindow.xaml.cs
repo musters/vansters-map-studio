@@ -171,7 +171,11 @@ public partial class MainWindow : Window
     }
 
     public static RoutedUICommand ImportGpx { get; } = new("Import recorded GPX", nameof(ImportGpx), typeof(MainWindow));
+    public static RoutedUICommand ReplaceGpx { get; } = new("Replace recorded GPX", nameof(ReplaceGpx), typeof(MainWindow));
     private CancellationTokenSource? _importing;
+
+    private void CanReplaceRecording(object sender, CanExecuteRoutedEventArgs e) =>
+        e.CanExecute = _settingsLoaded && _model.CanReplaceRecording;
 
     private void CanImportRecording(object sender, CanExecuteRoutedEventArgs e) =>
         e.CanExecute = _settingsLoaded && _model.CanImport;
@@ -180,16 +184,21 @@ public partial class MainWindow : Window
 
     private async void ImportRecording(object sender, ExecutedRoutedEventArgs e)
     {
+        bool replace = e.Command == ReplaceGpx;
         var dialog = new OpenFileDialog
         {
-            Title = "Import your own recorded track", Filter = "GPS Exchange Format (*.gpx)|*.gpx"
+            Title = replace ? "Choose your replacement recording" : "Import your own recorded track", Filter = "GPS Exchange Format (*.gpx)|*.gpx"
         };
         if (dialog.ShowDialog(this) != true) return;
         using var cancellation = new CancellationTokenSource();
         _importing = cancellation;
         try
         {
-            var import = _model.ImportRecordingAsync(dialog.FileName, cancellation.Token);
+            var import = replace
+                ? _model.ReplaceRecordingAsync(dialog.FileName, review =>
+                    System.Threading.Tasks.Task.FromResult(new RecordingReplacementWindow(review) { Owner = this }.ShowDialog() == true),
+                    cancellation.Token)
+                : _model.ImportRecordingAsync(dialog.FileName, cancellation.Token);
             CommandManager.InvalidateRequerySuggested();
             await import;
         }

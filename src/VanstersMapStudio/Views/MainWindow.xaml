@@ -22,6 +22,7 @@
         <CommandBinding Command="{x:Static views:MainWindow.OpenMap}" CanExecute="CanOpenMap" Executed="ShowMap"/>
         <CommandBinding Command="{x:Static views:MainWindow.CollapsePositions}" CanExecute="CanCollapse" Executed="Collapse"/>
         <CommandBinding Command="{x:Static views:MainWindow.ResetProcessing}" CanExecute="CanReset" Executed="Reset"/>
+        <CommandBinding Command="{x:Static views:MainWindow.ReplaceGpx}" CanExecute="CanReplaceRecording" Executed="ImportRecording"/>
         <CommandBinding Command="{x:Static views:MainWindow.ImportGpx}" CanExecute="CanImportRecording" Executed="ImportRecording"/>
         <CommandBinding Command="ApplicationCommands.Open" CanExecute="CanOpenProject" Executed="OpenProject"/>
         <CommandBinding Command="ApplicationCommands.Save" CanExecute="CanSaveProject" Executed="SaveProject"/>
@@ -33,6 +34,8 @@
                 <MenuItem x:Name="OpenMenu" Header="_Open project…" Command="ApplicationCommands.Open"/>
                 <MenuItem x:Name="ImportMenu" Header="_Import recorded GPX…" Command="{x:Static views:MainWindow.ImportGpx}"
                           ToolTipService.ShowOnDisabled="True" ToolTip="Save a writable project without a route first. Use your own recording."/>
+                <MenuItem x:Name="ReplaceMenu" Header="Replace recorded _GPX…" Command="{x:Static views:MainWindow.ReplaceGpx}"
+                          ToolTipService.ShowOnDisabled="True" ToolTip="Review landmarks and minimaps before replacing a loaded recording in a writable project."/>
                 <MenuItem x:Name="SaveMenu" Header="_Save" Command="ApplicationCommands.Save"/>
                 <MenuItem x:Name="RecoverMenu" Header="_Recover interrupted save…" Click="RecoverProject" IsEnabled="False"/>
             </MenuItem>

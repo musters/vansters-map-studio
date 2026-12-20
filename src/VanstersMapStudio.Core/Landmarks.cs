@@ -137,12 +137,13 @@ public sealed class LandmarkRoute
     private readonly ProjectProjection _projection;
     private readonly RouteDistances _distances;
 
-    internal LandmarkRoute(AdventureProject project, ProjectProjection projection, RouteDistances distances)
+    internal LandmarkRoute(AdventureProject project, ProjectProjection projection, RouteDistances distances,
+        RecordedGpx? proposed = null)
     {
         if (!distances.Matches(project)) throw new ArgumentException("The route has changed.");
         _id = project.RecordingAssetId ?? project.ProjectId;
         _route = new RouteGeometry(project);
-        _recording = project.Recording;
+        _recording = proposed ?? project.Recording;
         _projection = projection;
         _distances = distances;
     }

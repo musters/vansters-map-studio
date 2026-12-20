@@ -1,0 +1,49 @@
+<Window x:Class="VanstersMapStudio.Views.RecordingReplacementWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Review recording replacement" Width="720" Height="700" MinWidth="520" MinHeight="580"
+        WindowStartupLocation="CenterOwner">
+    <DockPanel Margin="18">
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            <TextBlock Margin="0,8" TextWrapping="Wrap" Text="Review each unresolved visit. Linked minimaps follow their landmark, including removal. Only Replace recording applies these choices. Both GPX files are kept."/>
+            <Label Content="_Affected visits" Target="{Binding ElementName=Affected}"/>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Cancel" IsCancel="True" Padding="12,5"/>
+                <Button Name="ConfirmReplacement" Content="Replace recordin_g" Click="Confirm"
+                        IsEnabled="{Binding CanConfirm}" Padding="12,5" Margin="8,0,0,0"/>
+            </StackPanel>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,8" IsEnabled="{Binding Ready}">
+            <TextBlock TextWrapping="Wrap" Text="Leave the distance blank to find visits within 50 m of the old position, or enter metres from the new start."/>
+            <DockPanel Margin="0,6">
+                <Label Content="_Distance (m)" Target="{Binding ElementName=DistanceInput}"/>
+                <Button DockPanel.Dock="Right" Content="_Find visits" IsDefault="True" Padding="10,4" Click="Find"/>
+                <TextBox Name="DistanceInput" Margin="4,0,8,0" Padding="4"
+                         Text="{Binding Distance, UpdateSourceTrigger=PropertyChanged}"/>
+            </DockPanel>
+            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+            <Label Content="New _visits in route order" Target="{Binding ElementName=NewVisits}"/>
+            <ListBox Name="NewVisits" Height="92" ItemsSource="{Binding Visits}" SelectedItem="{Binding Choice}"
+                     IsSynchronizedWithCurrentItem="False" DisplayMemberPath="Description"/>
+            <WrapPanel Margin="0,6">
+                <Button Content="_Reassign" Click="Assign" Padding="10,4"/>
+                <Button Content="Mark for re_moval" Click="Remove" Margin="8,0" Padding="10,4"/>
+                <Button Content="Reset to _unresolved" Click="Reset" Padding="10,4"/>
+            </WrapPanel>
+        </StackPanel>
+        <ListBox Name="Affected" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" IsEnabled="{Binding Ready}">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel Margin="4">
+                        <TextBlock Text="{Binding Description}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Status}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</Window>

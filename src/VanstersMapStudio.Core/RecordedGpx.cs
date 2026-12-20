@@ -14,6 +14,9 @@ public sealed record RecordingImport(RecordedGpx Recording, MapSource Source, Pr
 
 public interface IRecordingImporter
 {
+    Task<RecordingImport?> ReviewAsync(string path, string projectFolder, ProjectGrid? grid,
+        ResourceLimits limits, Func<RecordedGpx, Task<bool>> review, CancellationToken token);
+
     Task<RecordingImport> ImportAsync(string path, string projectFolder, ProjectGrid? grid,
         ResourceLimits limits, CancellationToken token);
 }

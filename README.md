@@ -151,11 +151,21 @@ The version 2 JSON document stores a persistent project ID, adventure details, i
 
 1. Save a new project or open a writable project with no route.
 2. Choose **File → Import recorded GPX** and select your own GPX 1.0 or 1.1 track export, such as a Strava recording. This command registers the source as your own recording. Use it only for personal recordings. Route-only files, waypoints and third-party reference routes are outside this workflow.
-3. Check the point and segment counts in the summary. Press **Ctrl+S** to save the route. Importing another recording over an existing route is disabled.
+3. Check the point and segment counts in the summary. Press **Ctrl+S** to save the route. To change a recording, use [Replace recorded GPX](#replace-a-recorded-gpx).
 
 The importer preserves track order, segment boundaries, longitude, latitude, optional elevation in metres and optional timestamps. It converts times to UTC and treats timestamps without a zone as UTC. GPX file and sample limits come from Settings. The reader rejects DTDs and external entities. **Cancel GPX import** stops an import before the managed copy is committed. If import fails, check the status bar for guidance and the local diagnostic ID.
 
 The original file stays untouched. Import creates a copy in `Assets/Tracks` before you save the project, so discarding the edits can leave an unreferenced copy there. Keep this folder with the project. Version 2 projects with a recording store its asset ID alongside the route coordinates. Opening verifies the managed GPX before reading track details. If it is missing or changed, you can still inspect the saved geometry. Restore the original copy and reopen to recover the details.
+
+### Replace a recorded GPX
+
+1. In a writable project with a loaded recording, choose **File → Replace recorded GPX**. Select your own replacement track. Check the new point count, segments and distance.
+2. Review **Affected visits**. Every landmark and standalone minimap starts **Unresolved**. Linked minimaps appear under their landmark and follow its decision.
+3. Select an item. Leave **Distance** blank and choose **Find visits** to search within 50 metres of its old position. Alternatively, enter metres from the new start. Check the segment, distance, sample numbers and time, especially at crossings. Select the intended visit and choose **Reassign**. The app never picks a visit automatically.
+4. Choose **Mark for removal** to remove the item and any listed linked minimaps. **Reset to unresolved** clears that decision. Review all choices before choosing **Replace recording**. Unresolved proposals cannot be applied or exported.
+5. Check the new route in the workspace, then press **Ctrl+S**. The replacement keeps the existing processing settings. Reassigned landmarks keep their styles and linked minimaps keep their individual settings.
+
+**Cancel** closes the review without copying the new GPX or changing any links. **Edit → Undo project edit** restores the previous recording and all its links in one step. Both managed GPX files remain in the project after a confirmed replacement. Undo does not delete files or undo source registration.
 
 ### Import an official reference route
 
@@ -453,7 +463,9 @@ Choose **Reset processing** to restore the exact original positions, order and s
 
 In the main window, choose **Edit → Undo project edit** (Ctrl+Z) or **Redo project edit** (Ctrl+Y). Close **Open map** first to undo an edit made there. While typing, the text box can handle these shortcuts itself. Use the Edit menu to target the project.
 
-The project keeps up to 100 steps for landmark and minimap creation and editing, landmark deletion, theme and layer settings, activity icon selection, labels and margins, route processing and intro output settings. Intro settings include camera phases, duration, frame rate, presets and easing. One **Apply** in **Labels and margins** reverses together. One opacity drag also counts as one step.
+The project keeps up to 100 steps for landmark and minimap creation and editing, landmark deletion, theme and layer settings, activity icon selection, labels and margins, route processing, recording replacements and intro output settings. Intro settings include camera phases, duration, frame rate, presets and easing. One **Apply** in **Labels and margins** reverses together. One opacity drag also counts as one step.
+
+To limit memory use, older undo steps can expire when previous recordings together exceed the GPS sample limit in Settings. The immediately preceding recording stays available for undo.
 
 Saving keeps the history. Returning to the saved step clears the unsaved marker if there are no other changes. A new edit after undo clears redo. Opening or creating a project starts a new history. Imports, managed files, source registrations and commercial approvals stay in place. Undoing a custom icon selection leaves the imported file available. Project commands are disabled during file operations and in read-only sessions.
 

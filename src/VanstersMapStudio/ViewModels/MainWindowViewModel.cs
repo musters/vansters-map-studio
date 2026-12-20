@@ -64,6 +64,7 @@ public sealed class MainWindowViewModel(
         Project.MarginsChanged -= ProjectEdited;
         Project.IntroChanged -= OnIntroChanged;
         Project.LayersChanged -= ProjectEdited;
+        Project.RecordingChanged -= RecordingEdited;
         Project.LandmarksChanged -= ProjectEdited;
         Project.MinimapsChanged -= ProjectEdited;
         FontReview?.Dispose();
@@ -91,6 +92,7 @@ public sealed class MainWindowViewModel(
         DurationEditable = !IsReadOnly;
         ShowOutput(project.Output);
         project.LayersChanged += ProjectEdited;
+        project.RecordingChanged += RecordingEdited;
         project.LandmarksChanged += ProjectEdited;
         project.MinimapsChanged += ProjectEdited;
         ReviewFonts(project);
@@ -337,21 +339,71 @@ public sealed class MainWindowViewModel(
     public bool IsBusy => IsOpening || IsSaving || IsImporting || _importingMap;
     public bool CanImport => importer != null && !IsBusy && !IsReadOnly && _saved != null && SegmentCount == 0;
 
-    public async Task<bool> ImportRecordingAsync(string path, CancellationToken token = default)
+    private void RecordingEdited(object? sender, EventArgs args)
     {
-        if (!CanImport || Project == null) return false;
+        SegmentCount = Project!.RouteSegments.Length;
+        RouteWarning = DescribeReview(Project.Recording?.Review);
+        UpdateProcessingSummary();
+        ProjectEdited(sender, args);
+    }
+
+    public bool CanReplaceRecording => importer != null && !IsBusy && !IsReadOnly && _saved != null &&
+        Project?.Recording != null;
+
+    public Task<bool> ImportRecordingAsync(string path, CancellationToken token = default) =>
+        ImportAsync(path, null, token);
+
+    public Task<bool> ReplaceRecordingAsync(string path, Func<RecordingReplacementViewModel, Task<bool>> confirm,
+        CancellationToken token = default) => ImportAsync(path, confirm, token);
+
+    private async Task<bool> ImportAsync(string path, Func<RecordingReplacementViewModel, Task<bool>>? confirm, CancellationToken token)
+    {
+        if (Project is not { } project || !(confirm == null ? CanImport : CanReplaceRecording)) return false;
         IsImporting = true;
         string previous = SaveStatus;
         SaveStatus = "Importing recorded GPX…";
         try
         {
-            var result = await importer!.ImportAsync(path, Path.GetDirectoryName(_saved!.Path)!, Project.Grid,
-                new ResourceLimits(settings.Current), token);
-            // The managed copy is committed. Apply it even if cancellation arrives after publication.
-            Project.ImportRecording(result);
-            UpdateProcessingSummary();
-            SegmentCount = result.Recording.Segments.Length;
-            RouteWarning = DescribeReview(result.Recording.Review);
+            string folder = Path.GetDirectoryName(_saved!.Path)!;
+            var limits = new ResourceLimits(settings.Current);
+            RecordingReplacement? proposal = null;
+            ImmutableArray<VisitDecision> decisions = default;
+            var result = confirm == null
+                ? await importer!.ImportAsync(path, folder, project.Grid, limits, token)
+                : await importer!.ReviewAsync(path, folder, project.Grid, limits, Review, token);
+            if (result == null)
+            {
+                SaveStatus = previous;
+                return false;
+            }
+
+            // Once the copy commits, late cancellation must not orphan it.
+            if (proposal != null)
+            {
+                project.ReplaceRecording(proposal, decisions, result);
+                _history!.LimitPreviousRecordings(settings.Current.SampleCount);
+            }
+            else
+            {
+                project.ImportRecording(result);
+                _history!.IncludeFirstImport();
+                UpdateProcessingSummary();
+                SegmentCount = result.Recording.Segments.Length;
+                RouteWarning = DescribeReview(result.Recording.Review);
+            }
+
+            async Task<bool> Review(RecordedGpx recording)
+            {
+                proposal = await Task.Run(() => new RecordingReplacement(project, recording, token), token);
+                token.ThrowIfCancellationRequested();
+                using var review = new RecordingReplacementViewModel(proposal, token);
+                if (!await confirm!(review) || !review.CanConfirm || !review.Ready) return false;
+                token.ThrowIfCancellationRequested();
+                decisions = review.Decisions;
+                proposal.Validate(project, decisions);
+                return true;
+            }
+
             RefreshWorkspace(0);
             SaveStatus = $"Imported {result.Recording.SampleCount:N0} points in {SegmentCount:N0} segments. Save the project to keep this route.";
             return true;
@@ -359,6 +411,11 @@ public sealed class MainWindowViewModel(
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
             SaveStatus = previous;
+            return false;
+        }
+        catch (InvalidOperationException) when (confirm != null)
+        {
+            SaveStatus = "Recording replacement failed. Check the route and review the current links again.";
             return false;
         }
         catch (Exception error) when (error is InvalidDataException or IOException or UnauthorizedAccessException
