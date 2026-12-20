@@ -117,6 +117,19 @@ public sealed class OfflineMapTests : IDisposable
         await editor.ResizeAsync(Size);
         await editor.LoadAsync();
         Assert.NotNull(editor.Image);
+        editor.DistanceInput = "20";
+        await editor.FindDistanceAsync();
+        using (var minimap = editor.OpenMinimap(true)!)
+        {
+            minimap.Opacity = "0";
+            minimap.Density = MinimapLabels.None;
+            await minimap.PreviewAsync();
+            Assert.Null(minimap.Error);
+            var crop = new System.Windows.Int32Rect(96, 605, 100, 43);
+            var credit = new byte[crop.Width * crop.Height * FrameSize.BytesPerPixel];
+            minimap.Preview!.CopyPixels(crop, credit, crop.Width * FrameSize.BytesPerPixel, 0);
+            Assert.Contains((byte)255, credit);
+        }
         await editor.ResizeAsync(new(32, 24));
         Assert.Null(editor.Image);
         Assert.Contains("Attribution", editor.Status);

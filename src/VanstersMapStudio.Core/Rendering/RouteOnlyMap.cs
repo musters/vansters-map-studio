@@ -133,9 +133,9 @@ public sealed class RouteOnlyMap
         // The stroke follows recorded distance. At a gap the chosen symbol can be on either endpoint.
         var items = _progress.Travelled(metres, _theme, token).ToBuilder();
         AddLandmarks(items, [anchor], camera, size, haloPixels, token, layout);
-        if (_credits?.ForFrame(Scene.Display, false, margins, _theme.LabelFont) is { } block)
-            items.Add(block);
-        var panel = new MinimapPanel(layout, layout.Content(size, margins));
+        var panel = new MinimapPanel(layout, layout.Content(size, margins),
+            _credits ?? throw new AttributionException("Capture minimap sources before rendering."), margins, _theme.LabelFont);
+        if (panel.RequiredCredit(Scene.Display) is { } block) items.Add(block);
         return new(Scene with { Panel = panel }, camera, size, new(0, items.ToImmutable()));
     }
 

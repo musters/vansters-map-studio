@@ -674,7 +674,7 @@ Verification so far (REQ-039) — [Commercial video review](README.md#commercial
 
 **Visual checks** — Inspected a synthetic HD intro crop and 960×720 frame. White credits with black outlines remained legible across a red route. At 321×181, wrapping crossed the region label. The preview now warns on overlap.
 
-**Remaining** — Verify the final reviewed layer selection from REQ-039 in end-to-end exports and confirm credits in the integrated minimap under REQ-084. Keep REQ-040 open for these checks.
+**Remaining** — REQ-084 confirmed credits in the integrated minimap preview and decoded PNG tests. Keep REQ-040 open until end-to-end exports use the final reviewed layer selection from REQ-039.
 
 ### REQ-041 --- Attribution manifest
 
@@ -1360,7 +1360,13 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 **Acceptance criteria:**
 
 - [ ] Export validation rejects missing required credits.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification so far (REQ-084)** — [Minimap attribution tests](tests/VanstersMapStudio.Tests/MinimapAttributionTests.cs) checked visible map and reference notices, hidden layers, duplicate text, explicit None, unused activity icons, padded bounds and contrasting pixels in decoded transparent PNGs. The PNG renderer adapter rejects missing sources, missing or changed notices, duplicate blocks, absent rendered text, insufficient space and overlapping labels. [Offline map tests](tests/VanstersMapStudio.Tests/OfflineMapTests.cs) checked credits after import and reopen with panel opacity zero and visit labels hidden. Locked restore passed. Release built without warnings and all 506 tests passed twice with no skips.
+
+**Manual checks** — No live desktop check performed. Tests used synthetic sources and offscreen rendering.
+
+**Remaining** — Keep open until REQ-129 and REQ-092 verify that the final reviewed layer selection reaches this validation and that missing required credits prevent publication through the user-facing PNG export.
 
 ## Export and rendering pipeline
 

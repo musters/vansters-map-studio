@@ -427,7 +427,9 @@ In **Open map**, check the lower left of the title-safe area. Visible sources sh
 
 Credits wrap as the view narrows. If the preview warns that a label overlaps them, enlarge the view or adjust the label. If the text cannot fit inside the safe area, the renderer stops the frame instead of clipping it. Enlarge the view or reduce the title margin. For unsupported characters, choose a label font with the required glyphs.
 
-The shared renderer supports credits in intro frames and transparent PNGs. Minimap export controls remain in development.
+In the **Minimap** tab, choose **Preview** and check the lower left inside the padding. Visible offline maps and reference routes keep their credits even at zero panel opacity or with **Label density** set to **None**. The minimap uses a visit symbol, so the intro’s custom activity icon and its credit are omitted.
+
+Minimap PNG validation rejects missing or changed notices, credits outside the safe area and visit text overlapping a credit. Check the source record, adjust the landmark offset or reduce label density if needed. The renderer supports transparent PNGs. Minimap export controls remain in development.
 
 ### Surface distance
 

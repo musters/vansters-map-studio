@@ -50,7 +50,13 @@ public readonly record struct Rgba(
     [property: JsonRequired] byte B,
     byte A = 255);
 
-public sealed record MinimapPanel(MinimapLayout Layout, PixelBounds Content);
+// Preserve the source requirements separately from the frame’s draw items.
+public sealed record MinimapPanel(MinimapLayout Layout, PixelBounds Content, SourceCredits Sources,
+    SafeMargins Margins, ThemeFont Font)
+{
+    // A visit uses a landmark symbol, never the intro's custom activity icon.
+    public AttributionBlock? RequiredCredit(LayerSettings display) => Sources.ForFrame(display, false, Margins, Font);
+}
 
 public sealed record FrameScene(Rgba Background, ImmutableArray<DrawItem> Layers)
 {

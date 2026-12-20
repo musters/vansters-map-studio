@@ -82,7 +82,7 @@ public sealed partial class MapViewportViewModel
             var label = fonts.Labels[i];
             string role = label.IsAttribution ? "Attribution" : layout?.Role(i) ?? "Landmark";
             if (!label.IsAttribution && credit is { } area && label.InkBounds is { } ink &&
-                ink.Left < area.Right && ink.Right > area.Left && ink.Top < area.Bottom && ink.Bottom > area.Top)
+                ink.Intersects(area))
                 warnings.Add($"{role} overlaps attribution. Enlarge the view or adjust the label.");
             if (label.MissingFamily || label.GlyphFallback)
                 warnings.Add($"{role} uses {string.Join(", ", label.Resolved.Select(f => f.Family))} as a substitute.");

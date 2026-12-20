@@ -31,6 +31,7 @@ public sealed class MinimapLayoutTests
             { Layout = MinimapLayout.Default };
         if (raster)
         {
+            MinimapAttributionTests.AttachMap(trip, "None");
             var transform = new FrameTransform(bounds.Fit(item.Size), item.Size);
             map = map.WithBaseMap(new MapRaster(transform.ScreenToWorld(new(-100, -100)),
                 transform.ScreenToWorld(new(1060, 820)), new(1, 1), [20, 40, 60, 255]));

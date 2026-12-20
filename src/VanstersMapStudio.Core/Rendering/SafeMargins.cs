@@ -4,6 +4,9 @@ namespace VanstersMapStudio.Core.Rendering;
 
 public readonly record struct PixelBounds(double Left, double Top, double Right, double Bottom)
 {
+    public bool Intersects(PixelBounds other) => Left < other.Right && Right > other.Left &&
+        Top < other.Bottom && Bottom > other.Top;
+
     public bool Contains(PixelBounds other) => other.Left >= Left && other.Top >= Top &&
         other.Right <= Right && other.Bottom <= Bottom;
 }

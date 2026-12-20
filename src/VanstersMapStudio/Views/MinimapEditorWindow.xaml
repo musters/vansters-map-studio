@@ -55,7 +55,7 @@
                                     <Label Content="Label _density" Target="{Binding ElementName=DensityInput}"/>
                                     <ComboBox Name="DensityInput" ItemsSource="{Binding Densities}" SelectedItem="{Binding Density}"/>
                                 </DockPanel>
-                                <TextBlock TextWrapping="Wrap" Text="The checkerboard shows transparency. Opacity (0–100%) affects the background and terrain. Set radius to zero for square corners. Padding moves content inward. Full includes the description. Name shows just the name. None hides the visit text."/>
+                                <TextBlock TextWrapping="Wrap" Text="The checkerboard shows transparency. Opacity (0–100%) affects the background and terrain. Set radius to zero for square corners. Padding moves content inward. Full includes the description. Name shows just the name. None hides the visit text. Required credits stay visible. Check the lower left for overlap before export."/>
                                 <CheckBox Name="LocalCamera" Content="_Local zoom around the visit" Margin="0,8,0,4"
                                           IsChecked="{Binding Local}" />
                                 <TextBlock TextWrapping="Wrap" Text="Leave unchecked to fit the whole route. Local zoom places the marker by percentage from the left and top. Use 50 for centre. Edge positions move inward to fit the symbol."/>
