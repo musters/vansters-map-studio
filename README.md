@@ -2,7 +2,7 @@
 
 Vansters Map Studio is a Windows desktop app for turning recorded GPS tracks into animated route introductions and landmark minimaps for DaVinci Resolve.
 
-The development build supports creating, saving and reopening adventure projects, importing recorded GPX tracks, styling routes, previewing animated intros and configuring local application settings. Export controls are planned. You can build and run the shell without GPS data, map assets, FFmpeg or Resolve.
+The development build supports creating, saving and reopening adventure projects, importing recorded GPX tracks, styling routes, previewing animated intros and configuring local application settings. Use **File → Export PNG…** to save a single intro frame or minimap. You can build and run the shell without GPS data, map assets, FFmpeg or Resolve.
 
 ## Build and run
 
@@ -137,11 +137,21 @@ Choose **Apply duration and presets** to validate all fields together. Check the
 
 The intro preset sets the exact pixel dimensions of each offscreen frame. You can choose UHD on a smaller monitor. Resizing the map or changing Windows display scaling affects only the preview. The renderer calculates the camera and label positions at the selected output size.
 
-Applying presets does not write media. The [shared export coordinator](docs/export-snapshot.md#shared-safeguards-req-129) is exercised by automated tests. User-facing export commands are still in development.
+Applying presets does not write media.
+
+### Export a PNG
+
+1. Open a project with a route. For an intro still, move the timeline to the desired frame. Choose **File → Export PNG…** to pause playback and open the dialog.
+2. Choose **Intro frame** and check the zero-based frame number. Select UHD (3840 × 2160) or leave it unchecked for HD (1920 × 1080).
+3. For a minimap, choose a saved minimap to keep its camera and layout, or a landmark to use the default panel. Check the segment and distance to distinguish repeated visits. Enter the desired width and height in pixels. These changes apply only to this export. Placement, guides and footage stay out of the image.
+4. Leave **Fill transparent areas with opaque white** unchecked to preserve alpha. Select it for a solid white background behind the artwork.
+5. Choose **Export PNG…**, pick a local filename and review any source permissions or size warnings. The [shared export coordinator](docs/export-snapshot.md#shared-safeguards-req-129) validates the image before asking about replacement. Wait for the saved path. For `Lake.png`, keep `Lake.png.credits.txt`, `Lake.png.credits.json` and `Lake.png.manifest.json` with the image.
+
+### Export safeguards
 
 The coordinator checks size and available space for the destination, verifies visible sources and applies the approved layer selection to rendering and credits. If an optional reference is missing or changed, restore it or explicitly hide it before retrying. Hiding a layer during rights review affects only that export. A required credit must fit inside the safe area without overlapping other text. Video requires an opaque background. PNG output supports transparency.
 
-The [export progress view](docs/export-snapshot.md#export-progress-req-096) tracks frames rendered and total elapsed time. Its estimate covers the remaining frames and can change as rendering speeds up or slows down. **Finishing** means all frames have rendered and the job is still running. Choose **Cancel** to stop the job. While **Canceling…** is shown, the job is closing pending writes, stopping video tools and removing its temporary files. If a file lock prevents cleanup, the job reports a failure. Existing exports stay untouched. The view is not yet available from the project summary.
+The [export progress view](docs/export-snapshot.md#export-progress-req-096) tracks frames rendered and total elapsed time. Its estimate covers the remaining frames and can change as rendering speeds up or slows down. **Finishing** means all frames have rendered and the job is still running. Choose **Cancel** to stop the job. While **Canceling…** is shown, the job is closing pending writes, stopping video tools and removing its temporary files. If a file lock prevents cleanup, the job reports a failure. Existing exports stay untouched. Progress appears in the export dialog.
 
 The [output safeguards](docs/export-snapshot.md#atomic-output-req-098) stage media and credits beside the destination. The replacement prompt lists existing items and defaults to **No**. Use a dedicated folder for a numbered PNG sequence. Approving replacement replaces that entire folder. Once replacement starts, the job completes or rolls back the set before returning. If interrupted or unable to restore a previous item, keep the `.vms-*.pending` folder and inspect its `previous` directory before retrying.
 
@@ -340,7 +350,7 @@ New and older landmarks start with all three values at zero. Each landmark has i
 
 Each minimap keeps its own name, size, camera and panel layout. Several can use the same visit. A linked landmark supplies its current symbol, label, description and offset. A route visit uses the minimap name as its label and creates no landmark. Both use the shared route, map layers and project theme.
 
-The static preview shows the chosen visit at full visibility. Previews larger than 1440 pixels on the longest side are reduced for display. The saved dimensions stay unchanged. PNG export is still in development.
+The static preview shows the chosen visit at full visibility. Previews larger than 1440 pixels on the longest side are reduced for display. The saved dimensions stay unchanged. Use [Export a PNG](#export-a-png) for the full-size image.
 
 ### Set the minimap camera
 
@@ -466,7 +476,7 @@ Credits wrap as the view narrows. If the preview warns that a label overlaps the
 
 In the **Minimap** tab, choose **Preview** and check the lower left inside the padding. Visible offline maps and reference routes keep their credits even at zero panel opacity or with **Label density** set to **None**. The minimap uses a visit symbol, so the intro’s custom activity icon and its credit are omitted.
 
-Minimap PNG validation rejects missing or changed notices, credits outside the safe area and visit text overlapping a credit. Check the source record, adjust the landmark offset or reduce label density if needed. The renderer supports transparent PNGs. Minimap export controls remain in development.
+Minimap PNG validation rejects missing or changed notices, credits outside the safe area and visit text overlapping a credit. Check the source record, adjust the landmark offset or reduce label density if needed. The renderer supports transparent PNGs.
 
 ### Surface distance
 
@@ -590,13 +600,13 @@ The [review component](src/VanstersMapStudio.Core/CommercialUseReviews.cs) check
 
 The review dialog offers explicit confirmation, **Hide for this export** and **Cancel**. Missing sources, invalid hashes and the explicit value `Unknown` in the licence or permitted use field block confirmation. The user interprets the terms. Hiding excludes that layer only from the returned export selection. Cancelling discards pending approvals.
 
-The dialog is ready for the planned export workflow. Approval records survive saving and reopening. End-to-end export enforcement is still pending.
+PNG export checks the reviewed selection. Save a writable project to keep approval records. A read-only window keeps new approvals local to the export dialog.
 
 ### Export snapshots
 
 The [export snapshot](docs/export-snapshot.md) captures one intro or saved minimap, including its route, styling, labels, output settings and source selection. Edits made during a job take effect in the next job. The renderer uses one DirectWrite font collection throughout the job and reports resolved fonts for each frame.
 
-Managed files are checked against their saved hashes and held open for reading while in use. A changed file stops preparation. Restore the verified copy before retrying. Hiding an optional source during review excludes it from that job’s rendering and credits without changing the project. These checks currently run through the internal rendering workflow. User-facing export controls are still in development.
+Managed files are checked against their saved hashes and held open for reading while in use. A changed file stops preparation. Restore the verified copy before retrying. Hiding an optional source during review excludes it from that job’s rendering and credits without changing the project.
 
 ### Export manifest
 
@@ -604,7 +614,7 @@ The [export job](docs/export-snapshot.md#export-manifest-req-101) publishes a UT
 
 To reproduce an output, keep the matching project, source files and both credit files. Check the project and asset IDs, SHA-256 hashes, app and renderer versions, output dimensions and settings. For video, also check the FFmpeg version and rate control. Frame indices start at zero. Each entry in `FontChanges` applies from that frame until the next change. Review substitutions and font usage rights on the destination machine.
 
-The manifest references the credit files by basename and digest. It excludes raw GPS, private folders, executable paths, label text and local licence descriptions. Review the output name and the separate credit notices before sharing. User-facing export commands are still in development.
+The manifest references the credit files by basename and digest. It excludes raw GPS, private folders, executable paths, label text and local licence descriptions. Review the output name and the separate credit notices before sharing.
 
 ### Export credit files
 
@@ -642,15 +652,15 @@ If the requested family is missing or a character needs a substitute, the summar
 
 The theme tries the requested family first. The default fallback order is Segoe UI, Arial, Segoe UI Symbol and Segoe UI Emoji, skipping repeats. Earlier projects inherit this list. Saving records it in the theme, so older builds that reject unfamiliar fields may be unable to reopen the file. Use [Labels and margins](#edit-map-labels) to change the requested families and sizes.
 
-The [font checks](docs/font-resolution.md) use the same layout for preview and PNG tests. The renderer returns font metadata with the frame. Writing a complete export manifest is still planned.
+The [font checks](docs/font-resolution.md) use the same layout for preview and PNG tests. The renderer returns font metadata with the frame. The PNG manifest records font changes.
 
 ## Transparent PNG verification
 
-The Export library converts rendered frames to [straight alpha](docs/accuracy.md#png-alpha-conversion). Tests encode and reopen RGBA PNGs using Windows imaging APIs and check route edges over black and white. Still and sequence export controls are planned.
+The Export library converts rendered frames to [straight alpha](docs/accuracy.md#png-alpha-conversion). Tests encode and reopen RGBA PNGs using Windows imaging APIs and check route edges over black and white. PNG sequence controls are planned.
 
 ## Encoder verification
 
-The Export library streams opaque BGRA frames to a local FFmpeg process for CPU H.264 encoding. The application UI does not run exports yet. Tests use a stand-in process for failure and cancellation checks. To include the real MP4 round trip, set the path to a trusted FFmpeg build with libx264 in the test shell.
+The Export library streams opaque BGRA frames to a local FFmpeg process for CPU H.264 encoding. Video export controls are planned. Tests use a stand-in process for failure and cancellation checks. To include the real MP4 round trip, set the path to a trusted FFmpeg build with libx264 in the test shell.
 
 ```powershell
 $env:VMS_TEST_FFMPEG = 'C:\Tools\ffmpeg\bin\ffmpeg.exe'
@@ -668,19 +678,19 @@ The integration tests check frame order and encode 15-second [Rec.709 SDR charts
 4. Preview a 10–15 second intro. A marker follows the route, the travelled line turns from gray to red, and labelled stars appear along the way.
 5. Save the project and its managed assets together, then export the graphics for Resolve.
 
-| Planned output | Use in Resolve |
+| Output | Use in Resolve |
 | --- | --- |
-| H.264 MP4 at 1080p or 4K UHD | Play the full route introduction. |
+| H.264 MP4 at 1080p or 4K UHD (planned) | Play the full route introduction. |
 | Transparent PNG | Place a landmark minimap over footage and set its duration in the editor. |
-| Numbered RGBA PNG sequence | Import lossless frames as an image sequence. |
+| Numbered RGBA PNG sequence (planned) | Import lossless frames as an image sequence. |
 
-Video export will use user-installed FFmpeg for encoding and ffprobe for inspection. Editing and PNG export will work without either tool. Transparent video is deferred.
+Video export will use user-installed FFmpeg for encoding and ffprobe for inspection. Editing and PNG export work without either tool. Transparent video is deferred.
 
 ## Architecture and privacy
 
 The C# and WPF shell uses MVVM with no NuGet package references. The window in `Views` binds to `MainWindowViewModel` in `ViewModels`. Shared property notification support lives in the `Mvvm` folder in the shell. Add domain data in `Models` and application services in `Services` as features need them. Only the test project references xUnit and test tooling.
 
-At startup, the application creates one [composition root](src/VanstersMapStudio/CompositionRoot.cs). Each window receives a separate view model. Storage, preview and export capability interfaces are shared within that application instance. The default composition enables project storage and the route viewport. Export controls remain unavailable.
+At startup, the application creates one [composition root](src/VanstersMapStudio/CompositionRoot.cs). Each window receives a separate view model. Storage, preview and export capability interfaces are shared within that application instance. The default composition enables project storage, the route viewport and static PNG export.
 
 The shell references four libraries. Core targets plain .NET 10 and has no project references. It converts between WGS84 and [a fixed local UTM grid](docs/accuracy.md#local-wgs84-transform) without a map provider. Routes, landmark anchors and rasters share [one project grid and screen transform](docs/accuracy.md#project-grid-and-layer-alignment). Infrastructure, Rendering and Export each reference only Core.
 

@@ -1317,7 +1317,7 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 
 **Verification** — MinimapLayoutTests checks decoded PNG corners, antialiasing, background and terrain opacity, route visibility, measured 960×720 label bounds, padding, density and scaled portrait previews. MinimapTests, LandmarkTests and EditHistoryTests cover persistence, legacy defaults, invalid settings, WPF controls and undo/redo. Release built cleanly and all 492 tests passed twice with no skips.
 
-**Manual checks** — No live desktop check performed. Automated tests used synthetic routes and offscreen rendering. PNG export controls remain under REQ-092.
+**Manual checks** — No live desktop check performed. Automated tests used synthetic routes and offscreen rendering. Static export was verified under REQ-092.
 
 ### REQ-082 --- Overlay placement preview
 
@@ -1334,7 +1334,7 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 
 **Verification** — [Overlay placement](README.md#preview-minimap-placement) uses the project intro resolution and safe margins. [Placement tests](tests/VanstersMapStudio.Tests/OverlayPlacementTests.cs) checked both UHD examples, suggested size, fractional margins and extreme aspect ratios. [Compiled WPF tests](tests/VanstersMapStudio.Tests/LandmarkTests.cs) changed scale and position, sampled the neutral frame, minimap and guide, and confirmed the original pixels and decoded PNG stayed independent of placement. Locked restore succeeded. Release built without warnings and all 499 tests passed twice with no skips.
 
-**Manual checks** — No live desktop check performed. Rendering and PNG checks ran offscreen. PNG export controls remain under REQ-092.
+**Manual checks** — No live desktop check performed. Rendering and PNG checks ran offscreen. Static export was verified under REQ-092.
 
 ### REQ-083 --- Minimap batch generation
 
@@ -1352,21 +1352,21 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 ### REQ-084 --- Minimap attribution
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-081, REQ-040
 
 **Requirement:** Include readable source attribution or approved alternative placement per licence.
 
 **Acceptance criteria:**
 
-- [ ] Export validation rejects missing required credits.
+- [x] Export validation rejects missing required credits.
 - [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
 **Verification so far (REQ-084)** — [Minimap attribution tests](tests/VanstersMapStudio.Tests/MinimapAttributionTests.cs) checked visible map and reference notices, hidden layers, duplicate text, explicit None, unused activity icons, padded bounds and contrasting pixels in decoded transparent PNGs. The PNG renderer adapter rejects missing sources, missing or changed notices, duplicate blocks, absent rendered text, insufficient space and overlapping labels. [Offline map tests](tests/VanstersMapStudio.Tests/OfflineMapTests.cs) checked credits after import and reopen with panel opacity zero and visit labels hidden. Locked restore passed. Release built without warnings and all 506 tests passed twice with no skips.
 
 **Manual checks** — No live desktop check performed. Tests used synthetic sources and offscreen rendering.
 
-**Remaining** — Keep open until REQ-129 and REQ-092 verify that the final reviewed layer selection reaches this validation and that missing required credits prevent publication through the user-facing PNG export.
+**Follow-up (REQ-092)** — The static PNG workflow tested review cancellation, export-only hiding and inclusion of approved credits. An unrenderable required notice blocked publication of the entire set. The shared renderer checks for missing credit text before encoding.
 
 ## Export and rendering pipeline
 
@@ -1478,15 +1478,19 @@ Verification so far (REQ-088) — Settings checks both versions and libx264 avai
 ### REQ-092 --- Static image export
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-078, REQ-079, REQ-081, REQ-084, REQ-087, REQ-093, REQ-129
 
 **Requirement:** Export a selected intro frame or landmark minimap as a standalone PNG with optional opaque background. Default landmark minimaps to transparent RGBA. Choose the landmark occurrence and export size independently of preview placement.
 
 **Acceptance criteria:**
 
-- [ ] Reopen the PNG without external tools. Verify exact dimensions, transparent exterior, semitransparent edges, readable labels and the selected route occurrence against the preview. Verify opaque output on request. Exclude preview guides and footage.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Reopen the PNG without external tools. Verify exact dimensions, transparent exterior, semitransparent edges, readable labels and the selected route occurrence against the preview. Verify opaque output on request. Exclude preview guides and footage.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification (REQ-092)** — [Static PNG tests](tests/VanstersMapStudio.Tests/StillExportTests.cs) exercised the compiled dialog bindings and the production Windows encoder after reopening a synthetic project. Decoded pixels matched the labelled minimap preview within one premultiplied channel level, including partial alpha and clear corners. The tests distinguished two visits to the same location, matched the linked landmark, checked custom sizing independent of placement, white compositing, a UHD timeline frame, stale visits, rights, attribution, cancellation and declined replacement. Minimap layout tests checked label ink bounds. Locked restore passed. Release built without warnings and 639 tests passed twice. One video test skipped each time because ffprobe was unavailable.
+
+**Manual checks** — WPF checks ran offscreen. No live desktop or Resolve check performed. Resolve verification remains under REQ-113.
 
 ### REQ-093 --- Alpha handling
 
@@ -1933,21 +1937,21 @@ REQ-036 checks encoded bytes, dimensions, pixel count, decoded size and the cach
 ### REQ-123 --- Route replacement and landmark associations
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-025, REQ-061, REQ-076, REQ-077
 
 **Requirement:** Preview affected landmarks and minimaps before replacing a recording. Require confirmation for reassignment or removal. Preserve unresolved links visibly until explicitly resolved.
 
 **Acceptance criteria:**
 
-- [ ] Cancel and undo restore the previous route and links. No automatic nearest-crossing reassignment occurs. Unresolved compositions cannot export.
+- [x] Cancel and undo restore the previous route and links. No automatic nearest-crossing reassignment occurs. Unresolved compositions cannot export.
 - [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
 **Verification so far (REQ-123)** — [Replace a recorded GPX](README.md#replace-a-recorded-gpx) keeps the active recording intact while each affected visit is unresolved. The review lists linked minimaps and requires an explicit assignment or removal before copying the new recording. [Replacement tests](tests/VanstersMapStudio.Tests/RecordingReplacementTests.cs) covered the compiled WPF dialog, repeated crossings, standalone and linked maps, cancellation, stale reviews, read-only access, incompatible place labels, one-step undo and redo, bounded recording history, save/reopen and rejection of stale minimap visits by the snapshot. Locked restore passed. Release built with no warnings and all 513 tests passed twice with no skips.
 
 **Manual checks** — No live desktop check performed. Tests used synthetic GPX files and an offscreen dialog.
 
-**Remaining** — Unresolved proposals cannot become active compositions. Keep open for an end-to-end check that the export coordinator and PNG workflow reject stale or unresolved visits before publication under REQ-129 and REQ-092.
+**Follow-up (REQ-092)** — Unresolved proposals cannot become active compositions. The static PNG workflow rejected a stale minimap choice after removal of its linked landmark and published no files.
 
 ### REQ-124 --- Font availability and reproducibility
 
@@ -2045,7 +2049,7 @@ REQ-036 checks encoded bytes, dimensions, pixel count, decoded size and the cach
 
 **Verification so far (REQ-129)** — The [shared coordinator](src/VanstersMapStudio/ExportCoordinator.cs) runs preflight, review, isolated rendering, progress, cancellation, validation and publication for intro PNG, minimap PNG, PNG sequences and MP4. [Coordinator tests](tests/VanstersMapStudio.Tests/ExportCoordinatorTests.cs) exercised refused rights, cancellation, invalid data and write failure for each kind, preserving existing media, credits and manifests. They verified rollback with a locked manifest, export-only hiding, stale minimap selection, declined capacity warnings, missing, changed and locked reference files, unreadable credits and rejection of transparent video. [Transaction tests](tests/VanstersMapStudio.Tests/AtomicOutputTests.cs) verified recovery after a failed directory rename. Native PNG tests ran without video tools. Local FFmpeg encoded and decoded a credited six-frame video with stand-in probe metadata. Locked restore succeeded. Release built without warnings and 633 tests passed twice. The installed FFmpeg and ffprobe test skipped both times because ffprobe is unavailable.
 
-**Manual checks** — No live desktop check performed. The PNG adapters are test fixtures. Keep open through format-specific failure checks with REQ-092, REQ-091 and REQ-089 and the outstanding real ffprobe check. The coordinator returns a committed result only after validation and publication.
+**Manual checks** — No live desktop check performed. REQ-092 exercised the production still encoder and dialog model. Keep open through the remaining format-specific failure checks and the real ffprobe check. The coordinator returns a committed result only after validation and publication.
 
 ## Remaining decisions and validation
 

@@ -24,7 +24,7 @@ public sealed class MainWindowViewModel(
     IExportService export,
     ISettingsStore settings,
     IVideoToolProbe videoTools, IRecordingImporter? importer = null, IDiagnosticLog? diagnostics = null,
-    IFrameRenderer? renderer = null) : ObservableObject, IDisposable
+    IFrameRenderer? renderer = null, ExportCoordinator? coordinator = null) : ObservableObject, IDisposable
 {
     private IDisposable? _writer;
     public bool IsReadOnly => _saved != null && _writer == null;
@@ -778,5 +778,15 @@ public sealed class MainWindowViewModel(
             ProjectFolder = Path.GetDirectoryName(ProjectPath)
         };
 
-    public bool CanExport => export.CanExport;
+    public bool CanExport => export.CanExport || CanExportPng;
+    public bool CanExportPng => coordinator != null && CanOpenMap;
+
+    public StillExportViewModel CreateStillExport()
+    {
+        if (!CanExportPng) throw new InvalidOperationException("Open a project with a usable route.");
+        WorkspacePreview?.Pause();
+        // A read-only window must never persist new approvals into its project.
+        var project = IsReadOnly ? Project!.CopyForRendering() : Project!;
+        return new(project, Path.GetDirectoryName(ProjectPath), WorkspacePreview?.IntroFrame ?? 0, coordinator!);
+    }
 }

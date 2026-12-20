@@ -108,6 +108,14 @@ public sealed class PngAlphaTests
             PngPixels.ConvertToStraightBgra(size, new byte[4], new CancellationToken(true)));
     }
 
+    [Fact]
+    public void OpaqueWhiteUsesPremultipliedCoverageBeforeEncoding()
+    {
+        byte[] pixels = [0, 0, 0, 0, 0, 0, 128, 128, 70, 80, 90, 255];
+        PngPixels.ConvertToStraightBgra(new(3, 1), pixels, opaqueWhite: true);
+        Assert.Equal(new byte[] { 255, 255, 255, 255, 127, 127, 255, 255, 70, 80, 90, 255 }, pixels);
+    }
+
     private static byte[] RoundTrip(FrameSize size, byte[] source)
     {
         byte[] pixels = (byte[])source.Clone();

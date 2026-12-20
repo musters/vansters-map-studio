@@ -8,7 +8,10 @@ using VanstersMapStudio.Export;
 
 namespace VanstersMapStudio;
 
-public sealed record ExportRequest(OutputKind Kind, string Destination, Guid? MinimapId = null, int FrameIndex = 0);
+public sealed record StillOptions(FrameSize Size, bool OpaqueWhite = false, Guid? LandmarkId = null);
+
+public sealed record ExportRequest(OutputKind Kind, string Destination, Guid? MinimapId = null, int FrameIndex = 0,
+    StillOptions? Still = null);
 
 public sealed record ExportPrompts(Func<LicenceReview, ReviewDecision> Review,
     Func<OutputPreflight, bool> ConfirmSize,
@@ -53,7 +56,7 @@ public sealed class ExportCoordinator
         Publication? publication = null;
         bool accepted = await ExportSnapshot.RunAsync(project, projectFolder, new ResourceLimits(settings),
             request.MinimapId, prompts.Review, PublishAsync, token, request.Kind, folder, prompts.ConfirmSize,
-            progress: progress).ConfigureAwait(false);
+            progress: progress, still: request.Still).ConfigureAwait(false);
         if (!accepted) return new(false);
         return publication is { Committed: true } ? publication :
             throw new InvalidOperationException("The export did not publish.");

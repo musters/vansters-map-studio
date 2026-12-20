@@ -143,8 +143,22 @@ Keep the snapshot consumer and its staging API internal. A PNG adapter only
 receives a new stream, the frame dimensions and borrowed straight pixels.
 The coordinator controls sequence filenames, order and disposal. Video uses
 the configured encoder and validator as a pair. No video tool runs on a PNG
-path. Keep the existing shell capability disabled until user-facing commands
-are available.
+path. Keep the shell commands limited to implemented formats.
+
+## Static PNG (REQ-092)
+
+The File menu opens a modal still-image editor. Seed its frame from the
+workspace timeline and identify visits by saved IDs, including repeated
+locations. A saved minimap keeps its camera and layout. A landmark alone
+uses the default minimap layout. Apply size overrides to the detached job
+before checking limits. No editor preview, guide or footage surface is used.
+
+Use the built-in WPF PNG encoder on the snapshot worker. It receives straight
+BGRA and the coordinator owns its destination stream. Preserve alpha unless
+the user requests a white matte. Composite on premultiplied pixels before
+straight conversion, so low-alpha edges keep their coverage. Reproduce that
+choice during validation and record it in the manifest. Require successful
+validation and publication before reporting a saved file.
 
 The project thread handles capture and review. The snapshot worker handles
 rendering, staging and validation. Overwrite confirmation must marshal to

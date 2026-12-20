@@ -45,7 +45,7 @@ public sealed class CompositionRoot
 
     public ExportCoordinator CreateExportCoordinator(EncodePng png) => new(() => _settings.Current, png);
 
-    public MainWindowViewModel CreateMainWindowViewModel() => new(_storage, _preview, _export, _settings, _videoTools, new RecordingImporter(), Diagnostics, FrameRenderer);
+    public MainWindowViewModel CreateMainWindowViewModel() => new(_storage, _preview, _export, _settings, _videoTools, new RecordingImporter(), Diagnostics, FrameRenderer, CreateExportCoordinator(WindowsPng.EncodeAsync));
 
     // Replace each registration as its implementation becomes available.
     private sealed class StudioCapabilities : IPreviewService, IExportService

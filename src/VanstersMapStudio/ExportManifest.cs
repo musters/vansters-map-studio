@@ -41,6 +41,8 @@ internal sealed class ExportManifest(Utf8JsonWriter json, int firstIndex, int co
             FirstFrameIndex = firstIndex,
             Color = kind == OutputKind.Video ? "BT.709 limited yuv420p" : "sRGB straight RGBA8"
         });
+        if (kind is OutputKind.MinimapPng or OutputKind.IntroPng)
+            json.WriteBoolean("OpaqueWhite", job.OpaqueWhite);
         if (kind == OutputKind.PngSequence)
             json.WriteString("FirstFile", PngOutputValidator.FrameName(0));
         if (kind != OutputKind.MinimapPng)
@@ -69,13 +71,13 @@ internal sealed class ExportManifest(Utf8JsonWriter json, int firstIndex, int co
         json.Flush();
     }
 
-    internal static JsonElement Capture(AdventureProject copy, Minimap? minimap)
+    internal static JsonElement Capture(AdventureProject copy, Minimap? minimap, Guid? savedId)
     {
         var theme = copy.Theme.Current;
         return JsonSerializer.SerializeToElement(new
         {
             copy.ProjectId, copy.Processing, copy.Margins, copy.Layers, copy.Labels.HaloPixels,
-            Minimap = minimap == null ? null : new { minimap.Id, minimap.LandmarkId, minimap.Camera, minimap.Layout },
+            Minimap = minimap == null ? null : new { Id = savedId, minimap.LandmarkId, minimap.Camera, minimap.Layout },
             Theme = new
             {
                 theme.SchemaVersion, theme.Background, theme.Water, theme.Contours, theme.Route,

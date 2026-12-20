@@ -7,7 +7,7 @@ namespace VanstersMapStudio.Export;
 public static class PngPixels
 {
     public static FontManifest RenderStraightBgra(IFrameRenderer renderer, FrameScene scene, FrameCamera camera,
-        FrameSize size, FrameState state, Span<byte> destination, CancellationToken token = default)
+        FrameSize size, FrameState state, Span<byte> destination, CancellationToken token = default, bool opaqueWhite = false)
     {
         token.ThrowIfCancellationRequested();
         var required = scene.Panel?.RequiredCredit(scene.Display);
@@ -16,7 +16,7 @@ public static class PngPixels
         var fonts = renderer.Render(scene, camera, size, state, destination, token);
         token.ThrowIfCancellationRequested();
         if (required != null) ValidateInk(fonts, scene.Panel!.Content);
-        ConvertToStraightBgra(size, destination, token);
+        ConvertToStraightBgra(size, destination, token, opaqueWhite);
         return fonts;
     }
 
@@ -63,7 +63,7 @@ public static class PngPixels
     // Consume a private export buffer once. WIC accepts straight BGRA8 and writes
     // RGBA in the PNG. Never convert a shared preview surface in place.
     public static void ConvertToStraightBgra(FrameSize size, Span<byte> pixels,
-        CancellationToken token = default)
+        CancellationToken token = default, bool opaqueWhite = false)
     {
         if (pixels.Length != size.ByteCount)
             throw new ArgumentException("Expected one tightly packed BGRA frame.", nameof(pixels));
@@ -77,6 +77,17 @@ public static class PngPixels
                 byte alpha = pixels[i + 3];
                 if (alpha == byte.MaxValue)
                     continue;
+                if (opaqueWhite)
+                {
+                    int white = byte.MaxValue - alpha;
+                    for (int c = 0; c < 3; c++)
+                    {
+                        if (pixels[i + c] > alpha) throw new ArgumentException("Premultiplied color cannot exceed alpha.");
+                        pixels[i + c] = (byte)(pixels[i + c] + white);
+                    }
+                    pixels[i + 3] = byte.MaxValue;
+                    continue;
+                }
                 if (alpha == 0)
                 {
                     pixels[i] = pixels[i + 1] = pixels[i + 2] = 0;

@@ -37,6 +37,7 @@ public sealed class ExportSnapshot
     public OutputPreflight Preflight { get; }
     public FrameSize Size => Preflight.Size;
     public Guid? MinimapId { get; }
+    internal bool OpaqueWhite { get; private set; }
     public AttributionManifest Credits { get; }
     public ImmutableArray<ExportAssetIdentity> Assets { get; }
 
@@ -45,10 +46,10 @@ public sealed class ExportSnapshot
         Func<int, CancellationToken, EvaluatedFrame> evaluate)
     {
         Output = copy.Output;
-        _composition = ExportManifest.Capture(copy, minimap);
+        MinimapId = minimap == null ? null : copy.Minimaps.FirstOrDefault(item => item.Id == minimap.Id)?.Id;
+        _composition = ExportManifest.Capture(copy, minimap, MinimapId);
         Preflight = preflight;
         _limits = limits;
-        MinimapId = minimap?.Id;
         if (minimap == null)
             _introCredit = SourceCredits.Capture(copy).ForFrame(copy.Layers, copy.IconAssetId != null,
                 copy.Margins, copy.Theme.Current.LabelFont);
@@ -75,7 +76,7 @@ public sealed class ExportSnapshot
     {
         if (Preflight.Kind == OutputKind.Video) throw new InvalidOperationException("Check PNG dimensions before rendering PNG.");
         var frame = Evaluate(index, token);
-        var fonts = PngPixels.RenderStraightBgra(_renderer, frame.Scene, frame.Camera, frame.Size, frame.State, pixels, token);
+        var fonts = PngPixels.RenderStraightBgra(_renderer, frame.Scene, frame.Camera, frame.Size, frame.State, pixels, token, OpaqueWhite);
         token.ThrowIfCancellationRequested();
         return FinishFrame(index, frame, fonts);
     }
@@ -203,18 +204,18 @@ public sealed class ExportSnapshot
         Guid? minimapId, Func<LicenceReview, ReviewDecision> ask,
         Func<ExportSnapshot, CancellationToken, Task> consume, CancellationToken token = default,
         OutputKind? kind = null, string? outputFolder = null, Func<OutputPreflight, bool>? confirmLarge = null,
-        int? buffers = null, ExportProgress? progress = null)
+        int? buffers = null, ExportProgress? progress = null, StillOptions? still = null)
     {
         progress ??= new();
         return progress.TrackAsync(token, stop => RunCoreAsync(project, folder, limits, minimapId, ask, consume,
-            stop, kind, outputFolder, confirmLarge, buffers, progress));
+            stop, kind, outputFolder, confirmLarge, buffers, progress, still));
     }
 
     private static async Task<bool> RunCoreAsync(AdventureProject project, string folder, ResourceLimits limits,
         Guid? minimapId, Func<LicenceReview, ReviewDecision> ask,
         Func<ExportSnapshot, CancellationToken, Task> consume, CancellationToken token,
         OutputKind? kind, string? outputFolder, Func<OutputPreflight, bool>? confirmLarge,
-        int? buffers, ExportProgress progress)
+        int? buffers, ExportProgress progress, StillOptions? still)
     {
         token.ThrowIfCancellationRequested();
         var copy = project.CopyForRendering();
@@ -223,6 +224,36 @@ public sealed class ExportSnapshot
                 throw new InvalidDataException("Select an existing minimap before exporting.")
             : null;
         var format = kind ?? (minimap == null ? OutputKind.Video : OutputKind.MinimapPng);
+        if (still != null)
+        {
+            if (format == OutputKind.IntroPng && still.LandmarkId == null && minimap == null)
+            {
+                var current = copy.Output.Preset;
+                var resolution = still.Size switch
+                {
+                    { Width: 1920, Height: 1080 } => IntroResolution.HD,
+                    { Width: 3840, Height: 2160 } => IntroResolution.UHD,
+                    _ => throw new InvalidDataException("Select HD or UHD for the intro frame.")
+                };
+                copy.SetOutput(copy.Output.Timing.Seconds, new ExportPreset(resolution, current.RateNumerator,
+                    current.RateDenominator, current.MinimapWidth, current.MinimapHeight, current.Control));
+            }
+            else if (format == OutputKind.MinimapPng)
+            {
+                if (still.LandmarkId is Guid landmarkId && minimap == null)
+                {
+                    var landmark = copy.Landmarks.FirstOrDefault(item => item.Id == landmarkId)
+                        ?? throw new InvalidDataException("Select an existing landmark visit.");
+                    minimap = new Minimap(Guid.NewGuid(), landmark.Name, still.Size.Width, still.Size.Height,
+                        landmarkId, null) { Layout = MinimapLayout.Default };
+                }
+                else if (minimap != null && still.LandmarkId == null)
+                    minimap = minimap with { Width = still.Size.Width, Height = still.Size.Height };
+                else throw new InvalidDataException("Choose one minimap or landmark visit.");
+                minimap.ValidateSettings();
+            }
+            else throw new InvalidDataException("Choose a single intro frame or minimap for still settings.");
+        }
         if ((format == OutputKind.MinimapPng) != (minimap != null))
             throw new InvalidDataException("Select a minimap only for minimap PNG output.");
         var capacity = await Task.Run(() => new OutputCapacity(AvailableResources.MemoryBytes(),
@@ -262,6 +293,7 @@ public sealed class ExportSnapshot
             try
             {
                 token.ThrowIfCancellationRequested();
+                snapshot.OpaqueWhite = still?.OpaqueWhite == true;
                 progress.BeginRendering();
                 await consume(snapshot, token).ConfigureAwait(false);
                 // A late cancellation cannot undo a committed set.
