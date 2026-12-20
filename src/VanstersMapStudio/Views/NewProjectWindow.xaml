@@ -23,7 +23,7 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,8,0">
                 <TextBlock Text="Adventure details" FontSize="22" FontWeight="SemiBold"/>
-                <TextBlock Text="Use File → Save to create a .vmsproj file. Open it again with Ctrl+O."
+                <TextBlock Text="Use File → Save to create a .vmsproj file in a private local folder outside cloud sync. Open it again with Ctrl+O."
                            TextWrapping="Wrap" Margin="0,6,0,4"/>
                 <Label Content="Project _name" Target="{Binding ElementName=ProjectName}"/>
                 <TextBox x:Name="ProjectName" AutomationProperties.Name="Project name" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>

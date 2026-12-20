@@ -164,6 +164,8 @@
                                     Command="{x:Static views:MainWindow.ManageReference}" ToolTipService.ShowOnDisabled="True"
                                     ToolTip="After saving and importing your recording, add a third-party GPX track or route. It stays hidden until reviewed."/>
                             <TextBlock Text="{Binding ReferenceSummary}" TextWrapping="Wrap" Margin="2,4"/>
+                            <TextBlock Text="Keep .vmsproj and Assets private. They can contain raw GPS coordinates, times and original recordings."
+                                       TextWrapping="Wrap" Margin="2,10,2,0"/>
                             <TextBlock Text="{Binding WorkspaceAssets.Length, StringFormat='Assets  ·  {0}'}" FontWeight="SemiBold" Margin="2,12,0,4"/>
                             <ItemsControl x:Name="AssetList" ItemsSource="{Binding WorkspaceAssets}">
                                 <ItemsControl.ItemTemplate>

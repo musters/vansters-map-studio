@@ -243,6 +243,10 @@ public sealed class StillExportTests : IDisposable
                     dialog.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
                     var items = (ComboBox)dialog.FindName("Choices");
                     Assert.Equal(6, items.Items.Count);
+                    var warning = Assert.IsType<TextBlock>(dialog.FindName("SharingWarning"));
+                    Assert.Equal(Visibility.Visible, warning.Visibility);
+                    Assert.Contains("Before sharing", warning.Text);
+                    Assert.Contains("raw GPX", warning.Text);
                     Assert.Equal(Visibility.Visible, ((StackPanel)dialog.FindName("IntroOptions")).Visibility);
                     items.SelectedIndex = 4;
                     dialog.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);

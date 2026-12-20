@@ -46,7 +46,7 @@ internal static class IconDecoder
     // Check dimensions before WIC allocates a surface. Keep only image data, palette
     // and transparency so compressed metadata never reaches the decoder.
     internal static MemoryStream ValidatePng(ReadOnlySpan<byte> bytes, ResourceLimits limits, CancellationToken token,
-        MemoryStream clean, bool map = false)
+        MemoryStream clean, bool map = false, bool export = false)
     {
         const int overhead = 12;
         clean.Write(Signature);
@@ -82,6 +82,10 @@ internal static class IconDecoder
             else if (!type.SequenceEqual("PLTE"u8) && !type.SequenceEqual("tRNS"u8))
             {
                 if (type[0] < 'a' || type.SequenceEqual("acTL"u8)) break;
+                // Imports discard ancillary chunks. Exports publish the original bytes.
+                if (export && !type.SequenceEqual("pHYs"u8) && !type.SequenceEqual("sRGB"u8) &&
+                    !type.SequenceEqual("gAMA"u8) && !type.SequenceEqual("cHRM"u8))
+                    throw new InvalidDataException("Unexpected metadata in the exported PNG.");
                 continue;
             }
             clean.Write(chunk);

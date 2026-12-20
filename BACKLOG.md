@@ -1750,7 +1750,11 @@ Verification so far (REQ-088) — Settings checks both versions and libx264 avai
 **Acceptance criteria:**
 
 - [ ] Network-disabled workflow succeeds with local assets; exported metadata excludes raw coordinates unless explicitly enabled.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification (REQ-108)** — The [privacy test](tests/VanstersMapStudio.Tests/PrivacyTests.cs) imported a synthetic recording and reference GPX, saved and reopened the project, rendered a preview and exported a PNG. It observed no managed HTTP, socket connection, DNS or TLS starts. The project retained raw coordinates. The manifest and both credit files excluded the tested private values and the public credit and URL survived. Tests also checked the compiled sharing warning, PNG text rejection, FFmpeg metadata options and rejection of location tags in simulated ffprobe reports. Locked restore passed. Two Release builds had no warnings and 663 tests passed each time. One integration test skipped each time because ffprobe was unavailable.
+
+**Manual checks pending** — The host remained connected. Repeat the [offline workflow](README.md#architecture-and-privacy) on a disconnected Windows desktop and check the sharing guidance. Managed event monitoring cannot verify native or external process network activity.
 
 ### REQ-109 --- Performance benchmark
 

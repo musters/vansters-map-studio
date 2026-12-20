@@ -29,6 +29,8 @@
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
+                    <TextBlock Name="SharingWarning" Text="Before sharing, check the route, labels, filenames and credits for location clues. Keep raw GPX files, .vmsproj and Assets private."
+                               TextWrapping="Wrap" Margin="0,10,0,0"/>
                     <StackPanel Name="IntroOptions" Margin="0,12,0,0"
                                 Visibility="{Binding Selected.IsIntro, Converter={StaticResource VisibleWhen}}">
                         <WrapPanel>

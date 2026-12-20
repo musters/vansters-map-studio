@@ -62,7 +62,7 @@ public static class PngOutputValidator
                 throw new InvalidDataException("Expected an 8-bit RGBA PNG at the selected dimensions.");
 
             using var clean = new MemoryStream(data);
-            IconDecoder.ValidatePng(data, limits, token, clean, map: true);
+            IconDecoder.ValidatePng(data, limits, token, clean, map: true, export: true);
             var decoder = new PngBitmapDecoder(clean, BitmapCreateOptions.IgnoreColorProfile, BitmapCacheOption.None);
             var frame = decoder.Frames[0];
             if (decoder.Frames.Count != 1 || frame.Format != PixelFormats.Bgra32 ||

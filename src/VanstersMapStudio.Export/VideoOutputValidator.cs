@@ -106,6 +106,8 @@ public sealed class VideoOutputValidator
                 format.GetProperty("format_name").GetString()?.Split(',').Contains("mp4") != true)
                 throw new InvalidDataException("Expected one MP4 video stream at the scheduled duration.");
             var stream = streams[0];
+            CheckLocationTags(format);
+            CheckLocationTags(stream);
             string? Field(string key) => stream.GetProperty(key).GetString();
             bool Rate(string key)
             {
@@ -130,6 +132,17 @@ public sealed class VideoOutputValidator
         catch (Exception error) when (error is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
         {
             throw new InvalidDataException("Missing or malformed video inspection fields.");
+        }
+
+        static void CheckLocationTags(JsonElement item)
+        {
+            if (!item.TryGetProperty("tags", out var tags)) return;
+            foreach (var tag in tags.EnumerateObject())
+                if (tag.Name.Contains("location", StringComparison.OrdinalIgnoreCase) ||
+                    tag.Name.Contains("gps", StringComparison.OrdinalIgnoreCase) ||
+                    tag.Name.Contains("latitude", StringComparison.OrdinalIgnoreCase) ||
+                    tag.Name.Contains("longitude", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("Unexpected location metadata in the video.");
         }
 
         bool Duration(JsonElement item) =>

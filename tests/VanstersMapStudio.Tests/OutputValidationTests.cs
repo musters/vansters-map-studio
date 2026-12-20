@@ -87,6 +87,20 @@ public sealed class OutputValidationTests : IDisposable
     }
 
     [Fact]
+    public async Task RejectsEmbeddedTextEvenWhenPngPixelsMatch()
+    {
+        byte[] pixels = new byte[Size.ByteCount];
+        Draw(0, pixels, default);
+        Save(Frame(0), Size, pixels);
+        byte[] png = File.ReadAllBytes(Frame(0));
+        // Valid tEXt chunk with a synthetic GPS value and CRC, inserted before IEND.
+        byte[] text = Convert.FromHexString("0000000f74455874475053002d37352e31323334353637f22ac479");
+        File.WriteAllBytes(Frame(0), [.. png[..^12], .. text, .. png[^12..]]);
+        var error = await Assert.ThrowsAsync<InvalidDataException>(() => Check(null));
+        Assert.Contains("metadata", error.Message);
+    }
+
+    [Fact]
     public async Task RejectsAlteredAlphaRgbSizeAndTruncatedPng()
     {
         byte[] pixels = new byte[Size.ByteCount];
@@ -108,6 +122,9 @@ public sealed class OutputValidationTests : IDisposable
     }
 
     [Theory]
+    [InlineData("\"format_name\"", "\"tags\":{\"location-eng\":\"+46-075/\"},\"format_name\"")]
+    [InlineData("\"codec_name\"", "\"tags\":{\"com.apple.quicktime.location.ISO6709\":\"+46-075/\"},\"codec_name\"")]
+    [InlineData("\"codec_name\"", "\"tags\":{\"GPSLatitude\":\"46\"},\"codec_name\"")]
     [InlineData("1920", "1280")]
     [InlineData("1080", "720")]
     [InlineData("h264", "hevc")]

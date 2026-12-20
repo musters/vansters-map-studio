@@ -76,8 +76,15 @@ internal sealed class ExportManifest(Utf8JsonWriter json, int firstIndex, int co
         var theme = copy.Theme.Current;
         return JsonSerializer.SerializeToElement(new
         {
-            copy.ProjectId, copy.Processing, copy.Margins, copy.Layers, copy.Labels.HaloPixels,
-            Minimap = minimap == null ? null : new { Id = savedId, minimap.LandmarkId, minimap.Camera, minimap.Layout },
+            // Keep route samples and minimap anchors private as project settings evolve.
+            copy.ProjectId, Processing = new { copy.Processing.CollapseRepeatedPositions },
+            copy.Margins, copy.Layers, copy.Labels.HaloPixels,
+            Minimap = minimap == null ? null : new
+            {
+                Id = savedId, minimap.LandmarkId,
+                Camera = new { minimap.Camera.Local, minimap.Camera.Zoom, minimap.Camera.XPercent, minimap.Camera.YPercent },
+                Layout = new { minimap.Layout.OpacityPercent, minimap.Layout.CornerRadius, minimap.Layout.Padding, minimap.Layout.Labels }
+            },
             Theme = new
             {
                 theme.SchemaVersion, theme.Background, theme.Water, theme.Contours, theme.Route,

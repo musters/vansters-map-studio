@@ -78,6 +78,8 @@
                 <Label Content="Permitted use" Target="{Binding ElementName=PermittedInput}"/>
                 <TextBox Name="PermittedInput" AutomationProperties.Name="Permitted use" Text="{Binding Permitted, UpdateSourceTrigger=PropertyChanged}"/>
                 <Label Content="Public source URL (optional)" Target="{Binding ElementName=UrlInput}"/>
+                <TextBlock Text="Export credits include the full public URL and source notices. Leave out private coordinates and access tokens."
+                           TextWrapping="Wrap" Margin="4,0,4,4"/>
                 <TextBox Name="UrlInput" AutomationProperties.Name="Public source URL (optional)" Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}"/>
                 <Label Content="Acquisition date" Target="{Binding ElementName=AcquiredInput}"/>
                 <DatePicker Name="AcquiredInput" AutomationProperties.Name="Acquisition date" SelectedDate="{Binding Acquired}"/>

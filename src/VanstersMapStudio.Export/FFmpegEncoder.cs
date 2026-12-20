@@ -97,7 +97,8 @@ public sealed class FFmpegEncoder : IVideoEncoder
         foreach (string argument in new[] {
             "-nostdin", "-hide_banner", "-loglevel", "error", "-n", "-xerror",
             "-f", "rawvideo", "-pixel_format", "bgra", "-video_size", size, "-framerate", rate,
-            "-i", "pipe:0", "-an", "-vf", SdrFilter, "-c:v", "libx264", "-pix_fmt", "yuv420p",
+            "-i", "pipe:0", "-map_metadata", "-1", "-map_chapters", "-1",
+            "-an", "-vf", SdrFilter, "-c:v", "libx264", "-pix_fmt", "yuv420p",
             "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709" })
             start.ArgumentList.Add(argument);
         if (video.Control is { } control)

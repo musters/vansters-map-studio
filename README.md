@@ -737,7 +737,13 @@ The shell references four libraries. Core targets plain .NET 10 and has no proje
 
 Preview and offscreen output share the [intro frame evaluator](src/VanstersMapStudio.Core/Rendering/IntroSnapshot.cs). The [playback controls](src/VanstersMapStudio/ViewModels/MapViewportViewModel.Playback.cs) use elapsed time to select an integer frame index for preview. The CPU renderer uses Direct2D, Windows Imaging Component (WIC) and DirectWrite. See the [native rendering trial](docs/rendering-trial.md) for sample frames and measurements.
 
-GPS processing, map assets and exports will stay on the device. Keep personal recordings and licensed maps outside the repository or in the ignored `local/` directory at its root. Use synthetic data for shared test fixtures.
+The app works offline with local files. It sends no telemetry or uploads and does not fetch public source URLs. Use private local folders outside cloud sync for projects, backups and exports. Other software can sync files you put in shared folders.
+
+**Before sharing**, keep GPX files, `.vmsproj` files and the `Assets` folder private. They can contain raw coordinates, timestamps and original recordings. Export metadata omits route samples. The map, labels, filenames and credits can still identify a place. Review them together. Source notices and the full public URL, including query parameters, go into credits for included sources. Keep private details and access tokens out of those fields and preserve required attribution.
+
+To check offline operation on a disconnected Windows machine, create a local project, save it, import a synthetic recording and reference GPX, then review and show the reference layer. Save, reopen, preview and export a PNG. Check the image and its manifest and both credit files for private details. Confirm the public credit survives and the recording coordinates and times are absent from metadata.
+
+Keep personal recordings and licensed maps outside the repository or in the ignored `local/` directory at its root. Use synthetic data for shared test fixtures.
 
 ## Recover from an import or export error
 
