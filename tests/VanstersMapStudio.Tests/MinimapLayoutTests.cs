@@ -103,6 +103,16 @@ public sealed class MinimapLayoutTests
         var saved = Assert.Single(trip.Minimaps);
         Assert.Equal(240, saved.Layout.CornerRadius);
         Assert.Equal(new FrameSize(1920, 2880), saved.Size);
+        using var reopened = view.OpenMinimap(false)!;
+        var check = reopened.CreateOutputCheck();
+        Assert.Single(check.Choices);
+        Assert.Equal(saved.Size, check.Estimate!.Size);
+        check.Width = "1052";
+        check.Height = "789";
+        Assert.True(check.UseSize());
+        Assert.Equal("1052", reopened.Width);
+        Assert.Equal("789", reopened.Height);
+        Assert.Same(saved, Assert.Single(trip.Minimaps));
     }
 
     [Fact]

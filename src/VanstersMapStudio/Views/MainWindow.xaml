@@ -398,6 +398,9 @@
                                AutomationProperties.LiveSetting="Polite"/>
                     <TextBlock x:Name="PresetSummary" Text="{Binding PresetSummary}" TextWrapping="Wrap"
                                AutomationProperties.LiveSetting="Polite"/>
+                    <Button x:Name="CheckSizeButton" Content="Check output si_ze…" Click="CheckOutputSize"
+                            HorizontalAlignment="Left" Padding="10,4" Margin="0,6"
+                            ToolTip="Estimate memory and disk space using applied settings. Compare sizes without writing files."/>
                     <TextBlock x:Name="PhaseSummary" Text="{Binding PhaseSummary}" TextWrapping="Wrap"
                                AutomationProperties.LiveSetting="Polite"/>
                     <TextBlock Text="{Binding DurationError}" TextWrapping="Wrap" FontWeight="SemiBold"

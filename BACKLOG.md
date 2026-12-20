@@ -1387,7 +1387,7 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 
 **Visual checks** — Inspected the compiled WPF summary offscreen at widths of 850 and 440 pixels. Quality and bitrate fields switched with the mode. The UHD example showed 450 frames indexed 0–449, 15.015 seconds of playback and a separate 1052×789 minimap.
 
-**Remaining** — Timed preview now uses the preset rate and frame count under REQ-074. Verify agreement with preflight, user-facing exports and decoded file validation once those workflows are available. Compare representative map quality and size before finalizing the provisional defaults.
+**Remaining** — Timed preview now uses the preset rate and frame count under REQ-074. REQ-128 verified preflight against the applied preset and rounded playback duration. Verify agreement with user-facing exports and decoded file validation once those workflows are available. Compare representative map quality and size before finalizing the provisional defaults.
 
 ### REQ-086 --- Deterministic frame evaluation
 
@@ -1990,15 +1990,19 @@ REQ-036 checks encoded bytes, dimensions, pixel count, decoded size and the cach
 ### REQ-128 --- Output sizing and resource preflight
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-085, REQ-121
 
 **Requirement:** Require explicit output dimensions before generation. Show FPS, duration and exact frame count for timed outputs. Estimate raw working memory from stride, buffer count and render surfaces. Show available memory and disk space when known. Document warning thresholds, respect configured limits and distinguish raw frame cost from compressed file size.
 
 **Acceptance criteria:**
 
-- [ ] At 3840×2160 BGRA, 30 fps and 15 seconds show 450 frames and about 31.6 MiB per raw frame. A 40 Mb/s target estimates 75 MB of video. Label quality-based size uncertain. Estimate sequence disk needs separately. Warn before large jobs, allow resize or cancel and block hard limit violations before allocation.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] At 3840×2160 BGRA, 30 fps and 15 seconds show 450 frames and about 31.6 MiB per raw frame. A 40 Mb/s target estimates 75 MB of video. Label quality-based size uncertain. Estimate sequence disk needs separately. Warn before large jobs, allow resize or cancel and block hard limit violations before allocation.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Check output size](README.md#check-output-size) compares MP4, PNG sequence, single intro PNG and minimap PNG costs. [Preflight tests](tests/VanstersMapStudio.Tests/OutputPreflightTests.cs) verified 450 UHD frames, 31.6 MiB per frame, 126.6 MiB working memory with one output buffer, 75 MB at 40 Mb/s, 14,238.3 MiB of uncompressed sequence data, fractional playback duration, quality mode, capacity thresholds, cancellation and hard limits before asset access. Compiled WPF and minimap tests covered resizing drafts and preserving applied dimensions. Locked restore succeeded. After correcting a missing import and a test variable name, Release built without warnings and all 526 tests passed twice with no skips.
+
+**Manual checks** — No live desktop check performed. Offscreen tests exercised the compiled dialog and local capacity queries. The shared coordinator and user-facing generation commands remain under their own requirements.
 
 ### REQ-129 --- Shared export safeguards
 

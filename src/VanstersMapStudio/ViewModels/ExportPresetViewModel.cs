@@ -2,11 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using VanstersMapStudio.Core;
+using VanstersMapStudio.Mvvm;
 
 namespace VanstersMapStudio.ViewModels;
 
 // A draft belongs to one activation of the project. Parse only the selected mode.
-public sealed class ExportPresetViewModel
+public sealed class ExportPresetViewModel : ObservableObject
 {
     public IReadOnlyDictionary<IntroResolution, string> Resolutions { get; } =
         new Dictionary<IntroResolution, string>
@@ -17,10 +18,10 @@ public sealed class ExportPresetViewModel
     public string[] Rates { get; } = ["24", "25", "30", "50", "60", "24000/1001", "30000/1001", "60000/1001"];
     public RateMode[] Modes { get; } = Enum.GetValues<RateMode>();
     public string[] Bitrates { get; } = ["8", "16", "20", "40", "60"];
-    public IntroResolution Resolution { get; set; }
+    public IntroResolution Resolution { get; set => SetProperty(ref field, value); }
     public string Rate { get; set; }
-    public string MinimapWidth { get; set; }
-    public string MinimapHeight { get; set; }
+    public string MinimapWidth { get; set => SetProperty(ref field, value); }
+    public string MinimapHeight { get; set => SetProperty(ref field, value); }
     public RateMode Mode { get; set; }
     public string Quality { get; set; }
     public string Bitrate { get; set; }

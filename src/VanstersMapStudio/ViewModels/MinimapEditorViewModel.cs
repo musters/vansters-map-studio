@@ -14,6 +14,8 @@ namespace VanstersMapStudio.ViewModels;
 
 public sealed partial class MapViewportViewModel
 {
+    internal ResourceLimits? OutputLimits { get; init; }
+    internal string? ProjectFolder { get; init; }
     public ImmutableArray<Minimap> SavedMinimaps { get; private set => SetProperty(ref field, value); } = [];
     public Minimap? SelectedMinimap { get; set => SetProperty(ref field, value); }
 
@@ -44,7 +46,8 @@ public sealed partial class MapViewportViewModel
         }
 
         var snapshot = new MinimapSnapshot(project, draft, _scene, _bounds);
-        return new(draft, snapshot, new(project.Output.Preset.IntroSize, project.Margins), !readOnly && CanEditStroke, renderer, _lifetime.Token, Apply);
+        return new(draft, snapshot, new(project.Output.Preset.IntroSize, project.Margins), !readOnly && CanEditStroke, renderer, _lifetime.Token, Apply,
+            project.Output, OutputLimits ?? new ResourceLimits(new()), ProjectFolder);
 
         void Apply(Minimap edited)
         {
@@ -66,6 +69,17 @@ public sealed class MinimapEditorViewModel : ObservableObject, IDisposable
     private readonly MinimapSnapshot _snapshot;
     private readonly IFrameRenderer _renderer;
     public string? Warning { get; private set => SetProperty(ref field, value); }
+
+    private readonly ProjectOutput _output;
+    private readonly ResourceLimits _limits;
+    private readonly string? _folder;
+
+    public OutputCheckViewModel CreateOutputCheck() =>
+        new(_output, _limits, _folder, !CanEdit ? null : (_, size) =>
+        {
+            Width = size.Width.ToString(CultureInfo.CurrentCulture);
+            Height = size.Height.ToString(CultureInfo.CurrentCulture);
+        }, Width, Height);
 
     public OverlayPlacementViewModel Placement { get; }
     public string PreviewHelp => $"Progress ends at this visit. Choose Preview after edits. Previews fit within {PreviewLimit} px per side.";
@@ -90,8 +104,12 @@ public sealed class MinimapEditorViewModel : ObservableObject, IDisposable
     private bool _disposed;
 
     internal MinimapEditorViewModel(Minimap draft, MinimapSnapshot snapshot, OverlayPlacementViewModel placement, bool canEdit,
-        IFrameRenderer renderer, CancellationToken token, Action<Minimap> apply)
+        IFrameRenderer renderer, CancellationToken token, Action<Minimap> apply,
+        ProjectOutput output, ResourceLimits limits, string? folder)
     {
+        _output = output;
+        _limits = limits;
+        _folder = folder;
         Placement = placement;
         _draft = draft;
         _apply = apply;

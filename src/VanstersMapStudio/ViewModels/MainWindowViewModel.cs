@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -211,6 +212,22 @@ public sealed class MainWindowViewModel(
         DurationSummary = $"Applied  {DurationText} s at {rate} fps  •  {frames}";
         if (intro.ActualSeconds != intro.Seconds)
             DurationSummary += $"  •  Playback ≈ {intro.ActualSeconds:0.######} s";
+    }
+
+    public OutputCheckViewModel CreateOutputCheck()
+    {
+        var output = Project?.Output ?? throw new InvalidOperationException("Open a project first.");
+        var draft = PresetEditor!;
+        return new(output, new ResourceLimits(settings.Current), Path.GetDirectoryName(ProjectPath),
+            IsReadOnly || IsBusy ? null : (kind, size) =>
+            {
+                if (kind == Export.OutputKind.MinimapPng)
+                {
+                    draft.MinimapWidth = size.Width.ToString(CultureInfo.InvariantCulture);
+                    draft.MinimapHeight = size.Height.ToString(CultureInfo.InvariantCulture);
+                }
+                else draft.Resolution = size == ExportPreset.Default.IntroSize ? IntroResolution.HD : IntroResolution.UHD;
+            });
     }
 
     public void ApplyOutput()
@@ -755,7 +772,11 @@ public sealed class MainWindowViewModel(
         ProjectPath == null ? null : new IconStore(Project!, Path.GetDirectoryName(ProjectPath)!, new ResourceLimits(settings.Current)),
         maps: ProjectPath == null || Project!.BaseMap == null ? null : MapStore(),
         references: ProjectPath == null || Project!.ReferenceAssetId == null ? null : ReferenceStore())
-        { EditHistory = readOnly ? null : _history };
+        {
+            EditHistory = readOnly ? null : _history,
+            OutputLimits = new ResourceLimits(settings.Current),
+            ProjectFolder = Path.GetDirectoryName(ProjectPath)
+        };
 
     public bool CanExport => export.CanExport;
 }

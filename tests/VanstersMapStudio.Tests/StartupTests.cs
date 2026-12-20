@@ -165,6 +165,33 @@ public class StartupTests
                     Assert.Contains("3840×2160", Text("PresetSummary"));
                     Assert.Contains("40 Mb/s", Text("PresetSummary"));
                     Assert.Contains("960×789", Text("PresetSummary"));
+                    Assert.True(Assert.IsType<Button>(window.FindName("CheckSizeButton")).IsEnabled);
+                    var sizeCheck = model.CreateOutputCheck();
+                    var checkWindow = new OutputCheckWindow(sizeCheck);
+                    try
+                    {
+                        window.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+                        var preflightText = Assert.IsType<TextBlock>(checkWindow.FindName("SizeSummary"));
+                        Assert.Contains("30000/1001 fps", preflightText.Text);
+                        Assert.Contains("300 frames", preflightText.Text);
+                        Assert.Contains("40 Mb/s", preflightText.Text);
+                        var format = Assert.IsType<ComboBox>(checkWindow.FindName("FormatInput"));
+                        format.SelectedValue = Export.OutputKind.PngSequence;
+                        Assert.Contains("PNG sequence", preflightText.Text);
+                        Assert.NotEmpty(Assert.IsType<TextBlock>(checkWindow.FindName("SizeNotice")).Text);
+                        format.SelectedValue = Export.OutputKind.MinimapPng;
+                        var width = Assert.IsType<TextBox>(checkWindow.FindName("WidthInput"));
+                        var use = Assert.IsType<Button>(checkWindow.FindName("UseSizeButton"));
+                        width.Text = "99999";
+                        Assert.False(use.IsEnabled);
+                        width.Text = "1052";
+                        Assert.True(use.IsEnabled);
+                        Assert.Contains("1052×789", preflightText.Text);
+                        Assert.True(sizeCheck.UseSize());
+                        Assert.Equal("1052", Assert.IsType<TextBox>(window.FindName("MinimapWidthInput")).Text);
+                        Assert.Equal(960, model.Project.Output.Preset.MinimapWidth);
+                    }
+                    finally { checkWindow.Close(); }
                     var custom = Assert.IsType<CheckBox>(window.FindName("CustomPhaseToggle"));
                     Assert.False(custom.IsChecked);
                     var easing = Assert.IsType<ComboBox>(window.FindName("TravelEasingInput"));

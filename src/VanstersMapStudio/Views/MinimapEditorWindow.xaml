@@ -11,6 +11,8 @@
             <TextBlock Text="{Binding Error}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
             <DockPanel Margin="0,8,0,0">
                 <Button Content="_Preview" Click="Refresh" IsEnabled="{Binding Ready}" Padding="14,5" DockPanel.Dock="Left"/>
+                <Button Content="Check si_ze…" DockPanel.Dock="Left" Margin="6,0" Padding="8,5" Click="CheckSize"
+                        ToolTip="Estimate memory and disk space at the PNG dimensions."/>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button IsCancel="True" Content="Close" Padding="14,5"/>
                     <Button Name="ApplyButton" IsDefault="True" IsEnabled="{Binding CanEdit}" Click="Apply"

@@ -1,0 +1,66 @@
+<Window x:Class="VanstersMapStudio.Views.OutputCheckWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Check output size" Width="570" Height="620" MinWidth="390" MinHeight="380"
+        WindowStartupLocation="CenterOwner">
+    <DockPanel Margin="18">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Cancel" IsCancel="True" Padding="14,5"/>
+            <Button Name="UseSizeButton" Content="_Use size in draft" IsEnabled="{Binding CanUseSize}"
+                    Click="UseSize" Padding="14,5" Margin="8,0,0,0"/>
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,10,0">
+                <Label Content="_Output" Target="{Binding ElementName=FormatInput}"/>
+                <ComboBox Name="FormatInput" ItemsSource="{Binding Choices}" DisplayMemberPath="Value"
+                          SelectedValuePath="Key" SelectedValue="{Binding Kind}" Padding="5"/>
+                <StackPanel>
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Minimap}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <Label Content="Intro _resolution" Target="{Binding ElementName=ResolutionInput}"/>
+                    <ComboBox Name="ResolutionInput" ItemsSource="{Binding Resolutions}" DisplayMemberPath="Value"
+                              SelectedValuePath="Key" SelectedValue="{Binding Resolution}" Padding="5"/>
+                </StackPanel>
+                <UniformGrid Columns="2">
+                    <UniformGrid.Style>
+                        <Style TargetType="UniformGrid">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Minimap}" Value="False">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </UniformGrid.Style>
+                    <StackPanel Margin="0,0,10,0">
+                        <Label Content="_Width (px)" Target="{Binding ElementName=WidthInput}"/>
+                        <TextBox Name="WidthInput" Text="{Binding Width, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <Label Content="_Height (px)" Target="{Binding ElementName=HeightInput}"/>
+                        <TextBox Name="HeightInput" Text="{Binding Height, UpdateSourceTrigger=PropertyChanged}" Padding="4"/>
+                    </StackPanel>
+                </UniformGrid>
+                <TextBlock Name="SizeSummary" Text="{Binding Summary}" TextWrapping="Wrap" Margin="0,16,0,8"
+                           AutomationProperties.LiveSetting="Polite"/>
+                <Separator/>
+                <WrapPanel Margin="0,8">
+                    <Button Content="Choose _folder…" Click="ChooseFolder" Padding="10,4"/>
+                    <Button Content="R_efresh" Click="Refresh" Padding="10,4" Margin="8,0,0,0"/>
+                </WrapPanel>
+                <TextBlock Text="{Binding Folder, TargetNullValue='Choose a local folder to check disk space.'}" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding Resources}" TextWrapping="Wrap" Margin="0,6"/>
+                <TextBlock Name="SizeNotice" Text="{Binding Notice}" TextWrapping="Wrap" FontWeight="SemiBold"
+                           AutomationProperties.LiveSetting="Polite"/>
+                <TextBlock Margin="0,12,0,0" TextWrapping="Wrap"
+                           Text="Estimates use applied timing and video settings. Choose Use size in draft to copy only the dimensions, then apply them in the editor. This check writes no files."/>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

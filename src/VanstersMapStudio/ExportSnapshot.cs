@@ -26,17 +26,18 @@ public sealed class ExportSnapshot
     private Func<int, CancellationToken, EvaluatedFrame>? _evaluate;
 
     public ProjectOutput Output { get; }
-    public FrameSize Size { get; }
+    public OutputPreflight Preflight { get; }
+    public FrameSize Size => Preflight.Size;
     public Guid? MinimapId { get; }
     public AttributionManifest Credits { get; }
     public ImmutableArray<ExportAssetIdentity> Assets { get; }
 
-    private ExportSnapshot(ProjectOutput output, Minimap? minimap, AttributionManifest credits,
+    private ExportSnapshot(ProjectOutput output, OutputPreflight preflight, Minimap? minimap, AttributionManifest credits,
         ImmutableArray<ExportAssetIdentity> assets, IFrameRenderer renderer, CancellationToken token,
         Func<int, CancellationToken, EvaluatedFrame> evaluate)
     {
         Output = output;
-        Size = minimap?.Size ?? output.Preset.IntroSize;
+        Preflight = preflight;
         MinimapId = minimap?.Id;
         Credits = credits;
         Assets = assets;
@@ -54,13 +55,14 @@ public sealed class ExportSnapshot
 
     public FontManifest RenderPng(int index, Span<byte> pixels)
     {
+        if (Preflight.Kind == OutputKind.Video) throw new InvalidOperationException("Check PNG dimensions before rendering PNG.");
         var frame = Evaluate(index);
         return PngPixels.RenderStraightBgra(_renderer, frame.Scene, frame.Camera, frame.Size, frame.State, pixels, _token);
     }
 
     public FontManifest RenderIntro(int index, Span<byte> pixels)
     {
-        if (MinimapId.HasValue) throw new InvalidOperationException("Use PNG rendering for a minimap.");
+        if (Preflight.Kind != OutputKind.Video) throw new InvalidOperationException("Use PNG rendering for this output.");
         var frame = Evaluate(index);
         var fonts = _renderer.Render(frame.Scene, frame.Camera, frame.Size, frame.State, pixels, _token);
         _token.ThrowIfCancellationRequested();
@@ -69,7 +71,9 @@ public sealed class ExportSnapshot
 
     public static async Task<bool> RunAsync(AdventureProject project, string folder, ResourceLimits limits,
         Guid? minimapId, Func<LicenceReview, ReviewDecision> ask,
-        Func<ExportSnapshot, CancellationToken, Task> consume, CancellationToken token = default)
+        Func<ExportSnapshot, CancellationToken, Task> consume, CancellationToken token = default,
+        OutputKind? kind = null, string? outputFolder = null, Func<OutputPreflight, bool>? confirmLarge = null,
+        int buffers = 1)
     {
         token.ThrowIfCancellationRequested();
         var copy = project.CopyForRendering();
@@ -77,6 +81,21 @@ public sealed class ExportSnapshot
             ? copy.Minimaps.FirstOrDefault(item => item.Id == id) ??
                 throw new InvalidDataException("Select an existing minimap before exporting.")
             : null;
+        var format = kind ?? (minimap == null ? OutputKind.Video : OutputKind.MinimapPng);
+        if ((format == OutputKind.MinimapPng) != (minimap != null))
+            throw new InvalidDataException("Select a minimap only for minimap PNG output.");
+        var capacity = await Task.Run(() => new OutputCapacity(AvailableResources.MemoryBytes(),
+            AvailableResources.DiskBytes(outputFolder ?? folder)), token);
+        token.ThrowIfCancellationRequested();
+        var preflight = new OutputPreflight(copy.Output, format, minimap?.Size ?? copy.Output.Preset.IntroSize,
+            limits, capacity, buffers);
+        if (!preflight.Warnings.IsEmpty)
+        {
+            if (confirmLarge == null)
+                throw new ResourceCapacityException("Review the output size before continuing. " + string.Join(" ", preflight.Warnings));
+            if (!confirmLarge(preflight)) return false;
+        }
+        token.ThrowIfCancellationRequested();
         using var pins = new PinnedAssets();
         var check = await Task.Run(() => pins.OpenAsync(copy, folder, limits, minimap == null, token), token);
         token.ThrowIfCancellationRequested();
@@ -95,7 +114,7 @@ public sealed class ExportSnapshot
         await Task.Run(async () =>
         {
             using var fonts = new Direct2DFrameRenderer.FontSession();
-            var snapshot = await PrepareAsync(copy, folder, limits, minimap, credits, pins, fonts, token);
+            var snapshot = await PrepareAsync(copy, folder, limits, preflight, minimap, credits, pins, fonts, token);
             try
             {
                 token.ThrowIfCancellationRequested();
@@ -108,7 +127,7 @@ public sealed class ExportSnapshot
     }
 
     private static async Task<ExportSnapshot> PrepareAsync(AdventureProject copy, string folder, ResourceLimits limits,
-        Minimap? minimap, AttributionManifest credits, PinnedAssets pins, IFrameRenderer renderer, CancellationToken token)
+        OutputPreflight preflight, Minimap? minimap, AttributionManifest credits, PinnedAssets pins, IFrameRenderer renderer, CancellationToken token)
     {
         bool Included(string name) => pins.Files.ContainsKey(name);
         var assets = credits.Layers.Select(item =>
@@ -144,7 +163,7 @@ public sealed class ExportSnapshot
         if (minimap != null)
         {
             var still = new MinimapSnapshot(copy, minimap, map, bounds);
-            return new(copy.Output, minimap, credits, assets, renderer, token, (index, cancellation) =>
+            return new(copy.Output, preflight, minimap, credits, assets, renderer, token, (index, cancellation) =>
                 index == 0 ? still.EvaluatePreview(minimap.Name, minimap.Size, cancellation) :
                     throw new ArgumentOutOfRangeException(nameof(index)));
         }
@@ -153,7 +172,7 @@ public sealed class ExportSnapshot
         var layout = display.Labels.Draw
             ? MapLabelLayout.Prepare(copy.Labels, theme, bounds.Projection, renderer, token) : null;
         var intro = new IntroSnapshot(copy.Output, map, bounds, layout, copy.Margins, icon, copy.Landmarks);
-        return new(copy.Output, null, credits, assets, renderer, token, intro.Evaluate);
+        return new(copy.Output, preflight, null, credits, assets, renderer, token, intro.Evaluate);
     }
 
     private sealed class PinnedAssets : IDisposable

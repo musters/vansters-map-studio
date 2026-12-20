@@ -137,7 +137,26 @@ Choose **Apply duration and presets** to validate all fields together. Check the
 
 The intro preset sets the exact pixel dimensions of each offscreen frame. You can choose UHD on a smaller monitor. Resizing the map or changing Windows display scaling affects only the preview. The renderer calculates the camera and label positions at the selected output size.
 
-Applying presets does not write media. Resource preflight, export commands and final file validation are planned separately.
+Applying presets does not write media. Export commands and final file validation are still in development.
+
+### Check output size
+
+1. Choose **Apply duration and presets**, then **Check output size** in the project summary. Select the MP4 intro, PNG sequence, single intro frame or new minimap preset. For a specific minimap, open its editor and choose **Check size**. That check uses the draft PNG dimensions even when the preview is scaled down.
+2. Choose a local folder to check free space on the intended volume. The initial folder is the project folder when available. **Refresh** updates physical memory and disk space. Unknown means the estimate could not be obtained. The check writes no files.
+3. Compare HD and UHD or edit the minimap dimensions. **Use size in draft** copies just the dimensions back to the editor. Apply the draft to keep them. **Cancel** discards the comparison.
+
+At 3840×2160 and 30 fps, a 15-second intro contains 450 frames. Each packed BGRA row is 15,360 bytes and each frame is about **31.6 MiB**. The working estimate is **126.6 MiB** for one reusable output buffer and up to three full-size render surfaces for the target, layer opacity and label or panel opacity. Source images, route data, codec and operating system overhead are additional.
+
+| Output | Disk estimate for this example |
+| --- | --- |
+| MP4 at 40 Mb/s | About **75 MB** of video payload, excluding container overhead. Multiply the target Mb/s by actual playback seconds and divide by eight. |
+| Quality-based MP4 | Uncertain. File size depends on the scene and quality factor. |
+| PNG sequence | **14,238.3 MiB** before compression for all 450 frames. PNG compression and file overhead vary. |
+| Single intro PNG | **31.6 MiB** before compression. |
+
+MB uses 1,000,000 bytes. MiB uses 1,048,576 bytes. The check uses the rounded frame count and playback duration, including for fractional rates.
+
+Warnings appear at 256 MiB of frame working memory, half of available physical memory, 1,800 timed frames, 1 GiB of estimated output or 80% of free disk space. Quality mode also warns below 1 GiB free. These are planning thresholds. The rendering job requires confirmation to proceed with a warning. Invalid dimensions, a frame too large for one buffer or a violation of the configured raster width, height, decoded pixel count or per-image memory limit block generation before frame allocation.
 
 ## Save a project
 

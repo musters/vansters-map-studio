@@ -19,6 +19,9 @@ public partial class MinimapEditorWindow : Window
     private async void Refresh(object sender, RoutedEventArgs e) =>
         await ((MinimapEditorViewModel)DataContext).PreviewAsync();
 
+    private void CheckSize(object sender, RoutedEventArgs e) =>
+        new OutputCheckWindow(((MinimapEditorViewModel)DataContext).CreateOutputCheck()) { Owner = this }.ShowDialog();
+
     private void Apply(object sender, RoutedEventArgs e)
     {
         if (((MinimapEditorViewModel)DataContext).Apply()) DialogResult = true;
