@@ -43,6 +43,9 @@ public sealed class ReferenceRouteStore(AdventureProject project, string folder,
         using var files = new ProjectAssets(folder);
         var store = new ManagedAssetStore(project, files, limits);
         await using var input = await store.OpenVerifiedAsync(id, token);
-        return GpxReader.ReadReference(input, projection, limits, token);
+        return DecodeVerified(input, projection, token);
     }, token);
+
+    public ImmutableArray<ImmutableArray<MapPoint>> DecodeVerified(Stream input, ProjectProjection projection,
+        CancellationToken token) => GpxReader.ReadReference(input, projection, limits, token);
 }

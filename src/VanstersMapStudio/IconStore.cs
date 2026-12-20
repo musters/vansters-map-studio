@@ -55,8 +55,11 @@ public sealed class IconStore(AdventureProject project, string folder, ResourceL
         using var files = new ProjectAssets(folder);
         var store = new ManagedAssetStore(project, files, limits);
         await using var input = await store.OpenVerifiedAsync(id, token);
-        return IconDecoder.Decode(Read(input), limits, token);
+        return DecodeVerified(input, token);
     }, token);
+
+    internal IconImage DecodeVerified(Stream input, CancellationToken token) =>
+        IconDecoder.Decode(Read(input), limits, token);
 
     private byte[] Read(Stream input)
     {

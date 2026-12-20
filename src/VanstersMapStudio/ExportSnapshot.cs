@@ -1,0 +1,191 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using VanstersMapStudio.Core;
+using VanstersMapStudio.Core.Rendering;
+using VanstersMapStudio.Export;
+using VanstersMapStudio.Infrastructure;
+using VanstersMapStudio.Rendering;
+
+namespace VanstersMapStudio;
+
+// Job metadata deliberately omits local paths.
+public sealed record ExportAssetIdentity(Guid Id, AssetKind Kind, Guid SourceId, string Sha256);
+
+// A job borrows this view only for the duration of the awaited consumer.
+public sealed class ExportSnapshot
+{
+    private const string Recording = "Recorded GPX", Terrain = "Offline map", Reference = "Reference GPX",
+        Icon = "Activity icon";
+    private readonly IFrameRenderer _renderer;
+    private readonly CancellationToken _token;
+    private Func<int, CancellationToken, EvaluatedFrame>? _evaluate;
+
+    public ProjectOutput Output { get; }
+    public FrameSize Size { get; }
+    public Guid? MinimapId { get; }
+    public AttributionManifest Credits { get; }
+    public ImmutableArray<ExportAssetIdentity> Assets { get; }
+
+    private ExportSnapshot(ProjectOutput output, Minimap? minimap, AttributionManifest credits,
+        ImmutableArray<ExportAssetIdentity> assets, IFrameRenderer renderer, CancellationToken token,
+        Func<int, CancellationToken, EvaluatedFrame> evaluate)
+    {
+        Output = output;
+        Size = minimap?.Size ?? output.Preset.IntroSize;
+        MinimapId = minimap?.Id;
+        Credits = credits;
+        Assets = assets;
+        _renderer = renderer;
+        _token = token;
+        _evaluate = evaluate;
+    }
+
+    public EvaluatedFrame Evaluate(int index)
+    {
+        var evaluate = Volatile.Read(ref _evaluate) ?? throw new ObjectDisposedException(nameof(ExportSnapshot));
+        _token.ThrowIfCancellationRequested();
+        return evaluate(index, _token);
+    }
+
+    public FontManifest RenderPng(int index, Span<byte> pixels)
+    {
+        var frame = Evaluate(index);
+        return PngPixels.RenderStraightBgra(_renderer, frame.Scene, frame.Camera, frame.Size, frame.State, pixels, _token);
+    }
+
+    public FontManifest RenderIntro(int index, Span<byte> pixels)
+    {
+        if (MinimapId.HasValue) throw new InvalidOperationException("Use PNG rendering for a minimap.");
+        var frame = Evaluate(index);
+        var fonts = _renderer.Render(frame.Scene, frame.Camera, frame.Size, frame.State, pixels, _token);
+        _token.ThrowIfCancellationRequested();
+        return fonts;
+    }
+
+    public static async Task<bool> RunAsync(AdventureProject project, string folder, ResourceLimits limits,
+        Guid? minimapId, Func<LicenceReview, ReviewDecision> ask,
+        Func<ExportSnapshot, CancellationToken, Task> consume, CancellationToken token = default)
+    {
+        token.ThrowIfCancellationRequested();
+        var copy = project.CopyForRendering();
+        Minimap? minimap = minimapId is Guid id
+            ? copy.Minimaps.FirstOrDefault(item => item.Id == id) ??
+                throw new InvalidDataException("Select an existing minimap before exporting.")
+            : null;
+        using var pins = new PinnedAssets();
+        var check = await Task.Run(() => pins.OpenAsync(copy, folder, limits, minimap == null, token), token);
+        token.ThrowIfCancellationRequested();
+        // Only the review touches the live project after capture. Source IDs are
+        // append-only and the digest comes from the handle retained by this job.
+        var credits = AttributionManifest.Review(project, check, ask);
+        token.ThrowIfCancellationRequested();
+        if (credits == null) return false;
+        foreach (var name in pins.Files.Keys.ToArray())
+        {
+            if (credits.Layers.Any(item => item.Layer.LayerName == name)) continue;
+            pins.Files[name].Stream.Dispose();
+            pins.Files.Remove(name);
+        }
+
+        await Task.Run(async () =>
+        {
+            using var fonts = new Direct2DFrameRenderer.FontSession();
+            var snapshot = await PrepareAsync(copy, folder, limits, minimap, credits, pins, fonts, token);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                await consume(snapshot, token).ConfigureAwait(false);
+                token.ThrowIfCancellationRequested();
+            }
+            finally { Interlocked.Exchange(ref snapshot._evaluate, null); }
+        }, token).ConfigureAwait(false);
+        return true;
+    }
+
+    private static async Task<ExportSnapshot> PrepareAsync(AdventureProject copy, string folder, ResourceLimits limits,
+        Minimap? minimap, AttributionManifest credits, PinnedAssets pins, IFrameRenderer renderer, CancellationToken token)
+    {
+        bool Included(string name) => pins.Files.ContainsKey(name);
+        var assets = credits.Layers.Select(item =>
+        {
+            var asset = pins.Files[item.Layer.LayerName].Asset;
+            return new ExportAssetIdentity(asset.Id, asset.Kind, asset.SourceId, asset.Sha256);
+        }).ToImmutableArray();
+        var display = copy.Layers;
+        if (copy.BaseMap != null && !Included(Terrain))
+            display = display with { Terrain = new(false, display.Terrain.OpacityPercent) };
+        if (copy.ReferenceAssetId != null && !Included(Reference))
+            display = display with { ReferenceRoute = new(false, display.ReferenceRoute.OpacityPercent) };
+        if (!Included(Icon)) copy.SelectIcon(null);
+        copy.SetLayers(display);
+
+        var route = new RouteGeometry(copy);
+        var bounds = route.GetBounds(token: token) ?? throw new InvalidDataException("No route to export.");
+        var theme = copy.Theme.Current;
+        var map = RouteOnlyMap.Prepare(route, bounds.Projection, theme, display, token)
+            .WithCredits(SourceCredits.Capture(copy));
+        if (Included(Terrain))
+        {
+            var raster = await new OfflineMapStore(copy, folder, limits)
+                .DecodeVerifiedAsync(pins.Files[Terrain].Stream, copy.BaseMap!, token);
+            map = map.WithBaseMap(raster);
+        }
+        if (Included(Reference))
+        {
+            var parts = new ReferenceRouteStore(copy, folder, limits)
+                .DecodeVerified(pins.Files[Reference].Stream, bounds.Projection, token);
+            map = map.WithReference(parts, token);
+        }
+        if (minimap != null)
+        {
+            var still = new MinimapSnapshot(copy, minimap, map, bounds);
+            return new(copy.Output, minimap, credits, assets, renderer, token, (index, cancellation) =>
+                index == 0 ? still.EvaluatePreview(minimap.Name, minimap.Size, cancellation) :
+                    throw new ArgumentOutOfRangeException(nameof(index)));
+        }
+
+        var icon = Included(Icon) ? new IconStore(copy, folder, limits).DecodeVerified(pins.Files[Icon].Stream, token) : null;
+        var layout = display.Labels.Draw
+            ? MapLabelLayout.Prepare(copy.Labels, theme, bounds.Projection, renderer, token) : null;
+        var intro = new IntroSnapshot(copy.Output, map, bounds, layout, copy.Margins, icon, copy.Landmarks);
+        return new(copy.Output, null, credits, assets, renderer, token, intro.Evaluate);
+    }
+
+    private sealed class PinnedAssets : IDisposable
+    {
+        internal Dictionary<string, (ProjectAsset Asset, FileStream Stream)> Files { get; } = new();
+
+        internal async Task<AssetCheck> OpenAsync(AdventureProject copy, string folder, ResourceLimits limits,
+            bool intro, CancellationToken token)
+        {
+            using var root = new ProjectAssets(folder);
+            var store = new ManagedAssetStore(copy, root, limits);
+            var verified = ImmutableArray.CreateBuilder<ExportLayer>();
+            await Pin(Recording, copy.RecordingAssetId);
+            if (copy.Layers.Terrain.Visible) await Pin(Terrain, copy.BaseMap?.AssetId);
+            if (copy.Layers.ReferenceRoute.Visible) await Pin(Reference, copy.ReferenceAssetId);
+            if (intro && copy.Layers.Markers.Visible) await Pin(Icon, copy.IconAssetId);
+            return new([], verified.ToImmutable());
+
+            async Task Pin(string name, Guid? id)
+            {
+                if (id == null) return;
+                var asset = copy.Assets[id.Value];
+                var stream = await store.OpenVerifiedAsync(asset.Id, token);
+                Files.Add(name, (asset, stream));
+                verified.Add(new(new(name, asset.SourceId, true), asset.Sha256));
+            }
+        }
+
+        public void Dispose()
+        {
+            foreach (var file in Files.Values) file.Stream.Dispose();
+            Files.Clear();
+        }
+    }
+}

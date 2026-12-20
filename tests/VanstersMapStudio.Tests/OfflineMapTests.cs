@@ -104,6 +104,19 @@ public sealed class OfflineMapTests : IDisposable
         var map = RouteOnlyMap.Prepare(new RouteGeometry(project), projection, theme, project.Layers)
             .WithBaseMap(raster).WithStyle(theme with { RouteWidthPixels = 11 }, project.Layers);
         Assert.Same(raster, Assert.Single(map.Scene.Layers.OfType<MapRaster>()));
+        var exportProject = project.CopyForRendering();
+        Assert.True(await ExportSnapshot.RunAsync(exportProject, _folder.FullName, new ResourceLimits(new()), null,
+            _ => ReviewDecision.ConfirmCommercialVideoRights, (job, _) =>
+            {
+                Assert.Throws<IOException>(() => File.Open(At(asset.RelativePath), FileMode.Open, FileAccess.Write).Dispose());
+                exportProject.SetLayers(exportProject.Layers with { Terrain = new(false, 100) });
+                var frame = job.Evaluate(0);
+                var captured = Assert.Single(frame.Scene.Layers.OfType<MapRaster>());
+                Assert.True(raster.PremultipliedBgra.AsSpan().SequenceEqual(captured.PremultipliedBgra.AsSpan()));
+                Assert.Equal("Test map", Assert.Single(frame.State.Foreground.OfType<AttributionBlock>()).Text);
+                Assert.Equal(asset.Sha256, Assert.Single(job.Assets).Sha256);
+                return Task.CompletedTask;
+            }));
         var pixels = new byte[Size.ByteCount];
         var renderer = new Direct2DFrameRenderer();
         renderer.Render(map.Scene with { Display = project.Layers with { RecordedRoute = new(false, 100) } },

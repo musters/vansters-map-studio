@@ -52,13 +52,18 @@ public sealed class OfflineMapStore(AdventureProject project, string folder, Res
         using var files = new ProjectAssets(folder);
         var store = new ManagedAssetStore(project, files, limits);
         await using var input = await store.OpenVerifiedAsync(map.AssetId, token);
+        return await DecodeVerifiedAsync(input, map, token);
+    }, token);
+
+    internal async Task<MapRaster> DecodeVerifiedAsync(Stream input, OfflineMap map, CancellationToken token)
+    {
         var size = ReadSize(input);
         if (size != new FrameSize(map.Width, map.Height))
             throw new InvalidDataException("Offline map dimensions differ from the saved placement.");
         var (pixels, _) = await DecodeAsync(input, size, token, project.Assets[map.AssetId].Sha256);
         return new MapRaster(map.Extent.TopLeft, map.Extent.BottomRight, size,
             ImmutableCollectionsMarshal.AsImmutableArray(pixels));
-    }, token);
+    }
 
     private FrameSize ReadSize(Stream input)
     {

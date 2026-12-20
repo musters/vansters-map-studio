@@ -25,7 +25,7 @@ internal static unsafe partial class WindowsGraphics
 
     internal static TextMeasurement Text(nint factory, string text, ThemeFont font, CancellationToken token,
         nint target = 0, Point origin = default, Rgba color = default, int halo = 0, FrameSize frame = default,
-        PixelBounds? creditArea = null, PixelBounds? panelArea = null, float? placementGap = null)
+        PixelBounds? creditArea = null, PixelBounds? panelArea = null, float? placementGap = null, nint pinnedFonts = 0)
     {
         const int clearance = 6;
         const string fitError = "Attribution does not fit. Enlarge the view or output, or reduce the title-safe margin.";
@@ -55,7 +55,8 @@ internal static unsafe partial class WindowsGraphics
         if (text.Length > MaxLabelLength || text.Contains('\0'))
             throw new ArgumentException($"Use at most {MaxLabelLength} UTF-16 units and no null characters.");
 
-        using var collection = SystemFonts(factory);
+        using var local = pinnedFonts == 0 ? SystemFonts(factory) : null;
+        nint collection = local?.Handle ?? pinnedFonts;
         var families = font.SearchOrder.ToArray();
         var faces = new Owned?[families.Length];
         try
@@ -63,7 +64,7 @@ internal static unsafe partial class WindowsGraphics
             for (int i = 0; i < families.Length; i++)
             {
                 token.ThrowIfCancellationRequested();
-                faces[i] = Match(collection.Handle, families[i]);
+                faces[i] = Match(collection, families[i]);
             }
             int primary = Array.FindIndex(faces, face => face != null);
             if (primary < 0 && creditArea.HasValue)
@@ -71,7 +72,7 @@ internal static unsafe partial class WindowsGraphics
             if (primary < 0)
                 throw new InvalidOperationException("Install the requested font or one of its fallback families.");
 
-            using var layout = CreateLayout(factory, collection.Handle, families[primary], font.SizePixels, text, wrapWidth);
+            using var layout = CreateLayout(factory, collection, families[primary], font.SizePixels, text, wrapWidth);
             DisableSystemFallback(factory, layout.Handle);
             var unsupported = new SortedSet<int>();
             var resolved = ImmutableArray.CreateBuilder<FontIdentity>();

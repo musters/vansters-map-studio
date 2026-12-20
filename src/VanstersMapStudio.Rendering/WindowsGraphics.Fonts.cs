@@ -10,12 +10,12 @@ internal static unsafe partial class WindowsGraphics
     private const uint NormalWeight = 400, NormalStyle = 0, NormalStretch = 5;
     private const string TextLocale = "en-US";
 
-    private static Owned SystemFonts(nint factory)
+    internal static Owned SystemFonts(nint factory, bool refresh = false)
     {
         const int getSystemFontCollection = 3;
         nint handle;
         var get = (delegate* unmanaged[Stdcall]<nint, nint*, int, int>)Methods(factory)[getSystemFontCollection];
-        return new Owned(get(factory, &handle, 0), handle);
+        return new Owned(get(factory, &handle, refresh ? 1 : 0), handle);
     }
 
     private static Owned? Match(nint collection, string familyName)

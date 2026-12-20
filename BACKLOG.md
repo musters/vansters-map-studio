@@ -1960,15 +1960,19 @@ REQ-036 checks encoded bytes, dimensions, pixel count, decoded size and the cach
 ### REQ-126 --- Export snapshot isolation
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-086, REQ-015, REQ-039, REQ-119, REQ-124
 
 **Requirement:** Freeze project state, approved sources, asset identities, fonts and output settings per job. Pin resources or fail safely if content changes. Release them on completion, failure or cancellation.
 
 **Acceptance criteria:**
 
-- [ ] Edits during export do not alter later frames or credits. A changed source cannot silently mix content across frames. A subsequent job sees the latest edits.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Edits during export do not alter later frames or credits. A changed source cannot silently mix content across frames. A subsequent job sees the latest edits.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Export snapshots](docs/export-snapshot.md) capture a private composition, reviewed source identities, verified read handles and a DirectWrite collection. [Snapshot tests](tests/VanstersMapStudio.Tests/ExportSnapshotTests.cs) checked edits during review and rendering, recording replacement, subsequent jobs, credit sidecars, hidden sources, font lifetime, minimap PNGs, same-length tampering and cleanup on completion, rejection, failure and cancellation. [Offline map tests](tests/VanstersMapStudio.Tests/OfflineMapTests.cs) checked pinned PNG content after reopen. [Encoder tests](tests/VanstersMapStudio.Tests/EncoderTests.cs) streamed six HD frames to local FFmpeg while changing the live theme, title and duration. The last input frame matched the pre-edit pixels exactly. Locked restore succeeded. Release built without warnings and all 520 tests passed twice with no skips.
+
+**Manual checks** — No live desktop check performed. Tests used synthetic data and temporary output files. REQ-129 covers routing every output through the shared coordinator.
 
 ### REQ-127 --- Relink and repair assets
 

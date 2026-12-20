@@ -9,10 +9,58 @@ using static VanstersMapStudio.Rendering.WindowsGraphics;
 
 namespace VanstersMapStudio.Rendering;
 
-// Each synchronous call owns a single-threaded factory and all resources created from it.
-// No COM pointer or pinned memory is retained between calls or shared by worker threads.
+// Frame surfaces and Direct2D targets are local to each call. Only the scoped
+// export renderer borrows a fixed DirectWrite collection across calls.
 public sealed class Direct2DFrameRenderer : IFrameRenderer
 {
+    private readonly nint _fonts;
+    public Direct2DFrameRenderer() { }
+    private Direct2DFrameRenderer(nint fonts) => _fonts = fonts;
+
+    public sealed class FontSession : IFrameRenderer, IDisposable
+    {
+        private readonly Lock _gate = new();
+        private readonly Owned _factory;
+        private readonly Owned _collection;
+        private readonly Direct2DFrameRenderer _renderer;
+
+        public FontSession()
+        {
+            _factory = new Owned(DWriteCreateFactory(SharedWriteFactory, WriteFactory2, out var write), write);
+            try { _collection = SystemFonts(write, refresh: true); }
+            catch { _factory.Dispose(); throw; }
+            _renderer = new(_collection.Handle);
+        }
+
+        public TextMeasurement Measure(string text, ThemeFont font, CancellationToken token = default)
+        {
+            lock (_gate)
+            {
+                ObjectDisposedException.ThrowIf(_collection.Handle == 0, this);
+                return _renderer.Measure(text, font, token);
+            }
+        }
+
+        public FontManifest Render(FrameScene scene, FrameCamera camera, FrameSize size, FrameState state,
+            Span<byte> destination, CancellationToken cancellationToken = default)
+        {
+            lock (_gate)
+            {
+                ObjectDisposedException.ThrowIf(_collection.Handle == 0, this);
+                return _renderer.Render(scene, camera, size, state, destination, cancellationToken);
+            }
+        }
+
+        public void Dispose()
+        {
+            lock (_gate)
+            {
+                _collection.Dispose();
+                _factory.Dispose();
+            }
+        }
+    }
+
     // Apply one antialiased mask to the completed premultiplied image, including
     // any local-view strokes extending beyond the panel. No second frame buffer.
     private static void RoundCorners(Span<byte> pixels, FrameSize size, int radius, CancellationToken token)
@@ -48,7 +96,7 @@ public sealed class Direct2DFrameRenderer : IFrameRenderer
     {
         token.ThrowIfCancellationRequested();
         using var writing = new Owned(DWriteCreateFactory(SharedWriteFactory, WriteFactory2, out var write), write);
-        return Text(write, text, font, token);
+        return Text(write, text, font, token, pinnedFonts: _fonts);
     }
 
     public FontManifest Render(FrameScene scene, FrameCamera camera, FrameSize size, FrameState state,
@@ -181,12 +229,12 @@ public sealed class Direct2DFrameRenderer : IFrameRenderer
                         const int minimumPixels = 16, hdPixels = 22, hdHeight = 1080, halo = 2;
                         var font = block.Font with { SizePixels = Math.Max(minimumPixels, hdPixels * (size.Height / (float)hdHeight)) };
                         labels.Add(Text(write, block.Text, font, cancellationToken, target.Handle, default,
-                            new Rgba(255, 255, 255), halo, size, scene.Panel?.Content ?? block.Margins.Title(size)));
+                            new Rgba(255, 255, 255), halo, size, scene.Panel?.Content ?? block.Margins.Title(size), pinnedFonts: _fonts));
                         break;
                     case MapText label:
                         labels.Add(Text(write, label.Text, label.Font, cancellationToken,
                             target.Handle, Project(label.TopLeft), label.Color, label.HaloPixels, size,
-                            panelArea: scene.Panel?.Content, placementGap: label.AutoPlacementGap));
+                            panelArea: scene.Panel?.Content, placementGap: label.AutoPlacementGap, pinnedFonts: _fonts));
                         break;
                     default:
                         throw new ArgumentException("Unknown drawing item.");

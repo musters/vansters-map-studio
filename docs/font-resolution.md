@@ -14,8 +14,9 @@ and local licence descriptions out of serialized reports. Record the licence
 description fingerprint when available and require review for each face.
 Font availability does not grant permission to redistribute a font.
 
-REQ-101 will consume the font report in the complete export manifest. REQ-126
-will handle pinning the resources across an export job.
+REQ-101 will consume the font report in the complete export manifest. The
+[export snapshot](export-snapshot.md) keeps a DirectWrite font collection
+alive across measurement and rendering, then releases it when the job ends.
 
 ## Selection and measurement
 

@@ -135,6 +135,42 @@ public sealed partial class EncoderTests(Xunit.Abstractions.ITestOutputHelper re
     }
 
     [InstalledEncoderFact(Timeout = 30000)]
+    public async Task RealEncoderReceivesFrozenFramesAcrossMidStreamEdits()
+    {
+        var project = new AdventureProject("Lake", AdventureActivity.Hiking, "Falls", "North")
+        {
+            RouteSegments = [[new(-75.004, 46), new(-75, 46.001), new(-74.996, 46)]]
+        };
+        project.SetOutput(0.2m, ExportPreset.Default);
+        var encoder = new FFmpegEncoder(Environment.GetEnvironmentVariable(ToolVariable)!);
+        int count = 0;
+        Assert.True(await ExportSnapshot.RunAsync(project, _directory.FullName, new ResourceLimits(new()), null,
+            _ => throw new InvalidOperationException(), async (job, token) =>
+            {
+                var expected = new byte[job.Size.ByteCount];
+                var buffer = new byte[job.Size.ByteCount];
+                int last = job.Output.Timing.LastFrameIndex;
+                job.RenderIntro(last, expected);
+                await encoder.EncodeAsync(job.Output.Video, (index, cancellation) =>
+                {
+                    cancellation.ThrowIfCancellationRequested();
+                    Assert.Equal(count++, index);
+                    if (index == 1)
+                    {
+                        project.Theme.SetOverrides(new() { Background = new(0, 255, 0) });
+                        project.SetLabels(project.Labels with { Title = "Later edit" });
+                        project.SetOutput(12, ExportPreset.Default);
+                    }
+                    job.RenderIntro(index, buffer);
+                    if (index == last) Assert.True(expected.AsSpan().SequenceEqual(buffer));
+                    return new ValueTask<ReadOnlyMemory<byte>>(buffer);
+                }, Output, token);
+            }));
+        Assert.Equal(6, count);
+        Assert.True(new FileInfo(Output).Length > 0);
+    }
+
+    [InstalledEncoderFact(Timeout = 30000)]
     public async Task AppliedPresetsDriveBothRealEncoderModesAndOnlyTheRoundedFrames()
     {
         var path = Environment.GetEnvironmentVariable(ToolVariable)!;

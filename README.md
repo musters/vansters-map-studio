@@ -565,6 +565,12 @@ The review dialog offers explicit confirmation, **Hide for this export** and **C
 
 The dialog is ready for the planned export workflow. Approval records survive saving and reopening. End-to-end export enforcement is still pending.
 
+### Export snapshots
+
+The [export snapshot](docs/export-snapshot.md) captures one intro or saved minimap, including its route, styling, labels, output settings and source selection. Edits made during a job take effect in the next job. The renderer uses one DirectWrite font collection throughout the job and reports resolved fonts for each frame.
+
+Managed files are checked against their saved hashes and held open for reading while in use. A changed file stops preparation. Restore the verified copy before retrying. Hiding an optional source during review excludes it from that job’s rendering and credits without changing the project. These checks currently run through the internal rendering workflow. User-facing export controls are still in development.
+
 ### Export credit files
 
 The [attribution manifest](src/VanstersMapStudio.Export/AttributionManifest.cs) prepares two UTF-8 files for the reviewed selection. For example, `Lake.mp4` gets `Lake.mp4.credits.txt` and `Lake.mp4.credits.json`. For a frame sequence, both files sit beside the sequence folder and use its name. The export controls and final publication step are still in development.
