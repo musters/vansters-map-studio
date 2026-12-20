@@ -138,4 +138,18 @@ public sealed class IntroTimingTests
             folder.Delete(true);
         }
     }
+
+    [Fact]
+    public void HalfFrameRoundingDefinesBothEndsOfTheFrameCountRange()
+    {
+        // At 25 fps the midpoint is exactly 20 ms, representable by the duration editor.
+        Assert.Throws<ArgumentOutOfRangeException>(() => new IntroTiming(0.019m, 25));
+        Assert.Equal(1, new IntroTiming(0.020m, 25).FrameCount);
+        const decimal overflow = (int.MaxValue + 0.5m) / 25;
+        var last = new IntroTiming(overflow - 0.001m, 25);
+        Assert.Equal(int.MaxValue, last.FrameCount);
+        Assert.Equal((int.MaxValue - 1) / 25m, last.FrameStartSeconds(last.LastFrameIndex));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new IntroTiming(overflow, 25));
+    }
+
 }

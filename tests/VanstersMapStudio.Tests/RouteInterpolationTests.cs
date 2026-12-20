@@ -77,4 +77,27 @@ public sealed class RouteInterpolationTests
         var route = RouteDistances.Measure([[A, B]]);
         Assert.Throws<ArgumentOutOfRangeException>(() => route.PositionAt(metres));
     }
+
+    [Theory]
+    [InlineData(Hemisphere.North, 0)]
+    [InlineData(Hemisphere.South, 10000000)]
+    public void EquatorialGapPreservesTheSelectedGridOnBothSides(Hemisphere hemisphere, int northing)
+    {
+        var grid = new ProjectProjection(new ProjectGrid(18, hemisphere));
+        var route = RouteDistances.Measure([
+            [new(-75.001, 0), new(-75, 0)], [],
+            [new(-74.99, 0), new(-74.989, 0)]
+        ]);
+        // Two 0.001 degree arcs on the WGS84 equator, excluding the gap.
+        double leg = 6378137 * Math.PI / 180000;
+        Assert.Equal(2 * leg, route.TotalMetres, 6);
+        double boundary = route.CumulativeMetres[0][1];
+        var arrival = route.PositionAt(boundary)!.Value.Project(grid);
+        var departure = route.PositionAt(Math.BitIncrement(boundary))!.Value.Project(grid);
+        Assert.Equal(500000d, arrival.Easting, 6);
+        Assert.Equal((double)northing, arrival.Northing, 6);
+        Assert.Equal((double)northing, departure.Northing, 6);
+        Assert.Equal(-74.99, grid.Unproject(departure).Longitude, 8);
+    }
+
 }

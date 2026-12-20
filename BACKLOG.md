@@ -1772,15 +1772,19 @@ Verification so far (REQ-088) — Settings checks both versions and libx264 avai
 ### REQ-110 --- Unit tests
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** None beyond foundation and applicable cross-cutting constraints
 
 **Requirement:** Cover GPX parsing, distance, projection, interpolation, gaps, persistence, timeline and licence validation.
 
 **Acceptance criteria:**
 
-- [ ] Automated tests include malformed data and boundary conditions.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Automated tests include malformed data and boundary conditions.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification (REQ-110)** — [GPX parsing](tests/VanstersMapStudio.Tests/GpxImportTests.cs) covers malformed XML, invalid coordinates and independent sample and segment limits across tracks. [Route interpolation](tests/VanstersMapStudio.Tests/RouteInterpolationTests.cs) checks distance, projection and the first representable step past a gap on both equatorial grids. [Intro timing](tests/VanstersMapStudio.Tests/IntroTimingTests.cs) checks half-frame rounding at both frame-count limits. [Licence reviews](tests/VanstersMapStudio.Tests/CommercialUseTests.cs) reject malformed saved approvals. [Project schema tests](tests/VanstersMapStudio.Tests/ProjectSchemaTests.cs) cover migration, recovery and invalid identities.
+
+Locked restore passed. Two Release builds completed without warnings. Each run passed 670 tests including all seven new cases. The external encoder integration skipped because ffprobe was unavailable. No manual checks were required for this unit-test item.
 
 ### REQ-111 --- Rendering regression tests
 

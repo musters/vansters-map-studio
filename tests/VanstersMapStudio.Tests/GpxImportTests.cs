@@ -15,6 +15,21 @@ namespace VanstersMapStudio.Tests;
 [Collection("Compiled WPF windows")]
 public sealed class GpxImportTests : IDisposable, IPreviewService, IExportService
 {
+    [Fact]
+    public void SampleAndSegmentLimitsAreIndependentAndSpanTracks()
+    {
+        const string pair = "<trkpt lat='0' lon='-75'/><trkpt lat='0' lon='-74.999'/>";
+        const string first = "<trk><trkseg>" + pair + "</trkseg></trk>";
+        const string second = "<trk><trkseg/><trkseg/><trkseg>" + pair + "</trkseg></trk>";
+        var limits = new AppSettings(SampleCount: 4);
+        var parsed = Parse(Tracks(first + second), limits);
+        Assert.Equal(4, parsed.SampleCount);
+        Assert.Equal(4, parsed.Segments.Length);
+        Assert.Throws<InvalidDataException>(() => Parse(Tracks(first + second.Replace(
+            "</trkseg>", "<trkpt lat='0' lon='-74.998'/></trkseg>")), limits));
+        Assert.Throws<InvalidDataException>(() => Parse(Tracks(first + second + "<trk><trkseg/></trk>"), limits));
+    }
+
     public bool CanRenderPreview => false;
     public bool CanExport => false;
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("Recorded GPX ");

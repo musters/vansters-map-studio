@@ -139,4 +139,27 @@ public sealed class CommercialUseTests
         Assert.Null(result);
         Assert.Empty(reviews.Approvals);
     }
+
+    [Theory]
+    [InlineData(63)]
+    [InlineData(65)]
+    public void InvalidSavedDigestRejectsTheEntireApprovalList(int length)
+    {
+        var valid = new CommercialUseApproval(Sample(), Digest);
+        var malformed = new CommercialUseApproval(Sample(), new string('A', length));
+        string json = JsonSerializer.Serialize(new { Approvals = new[] { valid, malformed } });
+        Assert.Throws<ArgumentException>(() => JsonSerializer.Deserialize<CommercialUseReviews>(json));
+    }
+
+    [Fact]
+    public void MissingSavedLicenceSnapshotCannotInheritAnotherApproval()
+    {
+        var valid = new CommercialUseApproval(Sample(), Digest);
+        string json = JsonSerializer.Serialize(new
+        {
+            Approvals = new object[] { valid, new { ContentSha256 = Digest } }
+        });
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<CommercialUseReviews>(json));
+    }
+
 }
