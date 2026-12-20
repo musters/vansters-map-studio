@@ -25,7 +25,8 @@ public sealed class OutputPreflightTests
         Assert.Equal(15360, size.Stride);
         Assert.Equal(33_177_600, video.FrameBytes);
         Assert.Equal(31.6, Math.Round(video.FrameBytes / (double)ResourceLimits.BytesPerMiB, 1));
-        Assert.Equal(4 * video.FrameBytes, video.WorkingBytes);
+        Assert.Equal(FrameStream.BufferCount, video.Buffers);
+        Assert.Equal(5 * video.FrameBytes, video.WorkingBytes);
         Assert.Equal(75m, video.VideoMB);
         Assert.Null(video.PngPlanningBytes);
         var sequence = new OutputPreflight(Uhd, OutputKind.PngSequence, size, Limits, default);
@@ -33,11 +34,12 @@ public sealed class OutputPreflightTests
         Assert.Null(sequence.VideoMB);
         Assert.NotEmpty(sequence.Warnings);
         Assert.Equal(video.WorkingBytes, sequence.WorkingBytes);
-        var still = new OutputPreflight(Uhd, OutputKind.IntroPng, size, Limits, default, buffers: 2);
+        var still = new OutputPreflight(Uhd, OutputKind.IntroPng, size, Limits, default);
         Assert.Null(still.Timing);
         Assert.Equal(1, still.FrameCount);
         Assert.Equal(video.FrameBytes, still.PngPlanningBytes);
-        Assert.Equal(video.FrameBytes * 5, still.WorkingBytes);
+        Assert.Equal(1, still.Buffers);
+        Assert.Equal(video.FrameBytes * 4, still.WorkingBytes);
     }
 
     [Fact]
@@ -81,7 +83,7 @@ public sealed class OutputPreflightTests
     public void CapacityThresholdsAreInclusiveAndIndependent()
     {
         var size = Uhd.Preset.IntroSize;
-        long memory = size.ByteCount * 8L;
+        long memory = size.ByteCount * 10L;
         const long disk = 93_750_000;
         Assert.Empty(new OutputPreflight(Uhd, OutputKind.Video, size, Limits, new(memory + 1, disk + 1)).Warnings);
         Assert.Equal(2, new OutputPreflight(Uhd, OutputKind.Video, size, Limits, new(memory, disk)).Warnings.Length);

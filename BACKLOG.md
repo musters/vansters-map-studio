@@ -1521,15 +1521,19 @@ Verification so far (REQ-088) — Settings checks both versions and libx264 avai
 ### REQ-095 --- Frame streaming
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-087
 
 **Requirement:** Stream frames through a bounded queue to the selected sink. Handle backpressure and release buffers promptly for video and PNG sequences.
 
 **Acceptance criteria:**
 
-- [ ] Memory remains bounded as duration increases; encoder backpressure handled.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Memory remains bounded as duration increases; encoder backpressure handled.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Frame streaming tests](tests/VanstersMapStudio.Tests/FrameStreamTests.cs) verified ordered delivery and reuse of exactly two buffers for both 6 and 10,000 frames per sink. Tests covered stalled writes, cancellation, failure in either direction, path redaction, broken pipe cleanup, six transparent PNG round trips and a local FFmpeg encode. Locked restore succeeded. Release built cleanly and all 539 tests passed twice with no skips.
+
+**Manual checks** — No live desktop check performed. User-facing export commands and final publication remain under separate requirements.
 
 ### REQ-096 --- Export progress
 
@@ -2000,7 +2004,7 @@ REQ-036 checks encoded bytes, dimensions, pixel count, decoded size and the cach
 - [x] At 3840×2160 BGRA, 30 fps and 15 seconds show 450 frames and about 31.6 MiB per raw frame. A 40 Mb/s target estimates 75 MB of video. Label quality-based size uncertain. Estimate sequence disk needs separately. Warn before large jobs, allow resize or cancel and block hard limit violations before allocation.
 - [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
-**Verification** — [Check output size](README.md#check-output-size) compares MP4, PNG sequence, single intro PNG and minimap PNG costs. [Preflight tests](tests/VanstersMapStudio.Tests/OutputPreflightTests.cs) verified 450 UHD frames, 31.6 MiB per frame, 126.6 MiB working memory with one output buffer, 75 MB at 40 Mb/s, 14,238.3 MiB of uncompressed sequence data, fractional playback duration, quality mode, capacity thresholds, cancellation and hard limits before asset access. Compiled WPF and minimap tests covered resizing drafts and preserving applied dimensions. Locked restore succeeded. After correcting a missing import and a test variable name, Release built without warnings and all 526 tests passed twice with no skips.
+**Verification** — [Check output size](README.md#check-output-size) compares MP4, PNG sequence, single intro PNG and minimap PNG costs. [Preflight tests](tests/VanstersMapStudio.Tests/OutputPreflightTests.cs) verified 450 UHD frames, 31.6 MiB per frame, 126.6 MiB working memory with one output buffer (158.2 MiB for timed output with two buffers under REQ-095), 75 MB at 40 Mb/s, 14,238.3 MiB of uncompressed sequence data, fractional playback duration, quality mode, capacity thresholds, cancellation and hard limits before asset access. Compiled WPF and minimap tests covered resizing drafts and preserving applied dimensions. Locked restore succeeded. After correcting a missing import and a test variable name, Release built without warnings and all 526 tests passed twice with no skips.
 
 **Manual checks** — No live desktop check performed. Offscreen tests exercised the compiled dialog and local capacity queries. The shared coordinator and user-facing generation commands remain under their own requirements.
 

@@ -135,6 +135,6 @@ public sealed class OutputCheckViewModel : ObservableObject
         };
         return $"{size.Width}×{size.Height} px · {timing}\n" +
             $"BGRA · {size.Stride:N0} bytes per row · {Space(estimate.FrameBytes)} per frame\n" +
-            $"Working memory ≈ {Space(estimate.WorkingBytes)} ({estimate.Buffers} output buffer + {OutputPreflight.RenderSurfaces} render surfaces)\n\n{disk}";
+            $"Working memory ≈ {Space(estimate.WorkingBytes)} ({estimate.Buffers} output {(estimate.Buffers == 1 ? "buffer" : "buffers")} + {OutputPreflight.RenderSurfaces} render surfaces)\n\n{disk}";
     }
 }

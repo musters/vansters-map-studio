@@ -34,10 +34,10 @@ public sealed class OutputPreflight
     public ImmutableArray<string> Warnings { get; }
 
     public OutputPreflight(ProjectOutput output, OutputKind kind, FrameSize size, ResourceLimits limits,
-        OutputCapacity capacity, int buffers = 1)
+        OutputCapacity capacity, int? buffers = null)
     {
         if (!Enum.IsDefined(kind)) throw new ArgumentOutOfRangeException(nameof(kind));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(buffers);
+        if (buffers is <= 0) throw new ArgumentOutOfRangeException(nameof(buffers));
         if (kind != OutputKind.MinimapPng && size != output.Preset.IntroSize)
             throw new InvalidDataException("Choose the applied intro resolution.");
         if (kind != OutputKind.MinimapPng && output.Schedule == null)
@@ -45,14 +45,14 @@ public sealed class OutputPreflight
         Kind = kind;
         Size = size;
         Capacity = capacity;
-        Buffers = buffers;
         Timing = kind is OutputKind.Video or OutputKind.PngSequence ? output.Timing : null;
+        Buffers = buffers ?? (Timing == null ? 1 : FrameStream.BufferCount);
         FrameBytes = limits.CheckRaster(size.Width, size.Height, FrameSize.BytesPerPixel,
             (long)size.Width * FrameSize.BytesPerPixel);
         if (FrameBytes > Array.MaxLength)
             throw new InvalidDataException("Reduce the output dimensions to fit one BGRA buffer.");
         // One WIC target, a layer for opacity and either a label or panel layer.
-        WorkingBytes = checked(FrameBytes * (buffers + (long)RenderSurfaces));
+        WorkingBytes = checked(FrameBytes * (Buffers + (long)RenderSurfaces));
         if (kind == OutputKind.Video)
         {
             if (output.Preset.Control.Mode == RateMode.Bitrate)

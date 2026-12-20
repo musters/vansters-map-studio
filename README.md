@@ -145,7 +145,7 @@ Applying presets does not write media. Export commands and final file validation
 2. Choose a local folder to check free space on the intended volume. The initial folder is the project folder when available. **Refresh** updates physical memory and disk space. Unknown means the estimate could not be obtained. The check writes no files.
 3. Compare HD and UHD or edit the minimap dimensions. **Use size in draft** copies just the dimensions back to the editor. Apply the draft to keep them. **Cancel** discards the comparison.
 
-At 3840×2160 and 30 fps, a 15-second intro contains 450 frames. Each packed BGRA row is 15,360 bytes and each frame is about **31.6 MiB**. The working estimate is **126.6 MiB** for one reusable output buffer and up to three full-size render surfaces for the target, layer opacity and label or panel opacity. Source images, route data, codec and operating system overhead are additional.
+At 3840×2160 and 30 fps, a 15-second intro contains 450 frames. Each packed BGRA row is 15,360 bytes and each frame is about **31.6 MiB**. Timed video and PNG sequences use two reusable buffers and up to three full-size render surfaces for the target, layer opacity and label opacity. The working estimate is **158.2 MiB** regardless of duration. A single UHD still uses one output buffer, for an estimated **126.6 MiB**. Source images, route data, codec and operating system overhead are additional.
 
 | Output | Disk estimate for this example |
 | --- | --- |

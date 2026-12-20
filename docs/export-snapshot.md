@@ -20,6 +20,15 @@ Keep the factory and collection alive together and serialize access against
 disposal. Frame surfaces and drawing targets stay local to each render. The
 next job checks for font updates. No font files are copied.
 
-The awaited consumer owns its output buffers. On every exit, invalidate access
+For timed video and PNG sequences, use a bounded channel of frame indices and
+two exact-size buffers owned by the job. A shared pool can round up large
+allocations or retain pixels across jobs. Two buffers let rendering overlap one
+write while keeping the preflight estimate independent of duration. Each
+ordered request releases the previous buffer under the existing FrameSource
+contract. The PNG adapter awaits each write before requesting another frame.
+A failed sink must interrupt a producer waiting for a slot. A failed producer
+must interrupt a blocked encoder. Join both before closing the snapshot.
+
+Single images still use a caller-owned buffer. On every exit, invalidate access
 to the prepared composition and release native and file resources. The later
 export coordinator owns staging, output validation and publication.

@@ -93,6 +93,16 @@ public sealed partial class EncoderTests(Xunit.Abstractions.ITestOutputHelper re
     }
 
     [Fact(Timeout = 30000)]
+    public async Task BrokenPipeReleasesStreamAndDiscardsPartialOutput()
+    {
+        var video = Video with { Size = new(1024, 1024) };
+        var encoder = Fake("[IO.File]::WriteAllText($env:STAGE,'partial'); exit 9");
+        await Assert.ThrowsAsync<EncoderException>(() =>
+            FrameStream.EncodeAsync(video, (_, pixels, _) => pixels.Clear(), encoder, Output));
+        Assert.Empty(_directory.GetFiles());
+    }
+
+    [Fact(Timeout = 30000)]
     public async Task CancellationUnblocksWriter()
     {
         using var cancel = new CancellationTokenSource();
@@ -123,6 +133,22 @@ public sealed partial class EncoderTests(Xunit.Abstractions.ITestOutputHelper re
         Assert.Contains("frame 0", error.Message);
         Assert.DoesNotContain("private", error.ToString());
         Assert.Empty(_directory.GetFiles());
+    }
+
+    [InstalledEncoderFact(Timeout = 30000)]
+    public async Task SnapshotStreamsThroughTheRealEncoderWithoutRetainingASequence()
+    {
+        var project = new AdventureProject("Loop", AdventureActivity.Hiking, "Trip", "North")
+        {
+            RouteSegments = [[new(-75.004, 46), new(-75, 46.001), new(-74.996, 46)]]
+        };
+        project.SetOutput(0.2m, ExportPreset.Default);
+        var encoder = new FFmpegEncoder(Environment.GetEnvironmentVariable(ToolVariable)!);
+        Assert.True(await ExportSnapshot.RunAsync(project, _directory.FullName, new ResourceLimits(new()), null,
+            _ => throw new InvalidOperationException(), (job, _) => job.StreamVideoAsync(encoder, Output),
+            confirmLarge: _ => true));
+        Assert.True(new FileInfo(Output).Length > 0);
+        Assert.Single(_directory.GetFiles());
     }
 
     private sealed class InstalledEncoderFactAttribute : FactAttribute

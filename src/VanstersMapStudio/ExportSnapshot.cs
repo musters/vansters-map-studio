@@ -46,34 +46,61 @@ public sealed class ExportSnapshot
         _evaluate = evaluate;
     }
 
-    public EvaluatedFrame Evaluate(int index)
+    public EvaluatedFrame Evaluate(int index) => Evaluate(index, _token);
+
+    private EvaluatedFrame Evaluate(int index, CancellationToken token)
     {
         var evaluate = Volatile.Read(ref _evaluate) ?? throw new ObjectDisposedException(nameof(ExportSnapshot));
-        _token.ThrowIfCancellationRequested();
-        return evaluate(index, _token);
+        token.ThrowIfCancellationRequested();
+        return evaluate(index, token);
     }
 
-    public FontManifest RenderPng(int index, Span<byte> pixels)
+    public FontManifest RenderPng(int index, Span<byte> pixels) => RenderPng(index, pixels, _token);
+
+    private FontManifest RenderPng(int index, Span<byte> pixels, CancellationToken token)
     {
         if (Preflight.Kind == OutputKind.Video) throw new InvalidOperationException("Check PNG dimensions before rendering PNG.");
-        var frame = Evaluate(index);
-        return PngPixels.RenderStraightBgra(_renderer, frame.Scene, frame.Camera, frame.Size, frame.State, pixels, _token);
+        var frame = Evaluate(index, token);
+        return PngPixels.RenderStraightBgra(_renderer, frame.Scene, frame.Camera, frame.Size, frame.State, pixels, token);
     }
 
-    public FontManifest RenderIntro(int index, Span<byte> pixels)
+    public FontManifest RenderIntro(int index, Span<byte> pixels) => RenderIntro(index, pixels, _token);
+
+    private FontManifest RenderIntro(int index, Span<byte> pixels, CancellationToken token)
     {
         if (Preflight.Kind != OutputKind.Video) throw new InvalidOperationException("Use PNG rendering for this output.");
-        var frame = Evaluate(index);
-        var fonts = _renderer.Render(frame.Scene, frame.Camera, frame.Size, frame.State, pixels, _token);
-        _token.ThrowIfCancellationRequested();
+        var frame = Evaluate(index, token);
+        var fonts = _renderer.Render(frame.Scene, frame.Camera, frame.Size, frame.State, pixels, token);
+        token.ThrowIfCancellationRequested();
         return fonts;
+    }
+
+    public Task StreamVideoAsync(IVideoEncoder encoder, string stagedPath)
+    {
+        CheckStream(OutputKind.Video);
+        return FrameStream.EncodeAsync(Output.Video, (index, pixels, token) => RenderIntro(index, pixels, token),
+            encoder, stagedPath, _token);
+    }
+
+    public Task StreamPngSequenceAsync(PngFrameWriter write)
+    {
+        CheckStream(OutputKind.PngSequence);
+        return FrameStream.WritePngSequenceAsync(Size, Preflight.FrameCount,
+            (index, pixels, token) => RenderPng(index, pixels, token), write, _token);
+    }
+
+    private void CheckStream(OutputKind kind)
+    {
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _evaluate) == null, this);
+        if (Preflight.Kind != kind || Preflight.Buffers < FrameStream.BufferCount)
+            throw new InvalidOperationException("Check the output format and streaming buffer count before rendering.");
     }
 
     public static async Task<bool> RunAsync(AdventureProject project, string folder, ResourceLimits limits,
         Guid? minimapId, Func<LicenceReview, ReviewDecision> ask,
         Func<ExportSnapshot, CancellationToken, Task> consume, CancellationToken token = default,
         OutputKind? kind = null, string? outputFolder = null, Func<OutputPreflight, bool>? confirmLarge = null,
-        int buffers = 1)
+        int? buffers = null)
     {
         token.ThrowIfCancellationRequested();
         var copy = project.CopyForRendering();
