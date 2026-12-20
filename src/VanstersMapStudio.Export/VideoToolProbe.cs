@@ -35,6 +35,7 @@ public sealed class VideoToolProbe : IVideoToolProbe
         var encoder = Task.Run(() => CheckToolAsync(ffmpegPath, "ffmpeg", token), token);
         var inspector = Task.Run(() => CheckToolAsync(ffprobePath, "ffprobe", token), token);
         await Task.WhenAll(encoder, inspector).ConfigureAwait(false);
+        token.ThrowIfCancellationRequested();
         return new(await encoder.ConfigureAwait(false), await inspector.ConfigureAwait(false));
     }
 

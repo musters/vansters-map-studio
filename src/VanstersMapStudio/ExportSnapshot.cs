@@ -95,6 +95,35 @@ public sealed class ExportSnapshot
             (index, pixels, token) => RenderPng(index, pixels, token), write, _token);
     }
 
+    // Only this job's scratch directory is disposable. A consumer must await all
+    // writes, validation and any publication before returning.
+    public async Task WithTemporaryOutputAsync(string folder, Func<string, CancellationToken, Task> use)
+    {
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _evaluate) == null, this);
+        ArgumentNullException.ThrowIfNull(use);
+        _token.ThrowIfCancellationRequested();
+        string root = Path.GetFullPath(folder);
+        if (!Directory.Exists(root)) throw new DirectoryNotFoundException("Select an existing output folder.");
+        string scratch = Path.Combine(root, $".vms-{Guid.NewGuid():N}.tmp");
+        if (Path.Exists(scratch)) throw new IOException("Cannot reserve temporary output.");
+        Directory.CreateDirectory(scratch);
+        try
+        {
+            _token.ThrowIfCancellationRequested();
+            await use(scratch, _token).ConfigureAwait(false);
+            _token.ThrowIfCancellationRequested();
+        }
+        finally
+        {
+            try { Directory.Delete(scratch, recursive: true); }
+            catch (DirectoryNotFoundException) { } // The whole sequence directory was moved.
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                throw new IOException("Unable to remove temporary export files. Check the output folder.");
+            }
+        }
+    }
+
     private void CheckStream(OutputKind kind)
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _evaluate) == null, this);
@@ -109,8 +138,8 @@ public sealed class ExportSnapshot
         int? buffers = null, ExportProgress? progress = null)
     {
         progress ??= new();
-        return progress.TrackAsync(() => RunCoreAsync(project, folder, limits, minimapId, ask, consume,
-            token, kind, outputFolder, confirmLarge, buffers, progress));
+        return progress.TrackAsync(token, stop => RunCoreAsync(project, folder, limits, minimapId, ask, consume,
+            stop, kind, outputFolder, confirmLarge, buffers, progress));
     }
 
     private static async Task<bool> RunCoreAsync(AdventureProject project, string folder, ResourceLimits limits,
@@ -138,7 +167,9 @@ public sealed class ExportSnapshot
         {
             if (confirmLarge == null)
                 throw new ResourceCapacityException("Review the output size before continuing. " + string.Join(" ", preflight.Warnings));
-            if (!confirmLarge(preflight)) return false;
+            bool confirmed = confirmLarge(preflight);
+            token.ThrowIfCancellationRequested();
+            if (!confirmed) return false;
         }
         token.ThrowIfCancellationRequested();
         using var pins = new PinnedAssets();

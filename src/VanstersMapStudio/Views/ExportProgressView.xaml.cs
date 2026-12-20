@@ -15,6 +15,11 @@ public partial class ExportProgressView : UserControl
     public ExportProgressView(ExportProgress progress)
     {
         InitializeComponent();
+        CancelButton.Click += (_, _) =>
+        {
+            progress.RequestCancel();
+            Refresh();
+        };
         _timer.Tick += (_, _) => Refresh();
         Loaded += (_, _) => Refresh();
         Unloaded += (_, _) => _timer.Stop();

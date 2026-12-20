@@ -4,6 +4,7 @@ namespace VanstersMapStudio.ViewModels;
 
 public sealed record ExportProgressViewModel(ExportReading Reading)
 {
+    public string CancelLabel => Reading.CancelRequested ? "Canceling…" : "_Cancel";
     public string Frames => Reading.Total switch
     {
         0 => string.Empty,

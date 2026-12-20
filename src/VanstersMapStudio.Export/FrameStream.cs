@@ -129,6 +129,10 @@ public static class FrameStream
                 next++;
                 return slots[delivered % BufferCount];
             }
+            catch (ChannelClosedException) when (stop.IsCancellationRequested)
+            {
+                throw new OperationCanceledException(stop);
+            }
             finally { Volatile.Write(ref reading, 0); }
         }
     }

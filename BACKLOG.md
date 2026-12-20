@@ -1555,15 +1555,19 @@ Verification so far (REQ-088) — Settings checks both versions and libx264 avai
 ### REQ-097 --- Cancellation
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-095
 
 **Requirement:** Cancel rendering, validation and pending writes. Stop an active encoder or probe, release queued frames and clean temporary output.
 
 **Acceptance criteria:**
 
-- [ ] Cancel a blocked encoder, a PNG sequence and a single frame job. The UI returns to idle, no child processes or staged files remain and completed files are untouched.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Cancel a blocked encoder, a PNG sequence and a single frame job. The UI returns to idle, no child processes or staged files remain and completed files are untouched.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification** — [Cancellation tests](tests/VanstersMapStudio.Tests/ExportCancellationTests.cs) canceled single and sequence writes, a staged pixel check and blocked encoder and probe processes. Tests confirmed child exit by process ID, scratch cleanup, preservation of existing output and explicit failure when a lock prevented deletion. [Compiled WPF tests](tests/VanstersMapStudio.Tests/ExportProgressTests.cs) exercised Cancel during a stalled write, disabled repeat requests and verified the return to idle after cleanup. Locked restore passed. Release built cleanly and all 550 tests passed twice without skips.
+
+**Manual checks** — No live desktop check performed. Blocked tools were redirected PowerShell processes. The suite also ran local FFmpeg. Atomic publication, media-specific validation and hosting the progress view in export commands remain separate requirements.
 
 ### REQ-098 --- Atomic output
 

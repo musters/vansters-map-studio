@@ -112,8 +112,10 @@ public sealed class ExportProgressTests
         Assert.Equal(reading, progress.Read());
     }
 
-    [Fact]
-    public void DispatcherProcessesInputWhilePngWriterIsBlocked()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DispatcherProcessesInputWhilePngWriterIsBlocked(bool cancel)
     {
         Exception? failure = null;
         var thread = new Thread(() =>
@@ -121,7 +123,7 @@ public sealed class ExportProgressTests
             var dispatcher = Dispatcher.CurrentDispatcher;
             dispatcher.InvokeAsync(async () =>
             {
-                try { await ExerciseView(); }
+                try { await ExerciseView(cancel); }
                 catch (Exception error) { failure = error; }
                 finally { dispatcher.InvokeShutdown(); }
             });
@@ -133,7 +135,7 @@ public sealed class ExportProgressTests
         Assert.Null(failure);
     }
 
-    private static async Task ExerciseView()
+    private static async Task ExerciseView(bool cancel)
     {
         var clock = new Clock();
         var progress = new ExportProgress(clock);
@@ -141,6 +143,7 @@ public sealed class ExportProgressTests
         var displayed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var closing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         view.DataContextChanged += (_, args) =>
         {
             if (args.NewValue is ExportProgressViewModel { Reading.Rendered: 2 }) displayed.TrySetResult();
@@ -150,10 +153,20 @@ public sealed class ExportProgressTests
         await Dispatcher.Yield(DispatcherPriority.Input);
         string Label(string name) => ((TextBlock)view.FindName(name)).Text;
         Assert.Equal("Estimated remaining —", Label("RemainingText"));
+        var button = (Button)view.FindName("CancelButton");
+        Assert.False(button.IsEnabled);
         var job = Run(progress, (snapshot, _) =>
         {
             clock.Advance(4);
-            return snapshot.StreamPngSequenceAsync(async (_, _, token) => await release.Task.WaitAsync(token));
+            return snapshot.StreamPngSequenceAsync(async (_, _, token) =>
+            {
+                try { await release.Task.WaitAsync(token); }
+                finally
+                {
+                    closing.TrySetResult();
+                    await release.Task;
+                }
+            });
         });
         try
         {
@@ -166,15 +179,28 @@ public sealed class ExportProgressTests
                 Assert.Equal("Elapsed 00:00:04", Label("ElapsedText"));
                 Assert.Equal("Estimated remaining 00:00:08", Label("RemainingText"));
                 Assert.Equal(2, ((ProgressBar)view.FindName("Frames")).Value);
+                Assert.True(button.IsEnabled);
+                if (cancel) button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             }, DispatcherPriority.Input);
+            if (cancel)
+            {
+                await closing.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                await Dispatcher.Yield(DispatcherPriority.Input);
+                Assert.False(button.IsEnabled);
+                Assert.Equal("Canceling…", button.Content);
+                Assert.True(progress.Read().IsBusy);
+                Assert.False(job.IsCompleted);
+            }
         }
         finally { release.TrySetResult(); }
-        Assert.True(await job);
+        if (cancel) await Assert.ThrowsAnyAsync<OperationCanceledException>(() => job);
+        else Assert.True(await job);
         await finished.Task.WaitAsync(TimeSpan.FromSeconds(10));
-        Assert.Equal(ExportStage.Finished, progress.Read().Stage);
+        Assert.False(progress.Read().IsBusy);
         await Dispatcher.Yield(DispatcherPriority.Input);
-        Assert.Equal("Finished", Label("StageText"));
-        Assert.Equal("Estimated remaining 00:00:00", Label("RemainingText"));
+        Assert.False(button.IsEnabled);
+        Assert.Equal(cancel ? "Canceled" : "Finished", Label("StageText"));
+        Assert.Equal(cancel ? "Estimated remaining —" : "Estimated remaining 00:00:00", Label("RemainingText"));
         view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
     }
 }

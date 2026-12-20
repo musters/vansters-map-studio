@@ -6,6 +6,8 @@
             <TextBlock Name="StageText" Text="{Binding Reading.Stage}" FontWeight="SemiBold" Margin="0,0,14,0"/>
             <TextBlock Name="FrameText" Text="{Binding Frames}"/>
         </WrapPanel>
+        <Button Name="CancelButton" Content="{Binding CancelLabel}" IsEnabled="{Binding Reading.CanCancel}"
+                HorizontalAlignment="Right" Padding="12,3" Margin="0,4,0,0"/>
         <ProgressBar Name="Frames" AutomationProperties.Name="Frames rendered" Height="8" Margin="0,6"
                      Maximum="{Binding Reading.Total}" Value="{Binding Reading.Rendered, Mode=OneWay}"/>
         <WrapPanel>

@@ -46,3 +46,19 @@ The WPF progress view samples that reading five times a second at background
 priority. This bounds UI work even for fast producers and keeps elapsed time
 moving while a sink stalls. No per-frame dispatcher queue or frame history is
 needed. The export commands will host this view when they are available.
+
+## Cancellation (REQ-097)
+
+The progress view and the caller share one job lifetime. Request cancellation
+asynchronously so process termination and pipe shutdown cannot block the
+dispatcher. Disable Cancel while stopping. Wait for the snapshot consumer,
+render producer, child processes and cancellation callbacks before reporting
+a terminal state.
+
+Use WithTemporaryOutputAsync inside the snapshot consumer for scratch files.
+Only its fresh child directory belongs to the job. Await writers and validators
+inside the callback and pass the supplied token through every operation.
+The callback must move any accepted output out before returning. Cleanup
+removes the scratch directory on every exit and reports failures. It never
+takes a published file path as a cleanup target. Atomic publication and
+media-specific validation are separate requirements.

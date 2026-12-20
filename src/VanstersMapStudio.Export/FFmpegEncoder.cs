@@ -100,6 +100,7 @@ public sealed class FFmpegEncoder : IVideoEncoder
             start.ArgumentList.Add(argument);
         start.Environment.Remove("FFREPORT");
         _configureTestProcess?.Invoke(start);
+        token.ThrowIfCancellationRequested();
         using var process = new Process { StartInfo = start };
         try { process.Start(); }
         catch (Win32Exception) { throw new EncoderException("Cannot start FFmpeg. Check the selected executable."); }
@@ -110,7 +111,16 @@ public sealed class FFmpegEncoder : IVideoEncoder
         using var input = process.StandardInput.BaseStream;
         Task errors = diagnostics.BaseStream.CopyToAsync(Stream.Null);
         Task<int> progress = ReadFrameCountAsync(output);
-        using var registration = token.Register(() => Stop(process));
+        using var registration = token.Register(() =>
+        {
+            try { Stop(process); }
+            catch (Exception error) when (error is Win32Exception or AggregateException)
+            {
+                // A tree walk can race process exit. Retry cleanup in finally.
+                try { if (!process.HasExited) process.Kill(); }
+                catch (Exception retry) when (retry is InvalidOperationException or Win32Exception) { }
+            }
+        });
         try
         {
             try
@@ -119,7 +129,10 @@ public sealed class FFmpegEncoder : IVideoEncoder
                 {
                     token.ThrowIfCancellationRequested();
                     if (process.HasExited)
+                    {
+                        token.ThrowIfCancellationRequested();
                         throw new EncoderException($"FFmpeg stopped early (exit {process.ExitCode}).");
+                    }
                     ReadOnlyMemory<byte> frame;
                     try { frame = await source(index, token).ConfigureAwait(false); }
                     catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -168,6 +181,7 @@ public sealed class FFmpegEncoder : IVideoEncoder
     {
         try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
         catch (InvalidOperationException) { } // Exited between the check and Kill.
+        catch (Win32Exception) when (process.HasExited) { }
     }
 }
 
