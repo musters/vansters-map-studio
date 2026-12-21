@@ -52,6 +52,7 @@ public sealed class PngSequenceTests : IDisposable
     }
 
     [Fact]
+    [Trait("Category", "EndToEndExport")]
     public async Task EveryFrameMatchesItsTimelineStillWithAlphaAndNoVideoTools()
     {
         _model.SequenceFolder = "For editing";
@@ -73,7 +74,7 @@ public sealed class PngSequenceTests : IDisposable
         _model.Selected = _model.Choices.Single(c => c.IsIntro);
         _model.OpaqueWhite = false;
         _model.Uhd = false;
-        bool partial = false;
+
         byte[]? first = null;
         bool changed = false;
         for (int i = 0; i < files.Length; i++)
@@ -81,8 +82,10 @@ public sealed class PngSequenceTests : IDisposable
             Assert.Equal($"frame00000{i + 1}.png", Path.GetFileName(files[i]));
             var actual = Decode(files[i]);
             Assert.Equal(0, actual[3]);
+            bool partial = false;
             for (int a = 3; a < actual.Length && !partial; a += 4)
                 partial = actual[a] is > 0 and < 255;
+            Assert.True(partial, $"Missing partial alpha at frame {i}.");
             first ??= actual;
             changed |= !actual.AsSpan().SequenceEqual(first);
             string still = Path.Combine(Root, $"still{i}.png");
@@ -90,7 +93,6 @@ public sealed class PngSequenceTests : IDisposable
             Assert.True(await _model.ExportAsync(still, Prompts), _model.Status);
             Assert.True(actual.AsSpan().SequenceEqual(Decode(still)), $"Wrong pixels at index {i}.");
         }
-        Assert.True(partial);
         Assert.True(changed);
     }
 

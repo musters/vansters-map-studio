@@ -148,12 +148,17 @@ public sealed partial class EncoderTests(Xunit.Abstractions.ITestOutputHelper re
     {
         public InstalledVideoToolsFactAttribute()
         {
-            if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable(ToolVariable)) ||
-                string.IsNullOrEmpty(Environment.GetEnvironmentVariable("VMS_TEST_FFPROBE")))
-                Skip = "Set VMS_TEST_FFMPEG and VMS_TEST_FFPROBE to trusted local tools.";
+            bool encoder = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(ToolVariable));
+            bool inspector = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("VMS_TEST_FFPROBE"));
+            if (!encoder || !inspector)
+            {
+                string missing = encoder ? "VMS_TEST_FFPROBE" : inspector ? ToolVariable : "VMS_TEST_FFMPEG and VMS_TEST_FFPROBE";
+                Skip = $"Real MP4 export requires {missing} set to trusted local tools.";
+            }
         }
     }
 
+    [Trait("Category", "EndToEndExport")]
     [InstalledVideoToolsFact(Timeout = 60000)]
     public Task PublishWithInstalledFfmpegAndFfprobe() => PublishVideo(new VideoOutputValidator(new(
         Environment.GetEnvironmentVariable(ToolVariable)!, Environment.GetEnvironmentVariable("VMS_TEST_FFPROBE")!)));
@@ -187,6 +192,22 @@ public sealed partial class EncoderTests(Xunit.Abstractions.ITestOutputHelper re
         Assert.DoesNotContain(_directory.Name, root.GetRawText());
         Assert.DoesNotContain("ffmpeg.exe", root.GetRawText(), StringComparison.OrdinalIgnoreCase);
         Assert.Equal(4, _directory.GetFileSystemInfos().Length);
+
+        // Inspect the published file against independent fixture values, including
+        // which frames actually reach the decoded-pixel comparison.
+        var expected = new VideoSpec(new(1920, 1080), 6, 30, 1);
+        var sampled = new System.Collections.Generic.List<int>();
+        Assert.True(await ExportSnapshot.RunAsync(project, _directory.FullName, new ResourceLimits(new()), null,
+            _ => throw new InvalidOperationException(), async (snapshot, token) =>
+            {
+                await validator.ValidateAsync(Output, expected, (index, pixels, stop) =>
+                {
+                    stop.ThrowIfCancellationRequested();
+                    snapshot.RenderIntro(index, pixels);
+                    sampled.Add(index);
+                }, token);
+            }));
+        Assert.Equal(new[] { 0, 3, 5 }, sampled);
     }
 
     internal sealed class InstalledEncoderFactAttribute : FactAttribute

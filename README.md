@@ -711,6 +711,12 @@ dotnet test --configuration Release --no-build
 
 The integration tests check frame order and encode 15-second [Rec.709 SDR charts](docs/accuracy.md#rec709-sdr-video) at 1080p and 4K. Use an FFmpeg build with libx264 and the lutrgb, scale and select filters. FFmpeg tests skip when its variable is unset. The full publication test, `PublishWithInstalledFfmpegAndFfprobe`, requires both variables. The [MP4 dialog tests](tests/VanstersMapStudio.Tests/VideoExportTests.cs) compare quality and target bitrate using real FFmpeg. When only FFmpeg is configured in the test environment, they use a stand-in metadata report. The application always requires real ffprobe for MP4. Neither variable changes application settings.
 
+### End-to-end export checks
+
+Run `dotnet test --configuration Release --no-build --filter Category=EndToEndExport --logger "console;verbosity=normal"` after a Release build. The three PNG tests run with no video tools. They cover two landmark visits, transparent and partially transparent pixels, preview agreement and every frame of a six-frame transparent sequence.
+
+For release verification, set both tool paths as shown above and require **four passes and zero skips** in this group. The real publication test checks the finished 1920 × 1080 MP4 with ffprobe against six frames at 30 fps (0.200 seconds). FFmpeg decodes frames 0, 3 and 5 for comparison with fresh renders. A skipped video test or a run using a stand-in report leaves release verification outstanding.
+
 ## Planned first release
 
 1. Import a recorded GPX track and preserve its original samples and segment gaps.

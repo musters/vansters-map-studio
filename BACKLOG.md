@@ -1812,7 +1812,11 @@ Locked restore passed. Two Release builds completed without warnings. Each run p
 **Acceptance criteria:**
 
 - [ ] PNG tests always run and verify decoded alpha. Validate MP4 timing, dimensions and decoded samples. Missing tools skip only the video integration test with a reason. Require a passing real video run before release.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification so far (REQ-112)** — The [end-to-end group](README.md#end-to-end-export-checks) passed all three PNG tests without configured video tools. Two synthetic visits produced distinct transparent landmark panels. Each sequence frame retained partial alpha and matched its timeline still. The real MP4 test alone skipped in this group. With installed FFmpeg and a stand-in inspection report, the published six-frame intro decoded successfully at frames 0, 3 and 5. Locked restore passed. Initial concurrent logging and cancellation signal failures passed on focused rerun. Both final Release builds had zero warnings and 674 tests passed each time with one skip.
+
+**Release check pending** — Run the group with real FFmpeg and ffprobe and require four passes. Real ffprobe was unavailable, so timing and dimensions still need confirmation against the published MP4.
 
 ### REQ-113 --- Resolve acceptance test
 

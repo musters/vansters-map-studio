@@ -71,6 +71,41 @@ public sealed class StillExportTests : IDisposable
         return _shell.Project!;
     }
 
+    [Fact]
+    [Trait("Category", "EndToEndExport")]
+    public async Task DistinctLandmarkVisitsExportTransparentPanelsWithoutVideoTools()
+    {
+        var trip = await OpenAsync();
+        var route = new RouteGeometry(trip);
+        var map = RouteOnlyMap.Prepare(route, route.GetBounds()!.Projection, trip.Theme.Current, trip.Layers);
+        trip.AddLandmark("Outbound", trip.Minimaps[0].Visit!, map.LandmarkRoute(trip));
+        var coordinator = new ExportCoordinator(() => new(), WindowsPng.EncodeAsync,
+            _ => throw new InvalidOperationException("Landmark PNG requested video tools."));
+        var model = new ExportViewModel(trip, _folder.FullName, 0, coordinator);
+        var choices = model.Choices.Where(c => c.LandmarkId != null).ToArray();
+        Assert.Equal(2, choices.Length);
+        byte[]? previous = null;
+        foreach (var choice in choices)
+        {
+            model.Selected = choice;
+            model.Width = "640";
+            model.Height = "360";
+            string path = At($"{choice.LandmarkId:N}.png");
+            Assert.True(await model.ExportAsync(path, Prompts), model.Status);
+            var pixels = Read(path, new(640, 360));
+            Assert.Equal(0, pixels[3]);
+            bool partial = false, opaque = false;
+            for (int i = 3; i < pixels.Length; i += 4)
+            {
+                partial |= pixels[i] is > 0 and < 255;
+                opaque |= pixels[i] == 255;
+            }
+            Assert.True(partial && opaque);
+            if (previous != null) Assert.False(previous.AsSpan().SequenceEqual(pixels));
+            previous = pixels;
+        }
+    }
+
     private static byte[] Read(string path, FrameSize size)
     {
         using var file = File.OpenRead(path);
@@ -85,6 +120,7 @@ public sealed class StillExportTests : IDisposable
     }
 
     [Fact]
+    [Trait("Category", "EndToEndExport")]
     public async Task ReopenedVisitMatchesPreviewWithoutPlacementGuidesAndWhiteIsOptional()
     {
         var trip = await OpenAsync();
