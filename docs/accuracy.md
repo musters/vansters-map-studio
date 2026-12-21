@@ -76,7 +76,7 @@ The middle point is the independent WGS84 control above. At 2× zoom around the 
 
 ## Image and video controls
 
-- **CPU rendering.** Compare the same immutable scene at 960 × 720 and 3840 × 2160 against separate, reviewed same-size references. Compare 8-bit premultiplied RGBA after channel reordering, with no scaling. Use the provisional opaque progress red (230, 70, 64, 255) from REQ-050 for a solid interior sample. Pin fonts, assets and rasterizer settings before creating full golden images under REQ-111.
+- **CPU rendering.** Compare the same immutable scene at 960 × 720 and 3840 × 2160 against separate, reviewed same-size references. Compare 8-bit premultiplied RGBA after channel reordering, with no scaling. Use the provisional opaque progress red (230, 70, 64, 255) from REQ-050 for a solid interior sample. See the [reviewed intro frames](#reviewed-intro-frames) for the pinned reference environment.
 - **Alpha.** Use a 960 × 720 transparent panel with five equal vertical strips of straight red at alpha 0, 1, 128, 254 and 255. Check decoded [PNG](https://www.w3.org/TR/png-3/) alpha exactly. Using [source-over](https://www.w3.org/TR/compositing-1/#porterduffcompositingoperators_srcover) in the same 8-bit sample space, red at alpha 128 gives (128, 0, 0) over black and (255, 127, 127) over white. Check both backgrounds. Ignore hidden straight RGB at zero alpha.
 - **SDR.** Use eight equal vertical bars at 1920 × 1080 and 3840 × 2160. In sRGB order use black, gray 128, white, red, green, blue, route red (230, 70, 64) and route gray (133, 133, 133). Primaries use 255 in one channel and zero elsewhere. Encode an opaque 15-second, 30 fps H.264 yuv420p reference with [BT.709](https://www.itu.int/rec/R-REC-BT.709-6-201506-I/en) SDR conversion and tags. Verify metadata separately. Decode back to full-range sRGB and check every channel in the central 16 × 16 pixels of each bar on frames 0, 225 and 449. Examine edge quality separately because chroma subsampling mixes adjacent colors.
 
@@ -113,3 +113,28 @@ The comparison fixtures were checked on Windows 11 Home x64 build 26300, SDK 10.
 For actual feature acceptance, record the commit, OS, architecture, SDK/runtime, fixture source or hash, resolution, DPI, frame, renderer, fonts, encoder and decoder versions, settings, maximum errors and pass/fail result where applicable. Keep personal paths and GPS data out of shared evidence.
 
 Real Hermit Lake alignment remains unverified. Check a permitted raster against the recorded route and independently identified landmarks, documenting source resolution, GPS uncertainty and observed offsets before making accuracy claims.
+
+## Reviewed intro frames
+
+[GoldenFrameTests](../tests/VanstersMapStudio.Tests/GoldenFrameTests.cs) evaluates the default 450-frame hiking intro with the [synthetic fixture](../tests/VanstersMapStudio.Tests/Fixtures/RenderingScene.cs). The eight vertices are converted from UTM zone 10 north to WGS84 and projected through the production route pipeline. A 4 × 2 charcoal and blue raster supplies a known map boundary. No private GPX or external tiles are involved.
+
+The [six references](../tests/VanstersMapStudio.Tests/Fixtures/Golden) show the opening overview at frame 0, travel at 225 and the finish at 449. Each has independent 960 × 720 and 3840 × 2160 renders. Inspect the raster edges, gray remaining route, red traveled portion, yellow hiking marker and the North Ridge and Test Lake labels. The opening starts with no progress. The marker reaches the last vertex at the finish.
+
+The reference host ran Windows x64 build 26300, Direct2D 10.0.26100.1, .NET 10.0.13 and SDK 10.0.402. Rendering used the CPU WIC target at 96 DPI with grayscale DirectWrite text. Both labels require Segoe UI Regular version 5.72. A font mismatch fails the test. No font files are distributed.
+
+The test decodes embedded opaque PNGs without color profile conversion. Both buffers use BGRA order, so the corresponding RGBA channels compare directly. Opaque straight and premultiplied values coincide. Every channel must be within two levels, with rendered alpha exactly 255. No resizing or averaging is allowed. A failure identifies the frame, pixel, channel and values.
+
+### Reviewing changes
+
+Run the following from the repository root after a Release build. The optional candidate capture still checks the embedded references and writes separate folders per resolution under the test output directory.
+
+```powershell
+$env:VMS_GOLDEN_CANDIDATES = '1'
+try {
+    dotnet test --configuration Release --no-build --filter FullyQualifiedName~GoldenFrameTests
+} finally {
+    Remove-Item Env:VMS_GOLDEN_CANDIDATES
+}
+```
+
+Inspect `tests/VanstersMapStudio.Tests/bin/Release/net10.0-windows/Candidates/`. Compare each affected image with its reference at native size. Investigate host, font and fixture differences first. Require explicit review of the visual change and document the reason before replacing any reference. Rebuild to embed reviewed images, then rerun the full suite. Never refresh baselines automatically.

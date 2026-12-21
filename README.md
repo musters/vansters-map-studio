@@ -33,7 +33,7 @@ dotnet build --configuration Release --no-restore
 dotnet test --configuration Release --no-build
 ```
 
-The tests use the Release binaries produced by the build. If restore reports a lock mismatch, compare project references and lock files with the [dependency inventory](DEPENDENCIES.md) before updating them.
+The tests use the Release binaries produced by the build. The [rendering regression tests](docs/accuracy.md#reviewed-intro-frames) compare six reviewed frames and require Segoe UI Regular version 5.72. If restore reports a lock mismatch, compare project references and lock files with the [dependency inventory](DEPENDENCIES.md) before updating them.
 
 ## Keyboard navigation
 

@@ -35,7 +35,7 @@ The [tests](../tests/VanstersMapStudio.Tests/FrameRendererTests.cs) compare ever
 
 Measured separately in a temporary x64 Release console process referencing Rendering and the fixture. No PresentationCore, PresentationFramework or WindowsBase was loaded. For each size, render a reference, warm up ten times and time 100 calls with Stopwatch using one reused destination. Compare bytes outside the timing interval. The table reports the 50th and 95th ordered samples. A second process run produced identical output hashes.
 
-For the final run, private memory sampled before and after each series went from 16.21 to 20.43 MiB and 86.61 to 87.88 MiB respectively. Process handle counts went from 261 to 262 and 268 to 268. Peak process working set was 146.53 MiB. The short run cannot establish long-term leak freedom or full export speed. Full-size source rasters, font substitution, long routes, encoder backpressure and long-session memory remain to be measured. Full reviewed golden-frame regression is REQ-111.
+For the final run, private memory sampled before and after each series went from 16.21 to 20.43 MiB and 86.61 to 87.88 MiB respectively. Process handle counts went from 261 to 262 and 268 to 268. Peak process working set was 146.53 MiB. The short run cannot establish long-term leak freedom or full export speed. Full-size source rasters, font substitution, long routes, encoder backpressure and long-session memory remain to be measured. See the [reviewed intro frames](accuracy.md#reviewed-intro-frames) for REQ-111 regression coverage.
 
 The trial ran on Windows 11 Home x64 build 26300, Ryzen AI 7 350, 16 logical processors, 31.1 GiB physical memory, SDK 10.0.402, .NET 10.0.13. Direct2D 10.0.26100.1, DirectWrite and WindowsCodecs 10.0.26100.10248.
 

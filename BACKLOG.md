@@ -1789,15 +1789,17 @@ Locked restore passed. Two Release builds completed without warnings. Each run p
 ### REQ-111 --- Rendering regression tests
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-005, REQ-125
 
 **Requirement:** Use synthetic route and known map fixture with golden images at selected frames.
 
 **Acceptance criteria:**
 
-- [ ] Compare with documented pixel tolerance; changes require review.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Compare with documented pixel tolerance; changes require review.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification (REQ-111)** — [Golden frame tests](tests/VanstersMapStudio.Tests/GoldenFrameTests.cs) compare frames 0, 225 and 449 at 960 × 720 and 3840 × 2160 against six visually reviewed synthetic PNGs. A boundary test accepts a two-level difference and rejects three at the last pixel. [Reference settings and change review](docs/accuracy.md#reviewed-intro-frames) document the pinned font and renderer. Repeat capture matched all six files byte for byte. Locked restore passed. Two Release builds had zero warnings and each run passed 673 tests. One external integration skipped each time because ffprobe was unavailable.
 
 ### REQ-112 --- End-to-end export test
 
