@@ -386,4 +386,6 @@ public partial class MainWindow : Window
 
     private void OpenSettings(object sender, RoutedEventArgs e) =>
         new SettingsWindow(_model.CreateSettingsEditor()) { Owner = this }.ShowDialog();
+
+    private void ExitApplication(object sender, RoutedEventArgs e) => Close();
 }

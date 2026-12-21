@@ -43,6 +43,8 @@
                 <MenuItem x:Name="ExportMediaMenu" Header="_Export…" Command="{x:Static views:MainWindow.ExportMedia}"
                           ToolTipService.ShowOnDisabled="True" ToolTip="Export an MP4 intro, PNG sequence, single frame or minimap from a project with a route."/>
                 <MenuItem x:Name="RecoverMenu" Header="_Recover interrupted save…" Click="RecoverProject" IsEnabled="False"/>
+                <Separator/>
+                <MenuItem x:Name="ExitMenu" Header="E_xit" Click="ExitApplication"/>
             </MenuItem>
             <MenuItem Header="_Edit">
                 <MenuItem x:Name="UndoMenu" Header="_Undo project edit" Command="ApplicationCommands.Undo"

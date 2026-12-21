@@ -252,4 +252,45 @@ public class StartupTests
         Assert.True(thread.Join(TimeSpan.FromSeconds(15)), "Window initialization timed out.");
         Assert.Null(failure);
     }
+
+    [Fact]
+    public void ExitMenuUsesCancelableWindowCloseFlowAndXAccessKey()
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                var model = CompositionRoot.CreateDefault().CreateMainWindowViewModel();
+                var window = new MainWindow(model);
+                bool closed = false;
+                window.Closed += (_, _) => closed = true;
+                System.ComponentModel.CancelEventHandler cancelClose = (_, e) => e.Cancel = true;
+                window.Closing += cancelClose;
+                try
+                {
+                    window.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+                    var exit = Assert.IsType<MenuItem>(window.FindName("ExitMenu"));
+                    Assert.Equal("E_xit", exit.Header?.ToString());
+
+                    exit.RaiseEvent(new System.Windows.RoutedEventArgs(MenuItem.ClickEvent));
+                    Assert.False(closed);
+
+                    window.Closing -= cancelClose;
+                    exit.RaiseEvent(new System.Windows.RoutedEventArgs(MenuItem.ClickEvent));
+                    Assert.True(closed);
+                }
+                finally
+                {
+                    window.Closing -= cancelClose;
+                    if (!closed) window.Close();
+                }
+            }
+            catch (Exception ex) { failure = ex; }
+        }) { IsBackground = true };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        Assert.True(thread.Join(TimeSpan.FromSeconds(15)), "Window initialization timed out.");
+        Assert.Null(failure);
+    }
 }

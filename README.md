@@ -19,7 +19,7 @@ dotnet test
 dotnet run --project src/VanstersMapStudio
 ```
 
-The startup test loads the compiled WPF window on an x64 process and checks its title and content. The last command opens the application. Close the window to exit.
+The startup test loads the compiled WPF window on an x64 process and checks its title and content. The last command opens the application. Choose **File → Exit** or close the window to exit.
 
 If the SDK cannot be found, run `dotnet --list-sdks` and check for the version pinned in `global.json`. To work in an IDE, open [VanstersMapStudio.slnx](VanstersMapStudio.slnx).
 

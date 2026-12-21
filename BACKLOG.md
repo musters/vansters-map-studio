@@ -2102,7 +2102,7 @@ The outstanding P0 acceptance checks remain release blockers and take precedence
 | Order | Priority | Work in sequence | Reason |
 | --- | --- | --- | --- |
 | 1–2 | P1 | 146 Segment order → 140 Bevel joins | Correct playback jumps before checking sharp turns. Request the screenshot when starting 140. |
-| 3–4 | P1 | 131 Close project → 130 Exit | Make switching projects and leaving the app reliable while protecting unsaved edits. |
+| 3–4 | P1 | 130 Exit → 131 Close project | Add the Exit command through the existing close flow, then make project switching reliable. |
 | 5–6 | P1 | 133 Toolbar and menus → 143 Toolbar Export | Establish the shared commands and expose export as soon as the toolbar exists. |
 | 7–11 | P1 | 137 Properties visibility → 138 Contextual Properties and editor layout → 136 GPX assets → 141 Route and map colors → 144 Editor and preview labels | Decide where editing and preview happen before moving controls and changing label visibility. |
 | 12–14 | P1 | 135 Notification bar → 134 Help and About → 142 Fonts and licensing | Provide a home for warnings and licence guidance before adding custom font choices. |
@@ -2120,6 +2120,11 @@ The outstanding P0 acceptance checks remain release blockers and take precedence
 **Acceptance criteria:**
 
 - [ ] Opening File and pressing X exits through the usual window-close flow. Cancel or a failed save keeps the project open.
+- [x] Compiled WPF tests verify the X access-key header and that canceling the standard window close keeps the window open.
+
+**Verification so far (REQ-130)** — The File → Exit command calls `Window.Close()`, reusing the existing unsaved-project prompt and its save-failure handling. `StartupTests.ExitMenuUsesCancelableWindowCloseFlowAndXAccessKey` verified the compiled menu entry, access-key header, cancelable close event and successful close.
+
+**Manual check pending** — Open File and press X with no unsaved project, then with unsaved edits. Verify Cancel and a failed save leave the window open.
 
 ### REQ-131 --- Close project
 
