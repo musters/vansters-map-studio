@@ -191,7 +191,7 @@ public sealed class MainWindowViewModel(
     {
         ShowOutput(Project!.Output);
         ProjectEdited(sender, args);
-        if (_history?.Restoring != true) RefreshWorkspace(WorkspacePreview?.IntroFrame ?? 0);
+        if (_history?.Restoring != true && WorkspacePreview is { } preview) RefreshWorkspace(preview.IntroFrame);
     }
 
     private void ShowOutput(ProjectOutput output)
@@ -818,6 +818,19 @@ public sealed class MainWindowViewModel(
         WorkspacePreview = preview;
     }
 
+    // IntroChanged rebuilds the property editors. Protect unapplied drafts in the owner.
+    private bool HasPendingOutput()
+    {
+        var output = Project!.Output;
+        try
+        {
+            return PhaseEditorViewModel.ParseSeconds(DurationText, "intro duration") != output.Timing.Seconds ||
+                PhaseEditor!.Build() != output.CustomPhases || PhaseEditor.Easing != output.Easing ||
+                PresetEditor!.Build() != output.Preset;
+        }
+        catch (ArgumentException) { return true; }
+    }
+
     public MapViewportViewModel CreateViewport()
     {
         if (!CanOpenMap) throw new InvalidOperationException("Open a project with a usable route.");
@@ -830,6 +843,7 @@ public sealed class MainWindowViewModel(
         references: ProjectPath == null || Project!.ReferenceAssetId == null ? null : ReferenceStore(), diagnostics: diagnostics)
         {
             EditHistory = readOnly ? null : _history,
+            HasPendingOutput = HasPendingOutput,
             OutputLimits = new ResourceLimits(settings.Current),
             ProjectFolder = Path.GetDirectoryName(ProjectPath)
         };

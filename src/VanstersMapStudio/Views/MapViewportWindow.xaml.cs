@@ -185,6 +185,8 @@ public partial class MapViewportWindow : Window
 
     private async void ApplyMarker(object sender, RoutedEventArgs e) => await _model.ApplyMarkerAsync();
 
+    private async void ApplySpeed(object sender, RoutedEventArgs e) => await _model.ApplySpeedAsync();
+
     private void TogglePlayback(object sender, RoutedEventArgs e)
     {
         if (_model.IsPlaying) _model.Pause();
@@ -220,6 +222,7 @@ public partial class MapViewportWindow : Window
             if (e.Key == Key.Enter)
             {
                 if (e.OriginalSource == FrameInput) _ = _model.SeekAsync();
+                else if (e.OriginalSource == TravelSecondsInput) _ = _model.ApplySpeedAsync();
                 else if (e.OriginalSource == Longitude || e.OriginalSource == Latitude) _ = _model.FindCoordinatesAsync();
                 else if (e.OriginalSource == Metres) _ = _model.FindDistanceAsync();
                 else return;

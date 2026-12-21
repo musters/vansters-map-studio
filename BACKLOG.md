@@ -2095,11 +2095,21 @@ REQ-036 checks encoded bytes, dimensions, pixel count, decoded size and the cach
 
 ## Manual testing follow-up — 2026-12-20
 
-Priorities and scheduling are pending review. These additions leave the current P0 sequence unchanged.
+**REQ-146 awaits keyboard verification. Next implementation item — REQ-140.** Work through the rows in order, left to right, one requirement at a time. These P1 items lead the follow-up queue ahead of older P1 work. Continue to track the outstanding P0 acceptance checks separately. The release remains on hold.
+
+| Order | Priority | Work in sequence | Reason |
+| --- | --- | --- | --- |
+| 1–3 | P1 | 146 Segment order → 145 Marker speed → 140 Bevel joins | Correct playback jumps before tuning speed. Check sharp turns on the corrected route. Request the screenshot when starting 140. |
+| 4–5 | P1 | 131 Close project → 130 Exit | Make switching projects and leaving the app reliable while protecting unsaved edits. |
+| 6–7 | P1 | 133 Toolbar and menus → 143 Toolbar Export | Establish the shared commands and expose export as soon as the toolbar exists. |
+| 8–12 | P1 | 137 Properties visibility → 138 Contextual Properties and editor layout → 136 GPX assets → 141 Route and map colors → 144 Editor and preview labels | Decide where editing and preview happen before moving controls and changing label visibility. |
+| 13–15 | P1 | 135 Notification bar → 134 Help and About → 142 Fonts and licensing | Provide a home for warnings and licence guidance before adding custom font choices. |
+| 16 | P1 | 139 Application icon | Confirm the hiking artwork and check small-size legibility. |
+| 17 | P2 | 132 Main screen visuals | Choose the visual content after the main screen and project navigation settle. |
 
 ### REQ-130 --- File menu exit
 
-**Priority:** TBD\
+**Priority:** P1\
 **Status:** Open\
 **Dependencies:** REQ-105
 
@@ -2111,7 +2121,7 @@ Priorities and scheduling are pending review. These additions leave the current 
 
 ### REQ-131 --- Close project
 
-**Priority:** TBD\
+**Priority:** P1\
 **Status:** Open\
 **Dependencies:** REQ-104
 
@@ -2123,7 +2133,7 @@ Priorities and scheduling are pending review. These additions leave the current 
 
 ### REQ-132 --- Main screen visuals
 
-**Priority:** TBD\
+**Priority:** P2\
 **Status:** Open\
 **Dependencies:** REQ-131
 
@@ -2135,7 +2145,7 @@ Priorities and scheduling are pending review. These additions leave the current 
 
 ### REQ-133 --- Workspace toolbar and menus
 
-**Priority:** TBD\
+**Priority:** P1\
 **Status:** Open\
 **Dependencies:** REQ-104, REQ-105
 
@@ -2147,7 +2157,7 @@ Priorities and scheduling are pending review. These additions leave the current 
 
 ### REQ-134 --- Help and About
 
-**Priority:** TBD\
+**Priority:** P1\
 **Status:** Open\
 **Dependencies:** REQ-133
 
@@ -2159,7 +2169,7 @@ Priorities and scheduling are pending review. These additions leave the current 
 
 ### REQ-135 --- Project notification bar
 
-**Priority:** TBD\
+**Priority:** P1\
 **Status:** Open\
 **Dependencies:** REQ-133, REQ-108
 
@@ -2173,7 +2183,7 @@ Priorities and scheduling are pending review. These additions leave the current 
 
 ### REQ-136 --- GPX assets in Properties
 
-**Priority:** TBD\
+**Priority:** P1\
 **Status:** Open\
 **Dependencies:** REQ-104
 
@@ -2185,7 +2195,7 @@ Priorities and scheduling are pending review. These additions leave the current 
 
 ### REQ-137 --- Properties visibility and shortcut
 
-**Priority:** TBD\
+**Priority:** P1\
 **Status:** Open\
 **Dependencies:** REQ-104, REQ-105
 
@@ -2197,7 +2207,7 @@ Priorities and scheduling are pending review. These additions leave the current 
 
 ### REQ-138 --- Contextual Properties and editor layout
 
-**Priority:** TBD\
+**Priority:** P1\
 **Status:** Open\
 **Dependencies:** REQ-137
 
@@ -2210,7 +2220,7 @@ Priorities and scheduling are pending review. These additions leave the current 
 
 ### REQ-139 --- Application icon
 
-**Priority:** TBD\
+**Priority:** P1\
 **Status:** Open\
 **Dependencies:** REQ-002
 
@@ -2222,7 +2232,7 @@ Priorities and scheduling are pending review. These additions leave the current 
 
 ### REQ-140 --- Bevel route joins by default
 
-**Priority:** TBD\
+**Priority:** P1\
 **Status:** Open\
 **Dependencies:** REQ-050
 
@@ -2234,7 +2244,7 @@ Priorities and scheduling are pending review. These additions leave the current 
 
 ### REQ-141 --- Route and map colors in Properties
 
-**Priority:** TBD\
+**Priority:** P1\
 **Status:** Open\
 **Dependencies:** REQ-049, REQ-137
 
@@ -2246,7 +2256,7 @@ Priorities and scheduling are pending review. These additions leave the current 
 
 ### REQ-142 --- Font choices and licensing guidance
 
-**Priority:** TBD\
+**Priority:** P1\
 **Status:** Open\
 **Dependencies:** REQ-124, REQ-134, REQ-135
 
@@ -2259,7 +2269,7 @@ Priorities and scheduling are pending review. These additions leave the current 
 
 ### REQ-143 --- Toolbar Export
 
-**Priority:** TBD\
+**Priority:** P1\
 **Status:** Open\
 **Dependencies:** REQ-133, REQ-129
 
@@ -2271,7 +2281,7 @@ Priorities and scheduling are pending review. These additions leave the current 
 
 ### REQ-144 --- Editor and preview labels
 
-**Priority:** TBD\
+**Priority:** P1\
 **Status:** Open\
 **Dependencies:** REQ-104
 
@@ -2283,19 +2293,21 @@ Priorities and scheduling are pending review. These additions leave the current 
 
 ### REQ-145 --- Moving marker speed
 
-**Priority:** TBD\
-**Status:** Open\
+**Priority:** P1\
+**Status:** Complete\
 **Dependencies:** REQ-073
 
 **Requirement:** Add a discoverable speed control in the map editor so users can slow the current marker animation.
 
 **Acceptance criteria:**
 
-- [ ] Verify slower and faster settings over the same route, with clear units or duration feedback. Preserve the setting on reopen and match timing across playback, scrubbing and export.
+- [x] Verify slower and faster settings over the same route, with clear units or duration feedback. Preserve the setting on reopen and match timing across playback, scrubbing and export.
+
+**Verification** — [Marker speed tests](tests/VanstersMapStudio.Tests/MarkerSpeedTests.cs) measured 25% and 75% progress after 4.5 seconds of travel on the same route with 18 and 6 seconds selected. Scrubbing and reopened export frames matched playback. Tests also covered undo, read-only access, invalid edits, pending drafts, custom phases and fractional frame rates. [Compiled WPF controls](tests/VanstersMapStudio.Tests/ViewportTests.cs) updated the frame range and playhead. Both Release builds passed without warnings and all 687 tests passed twice without skips. No live desktop check.
 
 ### REQ-146 --- Manual GPX segment ordering
 
-**Priority:** TBD\
+**Priority:** P1\
 **Status:** Open\
 **Dependencies:** REQ-021, REQ-026
 
@@ -2304,7 +2316,11 @@ Priorities and scheduling are pending review. These additions leave the current 
 **Acceptance criteria:**
 
 - [ ] Use a synthetic out-of-order fixture. Show the order and segment endpoints, allow keyboard reordering, undo and restore of source order. Keep original GPX bytes and points within each segment intact.
-- [ ] Persist order across reopen. Verify preview and export follow it without drawing or counting artificial gap connections. Preserve landmark and timeline associations or surface conflicts before applying changes.
+- [x] Persist order across reopen. Verify preview and export follow it without drawing or counting artificial gap connections. Preserve landmark and timeline associations or surface conflicts before applying changes.
+
+[Segment order tests](tests/VanstersMapStudio.Tests/SegmentOrderTests.cs) cover synthetic recordings, compiled WPF controls, undo and redo, source restoration, GPX integrity, invalid orders, cancellation, gap distances, separate strokes and landmark reveal frames in preview and export.
+
+**Manual check pending.** Open Properties → Segment order with a multi-segment recording. Using only the keyboard, select a segment, move it with Alt+U and Alt+D and check that selection follows it. Apply, undo with Ctrl+Z, then try Restore source order on a reordered project.
 
 ## Remaining decisions and validation
 

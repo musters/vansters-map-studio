@@ -161,6 +161,19 @@
                         LargeChange="10" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True"
                         AutomationProperties.Name="Intro preview frame" Value="{Binding IntroFrame, UpdateSourceTrigger=PropertyChanged}"/>
             </DockPanel>
+            <WrapPanel Margin="0,0,0,6" IsEnabled="{Binding CanEditStroke}">
+                <StackPanel Orientation="Horizontal" IsEnabled="{Binding HasIntroCamera}"
+                            ToolTip="More seconds slow the marker. Applying sets custom phases and changes the intro length for preview and export.">
+                    <Label Content="Marker speed · Ro_ute time (s)" Target="{Binding ElementName=TravelSecondsInput}"/>
+                    <TextBox x:Name="TravelSecondsInput" Width="72" VerticalContentAlignment="Center"
+                             AutomationProperties.Name="Marker travel time in seconds"
+                             Text="{Binding TravelSecondsText, UpdateSourceTrigger=PropertyChanged}"/>
+                    <Button x:Name="ApplySpeedButton" Content="Apply speed" Click="ApplySpeed" Padding="8,3" Margin="6,0,8,0"/>
+                </StackPanel>
+                <TextBlock Text="More seconds = slower" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <TextBlock Text="{Binding SpeedSummary}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+            </WrapPanel>
+            <TextBlock Text="{Binding SpeedError}" Style="{StaticResource EditError}"/>
             <DockPanel x:Name="SeekPanel" IsEnabled="{Binding ShowIntroCamera}" Margin="0,0,0,6">
                 <Button x:Name="FirstFrameButton" Content="First" Click="SeekFirst" Padding="8,3"
                         ToolTip="Seek to frame 0"/>

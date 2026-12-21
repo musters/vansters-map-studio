@@ -11,6 +11,61 @@ public sealed partial class MapViewportViewModel
 
     public bool IsPlaying { get; private set => SetProperty(ref field, value); }
 
+    internal Func<bool>? HasPendingOutput { get; init; }
+    public string TravelSecondsText { get; set => SetProperty(ref field, value); } =
+        project.Output.Schedule is { Starts: var starts }
+            ? PhaseEditorViewModel.Format(starts.HoldSeconds - starts.TravelSeconds) : "";
+    public string SpeedSummary { get; private set => SetProperty(ref field, value); } = DescribeSpeed(project.Output);
+    public string? SpeedError { get; private set => SetProperty(ref field, value); }
+
+    private static string DescribeSpeed(Core.ProjectOutput output)
+    {
+        if (output.Schedule is not { } schedule) return "Increase the intro to at least four frames.";
+        var timing = output.Timing;
+        decimal travel = timing.FrameStartSeconds(schedule.HoldFrame) - timing.FrameStartSeconds(schedule.TravelFrame);
+        return $"Travel {travel:0.###} s · Intro {timing.ActualSeconds:0.###} s";
+    }
+
+    public Task ApplySpeedAsync()
+    {
+        if (readOnly || !CanEditStroke || _lifetime.IsCancellationRequested || !HasIntroCamera)
+            return Task.CompletedTask;
+        if (!ReferenceEquals(project.Output, _output) || HasPendingOutput?.Invoke() == true)
+        {
+            SpeedError = "Close the map and apply your duration and preset edits first.";
+            return Task.CompletedTask;
+        }
+
+        decimal seconds;
+        try
+        {
+            seconds = PhaseEditorViewModel.ParseSeconds(TravelSecondsText, "marker travel");
+            project.SetMarkerTravelSeconds(seconds);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            SpeedError = "Choose a travel duration that fits the supported frame range.";
+            return Task.CompletedTask;
+        }
+        catch (ArgumentException error)
+        {
+            SpeedError = error.Message;
+            return Task.CompletedTask;
+        }
+
+        Pause();
+        SpeedError = null;
+        TravelSecondsText = PhaseEditorViewModel.Format(seconds);
+        _output = project.Output;
+        SpeedSummary = DescribeSpeed(_output);
+        LastIntroFrame = _output.Timing.LastFrameIndex;
+        int start = _output.Schedule!.TravelFrame;
+        if (ShowIntroCamera && IntroFrame == start) return PreviewCameraAsync();
+        IntroFrame = start;
+        ShowIntroCamera = true;
+        return _rendering;
+    }
+
     public void Play()
     {
         if (IsPlaying || !ShowIntroCamera || _scene == null || Size == default ||

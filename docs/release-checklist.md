@@ -34,7 +34,7 @@ Open follow-ups are listed by backlog suffix. They do not gate P0.
 
 - **P1** — Project and file management 014, 018, 019, 127. Geography and maps 023, 030–033, 035, 042–045, 057, 058. Labels and animation 066, 070–072, 075, 080. Batching 083, 100. Desktop and delivery 106, 109, 115.
 - **P2** — Transparent video 090, hardware encoding 102, GPU rendering 103 and CLI automation 116.
-- **Unprioritized** — Manual feedback 130–146 awaits scheduling. No installer or third-party component is assumed.
+- **[Manual testing priorities](../BACKLOG.md#manual-testing-follow-up--2026-12-20)** — 130–131 and 133–146 lead the P1 queue, with segment ordering awaiting a live keyboard check and bevel joins next. Main screen visuals (132) are P2. No installer or third-party component is assumed.
 
 ## P0 evidence index
 
@@ -68,7 +68,7 @@ Each row links to representative checks for the listed IDs. Consult the individu
 | REQ-056, REQ-059, REQ-124 | Text layout, margins and font fallback | [MapLabel](../tests/VanstersMapStudio.Tests/MapLabelTests.cs), [SafeArea](../tests/VanstersMapStudio.Tests/SafeAreaTests.cs), [FontResolution](../tests/VanstersMapStudio.Tests/FontResolutionTests.cs) |
 | REQ-061, REQ-062, REQ-063 | Repeated visits and landmark editing | [Landmark](../tests/VanstersMapStudio.Tests/LandmarkTests.cs), [LandmarkEditing](../tests/VanstersMapStudio.Tests/LandmarkEditingTests.cs) |
 | REQ-064, REQ-065 | Reveal timing and animation | [LandmarkEditing](../tests/VanstersMapStudio.Tests/LandmarkEditingTests.cs), [TravelEasing](../tests/VanstersMapStudio.Tests/TravelEasingTests.cs) |
-| REQ-067, REQ-068, REQ-069 | Duration, phases and progress | [IntroTiming](../tests/VanstersMapStudio.Tests/IntroTimingTests.cs), [IntroPhase](../tests/VanstersMapStudio.Tests/IntroPhaseTests.cs), [TravelEasing](../tests/VanstersMapStudio.Tests/TravelEasingTests.cs) |
+| REQ-067, REQ-068, REQ-069, REQ-145 | Duration, phases, progress and marker speed | [MarkerSpeed](../tests/VanstersMapStudio.Tests/MarkerSpeedTests.cs), [IntroTiming](../tests/VanstersMapStudio.Tests/IntroTimingTests.cs), [IntroPhase](../tests/VanstersMapStudio.Tests/IntroPhaseTests.cs), [TravelEasing](../tests/VanstersMapStudio.Tests/TravelEasingTests.cs) |
 | REQ-073, REQ-074, REQ-086 | Seeking, playback and repeatable frames | [Viewport](../tests/VanstersMapStudio.Tests/ViewportTests.cs), [Playback](../tests/VanstersMapStudio.Tests/PlaybackTests.cs), [IntroSnapshot](../tests/VanstersMapStudio.Tests/IntroSnapshotTests.cs) |
 | REQ-076 | Undo and redo | [EditHistory](../tests/VanstersMapStudio.Tests/EditHistoryTests.cs) |
 | REQ-077, REQ-078, REQ-079, REQ-081 | Saved visits, progress, cameras and panel geometry | [Minimap](../tests/VanstersMapStudio.Tests/MinimapTests.cs), [MinimapLayout](../tests/VanstersMapStudio.Tests/MinimapLayoutTests.cs) |

@@ -79,8 +79,8 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
     public FrameSize Size { get; private set; }
     public int? MapEpsg => _bounds?.Projection.TargetEpsg;
 
-    private readonly ProjectOutput _output = project.Output;
-    public int LastIntroFrame { get; } = project.Intro.LastFrameIndex;
+    private ProjectOutput _output = project.Output;
+    public int LastIntroFrame { get; private set => SetProperty(ref field, value); } = project.Intro.LastFrameIndex;
     public bool HasIntroCamera => _output.Schedule != null;
     public string CameraPhase { get; private set => SetProperty(ref field, value); } =
         project.Output.Schedule == null ? "Needs four frames" : "Intro preview off";
@@ -434,6 +434,7 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
             var scene = _scene!;
             double progress = ProgressPercent;
             int? frame = PreviewFrame;
+            var output = _output;
             var theme = ProjectTheme.Current;
             var layout = _layout;
             var icon = _customImage;
@@ -442,7 +443,7 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
             {
                 var (bitmap, warning, renderedScene) = await RenderAsync(layout, theme, Margins, token);
                 if (token.IsCancellationRequested) return;
-                if (size != Size || camera != Camera || !ReferenceEquals(scene, _scene) || layout != _layout ||
+                if (output != _output || size != Size || camera != Camera || !ReferenceEquals(scene, _scene) || layout != _layout ||
                     theme != ProjectTheme.Current || renderedScene.Scene.Display != project.Layers ||
                     icon != _customImage || highlight != _highlight || progress != ProgressPercent || frame != PreviewFrame) continue;
                 _scene = renderedScene;

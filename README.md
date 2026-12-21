@@ -115,6 +115,14 @@ The time shows when the frame starts, rounded to milliseconds using the project 
 
 You can jump directly to any frame or step backward. Each frame uses its index to set the camera, marker, progress stroke and label positions. With the same project settings, assets and viewport size, returning to a frame reproduces the same view. See [how repeatability is checked](docs/accuracy.md#intro-frame-repeatability).
 
+### Change marker speed
+
+In **Open map**, set **Marker speed · Route time (s)** near the timeline. Press **Alt+U** to focus the field. Enter the seconds the marker should take to cover the route, then press **Enter** or choose **Apply speed**. The preview pauses at the start of travel. Press **Play** to check the result. Close the map and press **Ctrl+S** to save.
+
+More seconds slow the marker. With the default camera timing, 9 seconds of travel gives a 15-second intro. Use 18 seconds for half the average speed and a 24-second intro, or 6 seconds for a 12-second intro. The summary shows travel and total times rounded to the project frame rate.
+
+Changing travel time sets custom phase starts. It preserves the opening phases, final hold length, frame rate and easing. Scrubbing, landmark reveals and export follow the updated timeline. Each phase needs at least one frame. Apply any pending duration and preset edits in Properties before changing speed. To return to automatic timing, clear **Set custom start times in seconds** in **Intro phases** and apply the settings.
+
 ### Play the intro
 
 In **Intro preview**, the playback buttons take the place of the manual progress slider. The percentage still shows distance travelled.

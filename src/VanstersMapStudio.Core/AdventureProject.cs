@@ -21,6 +21,19 @@ public sealed partial class AdventureProject
     public IntroTiming Intro => Output.Timing;
     public event EventHandler? IntroChanged;
 
+    // Move the hold and end together so only the travel interval changes.
+    public void SetMarkerTravelSeconds(decimal seconds)
+    {
+        if (Output.Schedule is not { } schedule)
+            throw new ArgumentException("Increase the intro to at least four frames first.");
+        if (seconds <= 0 || seconds > decimal.MaxValue - Intro.Seconds || decimal.Round(seconds, IntroTiming.FractionDigits) != seconds)
+            throw new ArgumentOutOfRangeException(nameof(seconds));
+        var starts = schedule.Starts;
+        decimal change = seconds - (starts.HoldSeconds - starts.TravelSeconds);
+        if (change == 0) return;
+        SetOutput(Intro.Seconds + change, Output.Preset, starts with { HoldSeconds = starts.HoldSeconds + change });
+    }
+
     public void SetIntroDuration(decimal seconds) => SetOutput(seconds, Output.Preset);
 
     public void SetOutput(decimal seconds, ExportPreset preset) => SetOutput(seconds, preset, Output.CustomPhases);

@@ -371,6 +371,20 @@ public sealed class ViewportTests
                         Assert.Equal(new RouteGeometry(trip).GetBounds()!.Fit(model.Size), model.Camera);
                         await model.ResizeAsync(new(320, 240));
                         Assert.Equal(fit, model.Camera);
+                        var travel = Assert.IsType<TextBox>(window.FindName("TravelSecondsInput"));
+                        Assert.Equal("9", travel.Text);
+                        travel.Text = "18";
+                        Click("ApplySpeedButton");
+                        await model.SeekAsync();
+                        Assert.True(cameraToggle.IsChecked);
+                        Assert.Equal(719, cameraSlider.Maximum);
+                        Assert.Equal(120, cameraSlider.Value);
+                        Assert.Equal(24m, trip.Intro.Seconds);
+                        travel.Text = "4";
+                        Click("ApplySpeedButton");
+                        await model.SeekAsync();
+                        Assert.Equal(299, cameraSlider.Maximum);
+                        Assert.Equal(10m, trip.Intro.Seconds);
                     }
                     finally { window.Close(); }
                 }
