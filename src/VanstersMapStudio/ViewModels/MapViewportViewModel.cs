@@ -304,14 +304,12 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
                 return (extent, RouteOnlyMap.Prepare(_route, extent.Projection, theme, display, token));
             }, token);
             if (token.IsCancellationRequested) return;
-            if (project.BaseMap is { } selected && display.Terrain.Visible)
+            if (project.BaseMap != null && display.Terrain.Visible)
             {
                 try
                 {
-                    if (maps == null) throw new InvalidDataException("Open the saved project to verify its map.");
-                    var raster = await maps.LoadAsync(selected, token);
+                    map = await LoadOverlayAsync(map, MapLayer.Terrain, bounds.Projection, token);
                     if (token.IsCancellationRequested) return;
-                    map = map.WithBaseMap(raster);
                 }
                 catch (Exception error) when (IsImageFailure(error))
                 {
@@ -320,13 +318,11 @@ public sealed partial class MapViewportViewModel(AdventureProject project,
                     return;
                 }
             }
-            if (project.ReferenceAssetId is Guid referenceId && display.ReferenceRoute.Visible)
+            if (project.ReferenceAssetId.HasValue && display.ReferenceRoute.Visible)
             {
                 try
                 {
-                    if (references == null) throw new InvalidDataException("Open the saved project to verify the reference.");
-                    var parts = await references.LoadAsync(referenceId, bounds.Projection, token);
-                    map = await Task.Run(() => map.WithReference(parts, token), token);
+                    map = await LoadOverlayAsync(map, MapLayer.ReferenceRoute, bounds.Projection, token);
                     if (token.IsCancellationRequested) return;
                 }
                 catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)

@@ -499,7 +499,11 @@ In **Open map**, choose **Layers** (Alt+Y). Use the checkbox to show or hide a l
 | Labels | Set the text color. Use **Labels and margins** for text, fonts and halo. |
 | Markers | Set the built-in badge color. Custom artwork keeps its original colors. Opacity affects either kind of marker. |
 | Recorded route | Set separate colors for the full route and progress. The two strokes fade together. The marker can remain visible when the route is hidden. |
+| Reference route | After **Project explorer → Review reference**, adjust the reference line independently of the recorded route. Its blue color and width are fixed. |
+| Terrain | After importing an offline map, fade the whole PNG. Water and roads drawn into the image fade with it. |
 | Background | Set the fill color or clear the checkbox for transparency. |
+
+Showing terrain or a reference route checks the managed copy again. If the check fails, the layer stays hidden. Restore the original managed file or check the resource limits, then select the checkbox again. Required source credits remain visible at 0% opacity. Clear the checkbox to exclude that layer from the composition.
 
 Enter a six-digit color such as `#F7D36B`. Valid changes appear immediately and preserve the original color’s alpha. Incomplete or invalid entries leave the last valid color in place. Close the map and press **Ctrl+S** to save the project. Read-only projects let you inspect the settings.
 

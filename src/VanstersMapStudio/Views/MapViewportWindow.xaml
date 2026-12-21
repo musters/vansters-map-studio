@@ -307,6 +307,17 @@
                                         IsMoveToPointEnabled="True" SmallChange="1" LargeChange="10" Margin="0,3"
                                         AutomationProperties.Name="{Binding Name, StringFormat={}{0} opacity}"
                                         ToolTip="Opacity from 0 to 100%" Value="{Binding Opacity, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBlock Text="{Binding Error}" TextWrapping="Wrap">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Error}" Value="{x:Null}">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
                                 <ItemsControl ItemsSource="{Binding Colors}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>

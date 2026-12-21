@@ -76,6 +76,14 @@ public sealed class RouteOnlyMap
         return new(_projection, _progress, _theme, Scene with { Layers = layers.ToImmutable() }, _credits);
     }
 
+    public RouteOnlyMap WithoutOverlay(MapLayer layer)
+    {
+        if (layer is not (MapLayer.Terrain or MapLayer.ReferenceRoute))
+            throw new ArgumentOutOfRangeException(nameof(layer));
+        var layers = Scene.Layers.RemoveAll(item => item.Layer == layer);
+        return new(_projection, _progress, _theme, Scene with { Layers = layers }, _credits);
+    }
+
     public RouteOnlyMap WithCredits(SourceCredits credits) =>
         credits == _credits ? this : new(_projection, _progress, _theme, Scene, credits);
 

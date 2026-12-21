@@ -10,6 +10,7 @@ using VanstersMapStudio.Core.Geography;
 using VanstersMapStudio.Core.Rendering;
 using VanstersMapStudio.Export;
 using VanstersMapStudio.Infrastructure;
+using VanstersMapStudio.ViewModels;
 using Xunit;
 
 namespace VanstersMapStudio.Tests;
@@ -46,6 +47,77 @@ public sealed class ProjectRoundTripTests : IDisposable
         var after = await ExportPair(again.Project, moved, "After",
             _ => throw new InvalidOperationException("Unchanged layers required a new review."));
         Assert.Equal(before, after);
+    }
+
+    [Theory]
+    [InlineData("Terrain", MapLayer.Terrain)]
+    [InlineData("Reference route", MapLayer.ReferenceRoute)]
+    public async Task ImportedLayerEditsRefreshAndReopenWithoutLosingOpacity(string name, MapLayer layer)
+    {
+        var trip = await CreateTrip(_root.CreateSubdirectory("Project").FullName);
+        string path = At("Project/Trip.vmsproj");
+        await new ProjectStorage().SaveAsync(trip, path, _limits);
+        using var shell = CompositionRoot.CreateLocal(At("App")).CreateMainWindowViewModel();
+        Assert.True(await shell.OpenProjectAsync(path, () => false), shell.OpenError);
+        using (var view = shell.CreateViewport())
+        {
+            await view.ResizeAsync(new(960, 720));
+            await view.LoadAsync();
+            var row = view.LayerRows.Single(item => item.Name == name);
+            var original = await PixelsAsync(view);
+            var camera = view.Camera;
+            var refresh = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            view.PropertyChanged += (_, change) =>
+            {
+                if (change.PropertyName == nameof(view.Image)) refresh.TrySetResult();
+            };
+            row.Opacity = 24;
+            await refresh.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            var faded = await PixelsAsync(view);
+            Assert.False(original.AsSpan().SequenceEqual(faded));
+            row.Visible = false;
+            var hidden = await PixelsAsync(view);
+            Assert.False(faded.AsSpan().SequenceEqual(hidden));
+            row.Visible = true;
+            await row.VisibilityChange;
+            Assert.Null(row.Error);
+            var shownAgain = await PixelsAsync(view);
+            Assert.True(faded.AsSpan().SequenceEqual(shownAgain));
+            Assert.Equal(camera, view.Camera);
+            row.Visible = false;
+        }
+        Assert.True(shell.HasUnsavedProject);
+        Assert.True(await shell.SaveProjectAsync(path), shell.SaveStatus);
+        Assert.True(await shell.OpenProjectAsync(path, () => false), shell.OpenError);
+        Assert.Equal(new LayerDisplay(false, 24), shell.Project!.Layers[layer]);
+        using var reopened = shell.CreateViewport();
+        await reopened.ResizeAsync(new(960, 720));
+        await reopened.LoadAsync();
+        var restored = reopened.LayerRows.Single(item => item.Name == name);
+        var before = await PixelsAsync(reopened);
+        restored.Visible = true;
+        await restored.VisibilityChange;
+        Assert.Equal(new LayerDisplay(true, 24), shell.Project.Layers[layer]);
+        var shown = await PixelsAsync(reopened);
+        Assert.False(before.AsSpan().SequenceEqual(shown));
+        restored.Visible = false;
+        await PixelsAsync(reopened);
+        var id = layer == MapLayer.Terrain ? trip.BaseMap!.AssetId : trip.ReferenceAssetId!.Value;
+        await File.WriteAllTextAsync(At("Project/" + trip.Assets[id].RelativePath), "changed");
+        restored.Visible = true;
+        await restored.VisibilityChange;
+        Assert.False(restored.Visible);
+        Assert.Contains(name, restored.Error);
+        Assert.Equal(new LayerDisplay(false, 24), shell.Project.Layers[layer]);
+    }
+
+    private static async Task<byte[]> PixelsAsync(MapViewportViewModel view)
+    {
+        await view.PanAsync(0, 0);
+        Assert.NotNull(view.Image);
+        var pixels = new byte[view.Size.ByteCount];
+        view.Image.CopyPixels(pixels, view.Size.Stride, 0);
+        return pixels;
     }
 
     private async Task<AdventureProject> CreateTrip(string folder)

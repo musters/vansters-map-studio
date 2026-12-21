@@ -104,6 +104,11 @@ public sealed class ReferenceRouteTests : IDisposable
         Assert.False(await HasReferencePixelsAsync());
         _shell.ToggleReference(_ => false);
         Assert.False(project.Layers.ReferenceRoute.Visible);
+        using (var unreviewed = _shell.CreateViewport())
+        {
+            Assert.DoesNotContain(unreviewed.LayerRows, row => row.Name == "Reference route");
+            Assert.Contains("Review reference", unreviewed.LayerHelp);
+        }
         _shell.ToggleReference(review => review.CanConfirm && review.Item.ContentSha256 == asset.Sha256);
         Assert.True(project.Layers.ReferenceRoute.Visible);
         Assert.Empty(project.CommercialUse.Approvals);

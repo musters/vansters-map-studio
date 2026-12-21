@@ -962,21 +962,21 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 ### REQ-060 --- Layer controls
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-048
 
 **Requirement:** Expose visibility, opacity and supported style controls for each layer.
 
 **Acceptance criteria:**
 
-- [ ] Changes appear immediately in preview and persist.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Changes appear immediately in preview and persist.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
-**Verification so far (REQ-060)** — The [Layers panel](README.md#edit-map-layers) edits visibility, opacity and colors for the background, recorded route, markers and labels. The route and progress have independent widths and colors and fade together. [Layer tests](tests/VanstersMapStudio.Tests/LayerControlTests.cs) covered compiled WPF controls, rapid edits, project saving and reopening, older and malformed files, read-only access, hidden text, custom icons, protected attribution and preview and decoded PNG pixels. Release built without warnings and all 351 tests passed with no skips.
+**Verification (REQ-060)** — The [Layers panel](README.md#edit-map-layers) edits visibility, opacity and colors for the background, recorded route, markers and labels. The route and progress have independent widths and colors and fade together. [Layer tests](tests/VanstersMapStudio.Tests/LayerControlTests.cs) covered compiled WPF controls, rapid edits, project saving and reopening, older and malformed files, read-only access, hidden text, custom icons, protected attribution and preview and decoded PNG pixels. Release built without warnings and all 351 tests passed with no skips.
 
-**Visual checks** — Inspected offscreen WPF previews of a synthetic route at normal and minimum window sizes. All four layer rows fit at the default size. The narrow panel scrolls and the viewport warns about clipped labels.
+**Visual checks** — Inspected offscreen WPF previews of a synthetic route at normal and minimum window sizes. All four route-only layer rows fit at the default size. The narrow panel scrolls and the viewport warns about clipped labels.
 
-**Remaining** — Verify controls and persistence for terrain, water, roads and reference routes as their import workflows become available. The renderer already supports visibility and opacity for supplied items in those layers. Keep required attribution protected.
+**Imported layers** — [Round-trip checks](tests/VanstersMapStudio.Tests/ProjectRoundTripTests.cs) confirmed automatic preview refresh, unchanged camera, visibility and opacity persistence, matching restored pixels and rejection of changed assets for terrain and reviewed reference GPX. An unreviewed reference has no control until local display permission is granted. Water and roads in raster artwork share terrain opacity. Separate vector controls belong with REQ-042. Locked restore passed. Two final Release builds had no warnings and all 680 tests passed twice without skips. No live desktop check performed.
 
 ## Landmarks and timeline
 
