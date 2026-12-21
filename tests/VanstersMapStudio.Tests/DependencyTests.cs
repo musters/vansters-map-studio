@@ -21,6 +21,47 @@ public class DependencyTests
     }
 
     [Fact]
+    public void ReleaseChecklistIndexesEveryOtherP0OnceWithLocalEvidence()
+    {
+        var root = RepositoryRoot();
+        var backlog = File.ReadAllLines(Path.Combine(root, "BACKLOG.md"));
+        var expected = new System.Collections.Generic.List<string>();
+        string? current = null;
+        foreach (string line in backlog)
+        {
+            if (line.StartsWith("### REQ-", StringComparison.Ordinal))
+                current = line.Split(' ')[1];
+            if (line.StartsWith("**Priority:** P0", StringComparison.Ordinal) && current != "REQ-117")
+            {
+                Assert.NotNull(current);
+                expected.Add(current);
+            }
+        }
+
+        var actual = new System.Collections.Generic.List<string>();
+        string docs = Path.Combine(root, "docs");
+        foreach (string row in File.ReadLines(Path.Combine(docs, "release-checklist.md")))
+        {
+            if (!row.StartsWith("| REQ-", StringComparison.Ordinal)) continue;
+            var cells = row.Trim('|').Split('|', StringSplitOptions.TrimEntries);
+            Assert.Equal(3, cells.Length);
+            actual.AddRange(cells[0].Split(',', StringSplitOptions.TrimEntries));
+            Assert.NotEmpty(cells[1]);
+            var links = System.Text.RegularExpressions.Regex.Matches(cells[2], @"\]\(([^)]+)\)");
+            Assert.NotEmpty(links);
+            foreach (System.Text.RegularExpressions.Match link in links)
+            {
+                string file = link.Groups[1].Value;
+                Assert.StartsWith("../tests/VanstersMapStudio.Tests/", file);
+                Assert.EndsWith("Tests.cs", file);
+                Assert.True(File.Exists(Path.Combine(docs, file)), $"Missing evidence for {cells[0]} in {file}");
+            }
+        }
+        Assert.NotEmpty(expected);
+        Assert.Equal(expected.Distinct().Order(), actual.Order());
+    }
+
+    [Fact]
     public void DomainLoadsWithoutDesktopDependencies()
     {
         var core = Assembly.Load("VanstersMapStudio.Core");

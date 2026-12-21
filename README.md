@@ -721,6 +721,8 @@ For release verification, set both tool paths as shown above and require **four 
 
 ## Planned first release
 
+The [release checklist](docs/release-checklist.md) records verification results, outstanding manual checks and known limitations.
+
 1. Import a recorded GPX track and preserve its original samples and segment gaps.
 2. Display the route on a plain background or a licensed, georeferenced local map.
 3. Add landmarks by selecting a route position, coordinates or distance. On a return trip, choose which visit to the same location should reveal the landmark.

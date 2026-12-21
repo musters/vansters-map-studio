@@ -628,72 +628,72 @@ Verification so far (REQ-013) — [File → Save](README.md#save-a-project) init
 ### REQ-038 --- Map source registry
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** None beyond foundation and applicable cross-cutting constraints
 
 **Requirement:** Record provider, dataset version, licence, attribution, acquisition date, permitted use and public source URL where applicable. Identify user recordings and original artwork as local sources without requiring a public URL.
 
 **Acceptance criteria:**
 
-- [ ] Each visible layer resolves to a provenance record.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Each visible layer resolves to a provenance record.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
-Verification so far (REQ-038) — The [project registry](README.md#map-sources) resolves visible layer references in order and identifies missing links. Tests cover shared records, local recordings and artwork, offline third-party data, JSON round trips, invalid metadata, duplicate IDs and separate projects. The Release build passed with all 141 tests. Keep open until actual imported and composited layers supply their source references.
+Verification so far (REQ-038) — The [project registry](README.md#map-sources) resolves visible layer references in order and identifies missing links. Tests cover shared records, local recordings and artwork, offline third-party data, JSON round trips, invalid metadata, duplicate IDs and separate projects. The Release build passed with all 141 tests. The REQ-117 review confirmed source selection in MapSourceRegistryTests, CustomIconTests and ExportSnapshotTests.
 
-REQ-036 and REQ-022 link managed terrain and reference assets to independent persisted source records. Other imported layers and the full visible composition still need verification.
+REQ-036 and REQ-022 link managed terrain and reference assets to independent persisted source records. REQ-129 verified that only reviewed visible sources reach publication.
 
 ### REQ-039 --- Licence approval
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-038
 
 **Requirement:** Require explicit user review of commercial video rights before export of third-party layers. Bind approval to the source identity, content hash and terms. Invalidate it when the content or terms change.
 
 **Acceptance criteria:**
 
-- [ ] Unknown or stale rights block export of visible affected layers. Identify the layer and let the user hide it and continue. Approval survives reopening an unchanged project.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Unknown or stale rights block export of visible affected layers. Identify the layer and let the user hide it and continue. Approval survives reopening an unchanged project.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
-Verification so far (REQ-039) — [Commercial video review](README.md#commercial-video-review) checks source records and supplied SHA-256 digests. Tests cover explicit confirmation, unknown terms, stale records, hiding, cancellation, JSON round trips and compiled WPF bindings. All 149 Release tests passed. Keep open until managed assets supply verified hashes, an unchanged project reopens with approvals, and every export uses the reviewed layer selection.
+Verification so far (REQ-039) — [Commercial video review](README.md#commercial-video-review) checks source records and supplied SHA-256 digests. Tests cover explicit confirmation, unknown terms, stale records, hiding, cancellation, JSON round trips and compiled WPF bindings. All 149 Release tests passed. The REQ-117 review confirmed verified asset hashes, unchanged approvals after moving and reopening a project (OpenProjectTests), and blocking or explicitly hiding unverified layers in ExportCoordinatorTests.
 
 ### REQ-040 --- Attribution rendering
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-039, REQ-056, REQ-059
 
 **Requirement:** Render readable attribution for visible sources in intro and minimap according to source terms.
 
 **Acceptance criteria:**
 
-- [ ] Attribution remains inside safe area and visible in exported frames.
+- [x] Attribution remains inside safe area and visible in exported frames.
 - [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
 **Verification so far (REQ-040)** — [Source attribution](README.md#check-source-attribution) follows visible offline maps, reference routes and custom icons. [Rendering tests](tests/VanstersMapStudio.Tests/AttributionTests.cs) checked safe ink bounds, contrasting pixels in HD and UHD intro output, decoded transparent PNGs, wrapping, hidden layers, duplicate credits, cancellation and rejection of unrenderable frames. Viewport tests covered source capture, overlap warnings and resize recovery. Release built with no warnings. All 433 tests passed with zero skips.
 
 **Visual checks** — Inspected a synthetic HD intro crop and 960×720 frame. White credits with black outlines remained legible across a red route. At 321×181, wrapping crossed the region label. The preview now warns on overlap.
 
-**Remaining** — REQ-084 confirmed credits in the integrated minimap preview and decoded PNG tests. Keep REQ-040 open until end-to-end exports use the final reviewed layer selection from REQ-039.
+**Integration** — REQ-084 verified minimap credits in preview and decoded PNGs. The REQ-117 review confirmed safe ink bounds and that the same reviewed selection controls visible layers and credits in AttributionTests, StillExportTests and ExportSnapshotTests.
 
 ### REQ-041 --- Attribution manifest
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-038, REQ-039
 
 **Requirement:** Generate text and JSON credits alongside exports including URLs and licence notes.
 
 **Acceptance criteria:**
 
-- [ ] Credits reflect only used sources and include required notices.
+- [x] Credits reflect only used sources and include required notices.
 - [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
 **Verification so far (REQ-041)** — [Export credit files](README.md#export-credit-files) use the same verified and reviewed selection as the returned export layers. [Manifest tests](tests/VanstersMapStudio.Tests/AttributionManifestTests.cs) cover shared sources, exclusions, stale approvals, Unicode notices, privacy, deterministic output, sequence naming, cancellation, write failure and preservation of existing files. Release built without warnings. All 440 tests passed with zero skips.
 
 **Manual checks** — Inspected synthetic text and JSON files. Both listed the shared map once, retained the artist’s notice and omitted the source hidden during review.
 
-**Follow-up (REQ-129)** — Coordinator tests verified credit publication for all four output kinds, including exclusion of a hidden reference from the PNG outputs. Keep open for the user-facing commands and real video inspection.
+**Follow-up (REQ-129)** — Coordinator tests verified credit publication for all four output kinds, including exclusion of a hidden reference from the PNG outputs. The REQ-117 run also passed StillExportTests, PngSequenceTests and real MP4 publication with both credit files.
 
 ### REQ-042 --- Local vector data
 
@@ -1373,21 +1373,21 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 ### REQ-085 --- Export presets
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-067
 
 **Requirement:** Provide 1920×1080 and 3840×2160 intro presets, configurable FPS and independent minimap pixel size. Support 24, 25, 30, 50, 60 and rational rates such as 30000/1001. Persist the selected quality or bitrate mode and applicable values.
 
 **Acceptance criteria:**
 
-- [ ] Presets survive save/reopen. Document a single frame-count rounding rule and test integer and rational rates, first and last frame indices and actual duration. Preview, preflight, export and validation agree.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Presets survive save/reopen. Document a single frame-count rounding rule and test integer and rational rates, first and last frame indices and actual duration. Preview, preflight, export and validation agree.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
 **Verification so far (REQ-085)** — The [project summary](README.md#configure-export-presets) applies duration, resolution, rational FPS, H.264 mode and independent minimap dimensions together. [Preset tests](tests/VanstersMapStudio.Tests/ExportPresetTests.cs) covered integer and fractional rates, frame counts and indices, playback duration, both modes, read-only sessions, older projects, invalid edits and save/reopen. [Encoder tests](tests/VanstersMapStudio.Tests/EncoderTests.cs) sent three synthetic frames at 30000/1001 fps through the installed FFmpeg in HD quality mode and UHD target bitrate mode. Release built without warnings. All 381 tests passed with no skips.
 
 **Visual checks** — Inspected the compiled WPF summary offscreen at widths of 850 and 440 pixels. Quality and bitrate fields switched with the mode. The UHD example showed 450 frames indexed 0–449, 15.015 seconds of playback and a separate 1052×789 minimap.
 
-**Remaining** — Timed preview now uses the preset rate and frame count under REQ-074. REQ-128 verified preflight against the applied preset and rounded playback duration. Verify agreement with user-facing exports and decoded file validation once those workflows are available. Compare representative map quality and size before finalizing the provisional defaults.
+**Integration** — REQ-074 verified timed preview and REQ-128 verified preflight against the applied preset and rounded duration. VideoExportTests and OutputValidationTests covered both encoding modes, fractional rates and file checks. The REQ-117 sample matched the preset and manifest at 360 frames and 30 fps. Compare representative map quality and size before finalizing the provisional defaults.
 
 ### REQ-086 --- Deterministic frame evaluation
 
@@ -1889,7 +1889,11 @@ Locked restore passed. Two Release builds completed without warnings. Each run p
 **Acceptance criteria:**
 
 - [ ] Record evidence for every other P0 item, including clean-machine startup, offline PNG checks, real video integration and manual Resolve acceptance. Document known limitations and remaining work before marking the release ready.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification so far (REQ-117)** — The [release checklist](docs/release-checklist.md) indexes all 95 other P0 requirements. DependencyTests checks coverage and evidence file paths. Reviewed the Release output and dependency inventory. Cleaned Release, restored locked dependencies and built twice without warnings. Both full runs passed 677 tests with zero skips using FFmpeg and ffprobe 9.1. All four end-to-end tests passed. With both tool paths unset, three PNG checks passed and only the video test skipped in that group. Regenerated the 12-second UHD intro and landmark overlay. Inspection confirmed 360 frames at 30 fps and the expected limited-range BT.709 tags.
+
+**Decision** — Hold release for the outstanding checks in the checklist, including clean-machine and hosted CI evidence, a disconnected run, live keyboard and workspace checks and the deferred Resolve session.
 
 ## Project integrity, reproducibility and export safeguards
 
@@ -1943,17 +1947,17 @@ Locked restore passed. Two Release builds completed without warnings. Each run p
 ### REQ-121 --- Configurable resource limits
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-020
 
 **Requirement:** Expose maximum project and GPX bytes, sample count, raster file bytes, width, height, decoded pixel count, decoded memory and cache budget in Settings and its local file. Document conservative defaults, units and hard safety bounds. Allow higher budgets after a capacity check and warning.
 
 **Acceptance criteria:**
 
-- [ ] Validate before expensive allocation and during streaming with checked arithmetic. Test boundary values, oversized compressed images, overflow and invalid settings. Limits persist across restart. Reject unsafe operations with actionable guidance while preserving current work.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Validate before expensive allocation and during streaming with checked arithmetic. Test boundary values, oversized compressed images, overflow and invalid settings. Limits persist across restart. Reject unsafe operations with actionable guidance while preserving current work.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
-**Verification** — Settings expose all nine limits with version 1 compatibility, documented bounds, capacity checks and confirmation for increases. The build passed without warnings and all 55 tests passed. Tests cover restart, a growing stream, compressed PNG metadata, row pitch overflow, cache and sample counts, rejected increases and invalid files. REQ-012 and REQ-021 verified project and GPX reader limits. Keep open for raster import and cache enforcement.
+**Verification** — Settings expose all nine limits with version 1 compatibility, documented bounds, capacity checks and confirmation for increases. The build passed without warnings and all 55 tests passed. Tests cover restart, a growing stream, compressed PNG metadata, row pitch overflow, cache and sample counts, rejected increases and invalid files. REQ-012 and REQ-021 verified project and GPX reader limits. The REQ-117 review confirmed that OfflineMapTests reject raster width, pixel, decoded memory and cache overruns without publishing an asset.
 
 REQ-036 checks encoded bytes, dimensions, pixel count, decoded size and the cache budget before allocating the map. The managed copy also enforces the file limit while streaming. Keep open for aggregate cache enforcement.
 
