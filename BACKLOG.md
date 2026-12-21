@@ -197,19 +197,17 @@ Verification: EncoderTests covered frame order, blocked pipes, cancellation, fai
 ### REQ-009 --- Build automation
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-001, REQ-008
 
 **Requirement:** Provide reproducible CLI build and test commands and Windows CI.
 
 **Acceptance criteria:**
 
-- [ ] CI runs restore, build and tests on clean checkout.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] CI runs restore, build and tests on clean checkout.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
-**Verification** — The [Windows workflow](.github/workflows/windows.yml) parsed successfully and its commands match the README. Locked restore, Release build and all 15 tests passed from the repository root and a fresh local source copy using SDK 10.0.402. The hosted run for pushed commit `f208ede` restored and built successfully, then failed three tests: the release-checklist index included P1 REQ-145 among P0 items, and two golden-frame cases expected Segoe UI 5.72 while the Windows 2025 runner reported 5.71. The other 674 tests passed and 10 were skipped. Resolve both failures and rerun hosted CI.
-
-**Follow-up** — The checklist entry has been removed. The golden test now uses its pixel tolerance rather than requiring an exact font version; local `dotnet test` passes with 677 passed and 10 skipped. Hosted confirmation of the font-version change remains pending.
+**Verification** — [Hosted Windows CI run 4](https://github.com/musters/vansters-map-studio/actions/runs/50716970116) restored and built the pushed clean checkout with zero warnings or errors. All 677 tests passed; 10 optional video-tool integration tests were skipped because FFmpeg and ffprobe were not configured on the runner. The local `dotnet test` run also passed with 677 tests and 10 skips.
 
 ### REQ-010 --- Logging
 
