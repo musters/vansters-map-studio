@@ -36,15 +36,13 @@ public sealed class ResolveAcceptanceTests(ITestOutputHelper output)
             var limits = new ResourceLimits(settings);
             var trip = new AdventureProject("Synthetic hike", AdventureActivity.Hiking, "North Ridge", "Test Lake");
             string source = At("Synthetic.gpx");
-            await File.WriteAllTextAsync(source, """
-                <gpx version="1.1" creator="Synthetic" xmlns="http://www.topografix.com/GPX/1/1">
-                  <trk><trkseg>
-                    <trkpt lon="-75.008" lat="45.998"/><trkpt lon="-75.005" lat="46.001"/>
-                    <trkpt lon="-75.002" lat="46"/><trkpt lon="-75" lat="46.002"/>
-                    <trkpt lon="-74.997" lat="46.001"/><trkpt lon="-74.993" lat="46.003"/>
-                  </trkseg></trk>
-                </gpx>
-                """);
+            // Exercise the same synthetic track shipped with the first-video guide.
+            await using (var sample = typeof(ResolveAcceptanceTests).Assembly.GetManifestResourceStream("North-Ridge.gpx"))
+            {
+                Assert.NotNull(sample);
+                await using var file = new FileStream(source, FileMode.CreateNew, FileAccess.Write);
+                await sample.CopyToAsync(file);
+            }
             trip.ImportRecording(await new RecordingImporter().ImportAsync(source, folder.FullName, trip.Grid, limits, default));
             trip.SetOutput(12m, new(IntroResolution.UHD, 30, 1, Panel.Width, Panel.Height, ExportPreset.Default.Control));
             var route = new RouteGeometry(trip);
@@ -56,6 +54,8 @@ public sealed class ResolveAcceptanceTests(ITestOutputHelper output)
             string project = At("North Ridge.vmsproj");
             await storage.SaveAsync(trip, project, limits);
             var reopened = (await storage.OpenAsync(project, limits)).Project;
+            Assert.Equal(6, Assert.Single(reopened.RouteSegments).Length);
+            Assert.Equal("Lookout", Assert.Single(reopened.Landmarks).Name);
             Assert.Equal(360, reopened.Intro.FrameCount);
             Assert.Equal(Uhd, reopened.Output.Preset.IntroSize);
             var position = OverlayPlacement.Calculate(Panel, Uhd, reopened.Margins, 100, 0, 0);

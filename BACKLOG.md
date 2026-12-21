@@ -1846,7 +1846,11 @@ Locked restore passed. Two Release builds completed without warnings. Each run p
 **Acceptance criteria:**
 
 - [ ] New user can follow steps from clean install to first video.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Verification so far (REQ-114)** — The [first-video guide](docs/first-video.md) includes a synthetic GPX and example Lookout PNG. All 13 local links and targets resolved. The [fixture test](tests/VanstersMapStudio.Tests/ResolveAcceptanceTests.cs) now reads the same GPX, verifies six points in one segment and reopens the saved landmark. The retained run exported the guide's stills and MP4 using FFmpeg and ffprobe 9.1. Inspection confirmed 360 frames at 30 fps, 3840 × 2160 and 12 seconds. Locked restore and two warning-free Release builds passed. All 676 tests passed twice without skips.
+
+**Manual check pending** — On a clean Windows 11 x64 machine, have a first-time user follow the guide without coaching. Record any missing prerequisites or unclear controls, confirm the PNG path works with blank tool settings, then check the saved intro and overlay against the example. Resolve playback remains separate under REQ-113.
 
 ### REQ-115 --- Packaging
 

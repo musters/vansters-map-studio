@@ -8,6 +8,7 @@
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="../../docs/North-Ridge.gpx" LogicalName="North-Ridge.gpx" />
     <EmbeddedResource Include="Fixtures/Golden/*.png" LogicalName="Golden.%(Filename)%(Extension)" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageReference Include="xunit" Version="2.9.2" />

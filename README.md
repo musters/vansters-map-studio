@@ -2,6 +2,8 @@
 
 Vansters Map Studio is a Windows desktop app for turning recorded GPS tracks into animated route introductions and landmark minimaps for DaVinci Resolve.
 
+**[Make your first route video](docs/first-video.md)** with the included synthetic GPX. Follow the steps from setup to a 12-second UHD intro and a transparent landmark overlay, or use PNGs without video tools.
+
 The development build supports creating, saving and reopening adventure projects, importing recorded GPX tracks, styling routes, previewing animated intros and configuring local application settings. Use **File → Export…** to save an MP4 intro, a PNG sequence, a single frame or a minimap. You can build and run the shell without GPS data, map assets, FFmpeg or Resolve.
 
 ## Build and run
@@ -527,7 +529,7 @@ The [accuracy notes](docs/accuracy.md#geographic-controls) describe the method a
 
 ### Marker position by distance
 
-The [route position calculation](src/VanstersMapStudio.Core/RouteDistances.cs) uses cumulative WGS84 metres to select a pair of adjacent samples. It places the marker at the corresponding fraction along the straight line between their projected map positions. Distances before the start or beyond the end select the first or last position with travel. The desktop animation preview is still planned.
+The [route position calculation](src/VanstersMapStudio.Core/RouteDistances.cs) uses cumulative WGS84 metres to select a pair of adjacent samples. It places the marker at the corresponding fraction along the straight line between their projected map positions. Distances before the start or beyond the end select the first or last position with travel. Use [Play](#play-the-intro) to preview the motion.
 
 At an exact segment boundary, the marker stays at the end of the earlier segment. As soon as the distance increases, it moves onto the next segment with travel. It never crosses the gap along an invented line. Empty segments, isolated samples and consecutive duplicate positions add no movement. If no segment contains two distinct positions, the summary explains why the recording has no travel distance.
 
@@ -613,7 +615,7 @@ Each field accepts whole numbers starting at 1. One MiB is 1,048,576 bytes. The 
 
 Raising any limit prompts for confirmation after a capacity check. The estimated working set includes one decoded image, the cache, four times the maximum project file size and 128 bytes per GPS sample. It must fit within half the memory capacity reported by .NET. This estimate leaves headroom for Windows and other work. It cannot guarantee that an allocation will succeed.
 
-Settings version 1 loads with defaults for the new fields. Saving writes version 2. Project loading and GPX import enforce file and sample limits. Raster import and cache controls are planned.
+Settings version 1 loads with defaults for the new fields. Saving writes version 2. Project loading and GPX import enforce file and sample limits. Raster imports also check dimensions, decoded pixels, memory and cache capacity.
 
 The first save creates `%LOCALAPPDATA%\VanstersMapStudio\settings.json`. The application stages changes in the same directory and updates live preferences only after the file is successfully replaced. If another instance has saved changes, restart before editing again.
 
@@ -623,7 +625,7 @@ Invalid settings trigger a warning and safe defaults. Saving then preserves the 
 
 The [project asset store](src/VanstersMapStudio.Infrastructure/ProjectAssets.cs) accepts project-relative references such as `Assets/Maps/lake.png`. It can read an existing file or create a new file and its parent folders. It never replaces an existing file. Closing the store and reopening it at a moved project folder preserves the same relative references.
 
-Use ordinary folders and files for managed assets. The store rejects traversal, absolute paths, device names, alternate streams, reparse points (including internal junctions and symbolic links) and files with multiple hard links. Select a project folder that is itself an ordinary directory. Explicitly chosen import files and export destinations are separate from these managed references. Map import controls and format parsers are still planned.
+Use ordinary folders and files for managed assets. The store rejects traversal, absolute paths, device names, alternate streams, reparse points (including internal junctions and symbolic links) and files with multiple hard links. Select a project folder that is itself an ordinary directory. Explicitly chosen import files and export destinations are separate from these managed references. See [Import an offline map](#import-an-offline-map) for supported files.
 
 The [managed asset store](src/VanstersMapStudio.Infrastructure/ManagedAssetStore.cs) streams GPX bytes into `Assets/Tracks`, approved map bytes into `Assets/Maps` and validated icons into `Assets/Icons`. Generated names keep private source paths out of the asset records. Each record includes a stable ID, source registry ID, asset kind, relative path, byte count and SHA-256 digest. Copies use the GPX or raster file limit from Settings. Incomplete copies are marked for deletion until the write succeeds.
 
