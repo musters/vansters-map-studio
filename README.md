@@ -709,7 +709,7 @@ $env:VMS_TEST_FFPROBE = 'C:\Tools\ffmpeg\bin\ffprobe.exe'
 dotnet test --configuration Release --no-build
 ```
 
-The integration tests check frame order and encode 15-second [Rec.709 SDR charts](docs/accuracy.md#rec709-sdr-video) at 1080p and 4K. Use an FFmpeg build with libx264 and the lutrgb, scale and select filters. FFmpeg tests skip when its variable is unset. The full publication test, `PublishWithInstalledFfmpegAndFfprobe`, requires both variables. The [MP4 dialog tests](tests/VanstersMapStudio.Tests/VideoExportTests.cs) compare quality and target bitrate using real FFmpeg. When only FFmpeg is configured in the test environment, they use a stand-in metadata report. The application always requires real ffprobe for MP4. Neither variable changes application settings.
+The integration tests check frame order and encode 15-second [Rec.709 SDR charts](docs/accuracy.md#rec709-sdr-video) at 1080p and 4K. Use an FFmpeg build with libx264 and the lutrgb, scale, setparams, select and setpts filters. FFmpeg tests skip when its variable is unset. The full publication test, `PublishWithInstalledFfmpegAndFfprobe`, requires both variables. The [MP4 dialog tests](tests/VanstersMapStudio.Tests/VideoExportTests.cs) compare quality and target bitrate using real FFmpeg. When only FFmpeg is configured in the test environment, they use a stand-in metadata report. The application always requires real ffprobe for MP4. Neither variable changes application settings.
 
 ### End-to-end export checks
 
@@ -730,6 +730,8 @@ For release verification, set both tool paths as shown above and require **four 
 | H.264 MP4 at 1080p or 4K UHD | Play the full route introduction. |
 | Transparent PNG | Place a landmark minimap over footage and set its duration in the editor. |
 | Numbered RGBA PNG sequence | Import lossless frames as an image sequence. |
+
+Use the [Resolve acceptance guide](docs/resolve-acceptance.md) to prepare a synthetic 12-second UHD intro and check the transparent landmark overlay against light and dark footage.
 
 Video export uses user-installed FFmpeg for encoding and ffprobe for inspection. Editing and PNG export work without either tool. Transparent video is deferred.
 

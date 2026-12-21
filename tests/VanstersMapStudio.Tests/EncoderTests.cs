@@ -36,6 +36,9 @@ public sealed partial class EncoderTests(Xunit.Abstractions.ITestOutputHelper re
         Assert.Contains("30000/1001", start.ArgumentList);
         Assert.Contains("libx264", start.ArgumentList);
         Assert.Contains("bgra", start.ArgumentList);
+        Assert.Contains("-vf", start.ArgumentList);
+        Assert.EndsWith("format=yuv420p,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709",
+            start.ArgumentList[start.ArgumentList.IndexOf("-vf") + 1]);
         foreach (string option in new[] { "-map_metadata", "-map_chapters" })
         {
             Assert.Contains(option, start.ArgumentList);

@@ -19,7 +19,9 @@ public sealed class FFmpegEncoder : IVideoEncoder
     private const string Linear = "if(lte(val/255,0.04045),val/255/12.92,pow((val/255+0.055)/1.055,2.4))";
     private const string Transfer = $"'floor(0.5+255*if(lt({Linear},0.018),4.5*{Linear},1.099*pow({Linear},0.45)-0.099))'";
     private const string SdrFilter = $"lutrgb=r={Transfer}:g={Transfer}:b={Transfer}," +
-        "scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p";
+        "scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p," +
+        // FFmpeg 9.1 can drop output color flags when filtered frames have unspecified tags.
+        "setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709";
 
     private readonly string _executable;
     private readonly IVideoToolProbe _probe = new VideoToolProbe();

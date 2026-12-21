@@ -207,6 +207,11 @@ public sealed class OutputValidationTests : IDisposable
         var validator = new VideoOutputValidator(new(shell, shell), new CheckedTools(), start =>
         {
             bool inspect = ++starts == 1;
+            if (!inspect)
+            {
+                Assert.DoesNotContain("-vsync", start.ArgumentList);
+                Assert.Contains("select='eq(n,0)+eq(n,3)+eq(n,5)',setpts=N/FRAME_RATE/TB", start.ArgumentList);
+            }
             string script = mode switch
             {
                 "error" => $"[Console]::Error.Write('private' * 50000); '{Report}'",

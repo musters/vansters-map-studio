@@ -1424,17 +1424,17 @@ Verification so far (REQ-049) — The version 1 theme and project overrides roun
 ### REQ-088 --- FFmpeg and ffprobe discovery
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-007, REQ-020
 
 **Requirement:** Let users select local FFmpeg and ffprobe executables in Settings. Probe versions and FFmpeg encoder capabilities. Keep paths machine-local. Never download, bundle or launch a tool specified by a project file.
 
 **Acceptance criteria:**
 
-- [ ] Missing, incompatible or failing tools identify the affected executable and corrective action. Disable only affected video operations. Project editing, preview, still PNG and PNG sequence exports work with neither executable installed.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Missing, incompatible or failing tools identify the affected executable and corrective action. Disable only affected video operations. Project editing, preview, still PNG and PNG sequence exports work with neither executable installed.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
-Verification so far (REQ-088) — Settings checks both versions and libx264 availability on request. Release tests covered the compiled dialog, independent capability results, missing and incompatible tools, failure, cancellation and timeouts. Local FFmpeg passed discovery and encoding. A stand-in process exercised ffprobe responses. Keep open for real ffprobe verification and confirmation that editing, preview and both PNG workflows operate without video tools when those features are available.
+Verification so far (REQ-088) — Settings checks both versions and libx264 availability on request. Release tests covered the compiled dialog, independent capability results, missing and incompatible tools, failure, cancellation and timeouts. Local FFmpeg passed discovery and encoding. A stand-in process exercised ffprobe responses. FFmpeg and ffprobe 9.1 subsequently passed discovery and real publication. With neither test path configured, 23 focused checks passed covering tool errors, editing, preview, stills and PNG sequences.
 
 ### REQ-089 --- Opaque video export
 
@@ -1451,7 +1451,7 @@ Verification so far (REQ-088) — Settings checks both versions and libx264 avai
 
 **Verification so far (REQ-089)** — [Export an MP4 intro](README.md#export-an-mp4-intro) uses the applied duration, preset, frame rate and rate control. [Video workflow tests](tests/VanstersMapStudio.Tests/VideoExportTests.cs) exercised disabled video with PNG still available, missing tools, opaque background checks, odd dimension rejection before startup and preservation of prior output. Real FFmpeg encoded and decoded a six-frame HD route with stand-in ffprobe metadata. CRF 18 produced 23,658 bytes and an 8 Mb/s target produced 28,009 bytes on this short fixture. Both passed sample checks. Locked restore succeeded. Two clean Release builds and test runs each passed 650 tests with one skip for the unavailable real ffprobe executable.
 
-**Remaining** — Keep open for real ffprobe verification of the stream and timing, and Resolve playback. WPF checks ran offscreen. No live desktop or Resolve check performed. No video tools were downloaded or bundled.
+**Remaining** — Real ffprobe 9.1 verified the stream and timing. Quality and bitrate tests passed with both tools. Keep open for Resolve playback. WPF checks ran offscreen. No live desktop or Resolve check performed. No video tools were downloaded or bundled.
 
 ### REQ-090 --- Alpha video export (deferred)
 
@@ -1601,19 +1601,19 @@ Verification so far (REQ-088) — Settings checks both versions and libx264 avai
 ### REQ-099 --- Export validation
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-098, REQ-087, REQ-088, REQ-093, REQ-094
 
 **Requirement:** Validate PNG dimensions, decoded pixels, transparency where applicable and sequence count and order with Windows imaging APIs. For video require REQ-088 and use ffprobe to check dimensions, codec, FPS, frame count, duration and color tags. Decode samples to verify visual properties.
 
 **Acceptance criteria:**
 
-- [ ] Invalid output reported as failure, not success.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Invalid output reported as failure, not success.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
 **Verification so far (REQ-099)** — [Output validation tests](tests/VanstersMapStudio.Tests/OutputValidationTests.cs) exercised Windows PNG decoding, dimensions, RGB and alpha corruption, truncated data, sequence names, count and order, staged failure before overwrite, video metadata, fractional timing, visual mismatches, malformed tool responses, cancellation and child cleanup. A six-frame HD export used local FFmpeg for encoding and decoding with a stand-in ffprobe report. After correcting a timeout classification race exposed by the suite, Release built without warnings and 594 tests passed twice with one skip per run. Locked restore succeeded.
 
-**Remaining** — No local ffprobe executable was found. Keep open for [the real two-tool publication test](README.md) with VMS_TEST_FFMPEG and VMS_TEST_FFPROBE set. No live desktop checks performed.
+**Verification update** — The [real two-tool publication test](README.md#end-to-end-export-checks) passed with FFmpeg and ffprobe 9.1 after correcting missing color tags and replacing the removed vsync option. The validator rejected the untagged output. Published HD and UHD files passed strict metadata and decoded sample checks.
 
 ### REQ-100 --- Batch export
 
@@ -1804,19 +1804,19 @@ Locked restore passed. Two Release builds completed without warnings. Each run p
 ### REQ-112 --- End-to-end export test
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-089, REQ-091, REQ-092, REQ-099
 
 **Requirement:** Render synthetic transparent landmark PNGs and a sequence without external tools. Separately encode a synthetic intro using real FFmpeg and inspect it with ffprobe.
 
 **Acceptance criteria:**
 
-- [ ] PNG tests always run and verify decoded alpha. Validate MP4 timing, dimensions and decoded samples. Missing tools skip only the video integration test with a reason. Require a passing real video run before release.
+- [x] PNG tests always run and verify decoded alpha. Validate MP4 timing, dimensions and decoded samples. Missing tools skip only the video integration test with a reason. Require a passing real video run before release.
 - [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
 **Verification so far (REQ-112)** — The [end-to-end group](README.md#end-to-end-export-checks) passed all three PNG tests without configured video tools. Two synthetic visits produced distinct transparent landmark panels. Each sequence frame retained partial alpha and matched its timeline still. The real MP4 test alone skipped in this group. With installed FFmpeg and a stand-in inspection report, the published six-frame intro decoded successfully at frames 0, 3 and 5. Locked restore passed. Initial concurrent logging and cancellation signal failures passed on focused rerun. Both final Release builds had zero warnings and 674 tests passed each time with one skip.
 
-**Release check pending** — Run the group with real FFmpeg and ffprobe and require four passes. Real ffprobe was unavailable, so timing and dimensions still need confirmation against the published MP4.
+**Release check passed** — All four end-to-end checks passed with FFmpeg and ffprobe 9.1, including inspection of the published six-frame MP4 and decoded frames 0, 3 and 5. Both final Release builds had zero warnings and all 676 tests passed twice with zero skips.
 
 ### REQ-113 --- Resolve acceptance test
 
@@ -1829,7 +1829,11 @@ Locked restore passed. Two Release builds completed without warnings. Each run p
 **Acceptance criteria:**
 
 - [ ] Record Resolve version and edition, timeline FPS, output sizes and placement. Check a 10–15 second UHD intro for timing and color. Inspect PNG edges and text over light and dark footage at the chosen size. No unexpected matte, color shift or timing mismatch.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+
+**Preparation (REQ-113)** — The [fixture test](tests/VanstersMapStudio.Tests/ResolveAcceptanceTests.cs) saved and reopened a synthetic 12-second UHD hike at 30 fps. It checked the 960 × 720 landmark PNG and reference frames 0, 180 and 359. The label and rounded panel edges were reviewed over black and white stills outside Resolve. Locked restore passed. Two final Release builds had no warnings. Each run passed 675 tests with one skip for missing ffprobe.
+
+**Manual acceptance pending** — The installed Resolve executable reports 21.2.2.9. The regenerated UHD H.264 MP4 passed ffprobe inspection at 30 fps, 360 frames and 12 seconds with limited-range BT.709 yuv420p. FFmpeg decoded frames 0, 180 and 359 for comparison. No Resolve session was run. Complete the [acceptance record](docs/resolve-acceptance.md) with the actual edition, timeline, placement, playback and compositing results.
 
 ### REQ-114 --- User documentation
 
@@ -2067,19 +2071,19 @@ REQ-036 checks encoded bytes, dimensions, pixel count, decoded size and the cach
 ### REQ-129 --- Shared export safeguards
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-039, REQ-040, REQ-041, REQ-084, REQ-093, REQ-094, REQ-096, REQ-097, REQ-098, REQ-099, REQ-101, REQ-123, REQ-126, REQ-128
 
 **Requirement:** Route every output through a common coordinator. Enforce visible-layer rights, readable credits, snapshot isolation, sizing, applicable color and alpha handling, bounded memory, progress, cancellation, staged writes, validation and manifests. Use native PNG checks independently of video tools.
 
 **Acceptance criteria:**
 
-- [ ] For each format test unapproved layers, cancellation, invalid output and write failure. Preserve prior files and credits, clean staging and report errors. Test sequence and sidecar rollback. No output is reported successful before validation and publication.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] For each format test unapproved layers, cancellation, invalid output and write failure. Preserve prior files and credits, clean staging and report errors. Test sequence and sidecar rollback. No output is reported successful before validation and publication.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
 **Verification so far (REQ-129)** — The [shared coordinator](src/VanstersMapStudio/ExportCoordinator.cs) runs preflight, review, isolated rendering, progress, cancellation, validation and publication for intro PNG, minimap PNG, PNG sequences and MP4. [Coordinator tests](tests/VanstersMapStudio.Tests/ExportCoordinatorTests.cs) exercised refused rights, cancellation, invalid data and write failure for each kind, preserving existing media, credits and manifests. They verified rollback with a locked manifest, export-only hiding, stale minimap selection, declined capacity warnings, missing, changed and locked reference files, unreadable credits and rejection of transparent video. [Transaction tests](tests/VanstersMapStudio.Tests/AtomicOutputTests.cs) verified recovery after a failed directory rename. Native PNG tests ran without video tools. Local FFmpeg encoded and decoded a credited six-frame video with stand-in probe metadata. Locked restore succeeded. Release built without warnings and 633 tests passed twice. The installed FFmpeg and ffprobe test skipped both times because ffprobe is unavailable.
 
-**Manual checks** — No live desktop check performed. REQ-092 and REQ-091 exercised the production PNG encoder and dialog model for stills and sequences. REQ-089 verified missing tool and transparency handling and compared both video modes with real FFmpeg. Keep open for real ffprobe verification. The coordinator returns a committed result only after validation and publication.
+**Manual checks** — No live desktop check performed. REQ-092 and REQ-091 exercised the production PNG encoder and dialog model for stills and sequences. REQ-089 verified missing tool and transparency handling and compared both video modes with real FFmpeg. The real ffprobe 9.1 publication test subsequently passed for both HD and UHD. The coordinator returns a committed result only after validation and publication.
 
 ## Manual testing follow-up — 2026-12-20
 

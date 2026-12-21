@@ -72,7 +72,8 @@ public sealed class VideoOutputValidator
             string select = string.Join("+", indices.Select(i => FormattableString.Invariant($"eq(n,{i})")));
             await RunAsync(_settings.FFmpegPath,
                 ["-nostdin", "-v", "error", "-xerror", "-protocol_whitelist", "file", "-f", "mov", "-i", path,
-                    "-map", "0:v:0", "-vf", $"select='{select}'", "-vsync", "0", "-pix_fmt", "yuv420p",
+                    // Pack selected samples contiguously so rawvideo never fills the gaps with duplicates.
+                    "-map", "0:v:0", "-vf", $"select='{select}',setpts=N/FRAME_RATE/TB", "-pix_fmt", "yuv420p",
                     "-f", "rawvideo", "pipe:1"], async (output, stop) =>
             {
                 var reference = new byte[video.Size.ByteCount];

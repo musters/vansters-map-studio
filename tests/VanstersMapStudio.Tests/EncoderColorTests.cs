@@ -56,7 +56,7 @@ public sealed partial class EncoderTests
             UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true,
             RedirectStandardError = true,
             ArgumentList = { "-nostdin", "-hide_banner", "-nostats", "-i", Output,
-                "-vf", "select='eq(n,0)+eq(n,225)+eq(n,449)'", "-vsync", "0",
+                "-vf", "select='eq(n,0)+eq(n,225)+eq(n,449)',setpts=N/FRAME_RATE/TB",
                 "-pix_fmt", "yuv420p", "-f", "rawvideo", "pipe:1" }
         };
         using var decoder = Process.Start(start)!;
