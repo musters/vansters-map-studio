@@ -127,7 +127,7 @@ internal static class GpxReader
                 }
                 // Empty segments also consume storage, even without any samples.
                 limits.AddSamples(segments.Count, 1);
-                segments.Add(new RecordedSegment(track, samples.ToImmutable()));
+                segments.Add(new RecordedSegment(track, samples.ToImmutable()) { SourceNumber = segmentNumber });
                 geometry.Add(points.ToImmutable());
             }
         }

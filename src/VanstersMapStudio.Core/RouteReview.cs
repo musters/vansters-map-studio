@@ -38,7 +38,7 @@ public sealed record RouteReview(int EmptySegments, SegmentLocation? FirstEmpty,
             var metres = distances.CumulativeMetres[index];
             token.ThrowIfCancellationRequested();
             int track = segment.TrackIndex;
-            segmentNumber = track == previousTrack ? segmentNumber + 1 : 1;
+            segmentNumber = segment.SourceNumber > 0 ? segment.SourceNumber : track == previousTrack ? segmentNumber + 1 : 1;
             previousTrack = track;
             if (segment.Samples.IsEmpty)
             {

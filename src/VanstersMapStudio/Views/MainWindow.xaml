@@ -22,6 +22,7 @@
         <CommandBinding Command="{x:Static views:MainWindow.ManageMap}" CanExecute="CanManageMap" Executed="ManageOfflineMap"/>
         <CommandBinding Command="{x:Static views:MainWindow.OpenMap}" CanExecute="CanOpenMap" Executed="ShowMap"/>
         <CommandBinding Command="{x:Static views:MainWindow.CollapsePositions}" CanExecute="CanCollapse" Executed="Collapse"/>
+        <CommandBinding Command="{x:Static views:MainWindow.OrderSegments}" CanExecute="CanOrder" Executed="Order"/>
         <CommandBinding Command="{x:Static views:MainWindow.ResetProcessing}" CanExecute="CanReset" Executed="Reset"/>
         <CommandBinding Command="{x:Static views:MainWindow.ReplaceGpx}" CanExecute="CanReplaceRecording" Executed="ImportRecording"/>
         <CommandBinding Command="{x:Static views:MainWindow.ImportGpx}" CanExecute="CanImportRecording" Executed="ImportRecording"/>
@@ -446,6 +447,9 @@
                         </StackPanel.Style>
                         <TextBlock Text="{Binding ProcessingSummary}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
                         <WrapPanel>
+                            <Button Content="Segment order…" Command="{x:Static views:MainWindow.OrderSegments}"
+                                    Margin="0,6,8,0" Padding="10,4" ToolTipService.ShowOnDisabled="True"
+                                    ToolTip="Change playback order for a verified GPX with multiple segments. Undo with Ctrl+Z."/>
                             <Button Content="Collapse repeated posi_tions" Command="{x:Static views:MainWindow.CollapsePositions}"
                                     Margin="0,6,8,0" Padding="10,4" ToolTipService.ShowOnDisabled="True"
                                     ToolTip="Show consecutive identical positions once per segment. Keep every recorded sample."/>

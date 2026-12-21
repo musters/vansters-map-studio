@@ -61,6 +61,8 @@ public sealed class ProjectStorage : IProjectStorage
             {
                 await using var original = await store.OpenVerifiedAsync(id, token).ConfigureAwait(false);
                 var recording = GpxReader.Read(original, limits, token);
+                if (document.SegmentOrder is { } order)
+                    recording = recording.Reorder(order, token);
                 if (recording.Geometry.Length != project.RouteSegments.Length ||
                     recording.Geometry.Where((segment, index) =>
                         !segment.AsSpan().SequenceEqual(project.RouteSegments[index].AsSpan())).Any())
@@ -229,7 +231,7 @@ public sealed class ProjectStorage : IProjectStorage
         if (document.BaseMap is { } map)
             project.AttachBaseMap(map, project.Grid ?? throw new InvalidDataException("Offline maps need a saved UTM grid."));
         if (document.RecordingAssetId is Guid recordingId)
-            project.AttachRecording(recordingId, null);
+            project.AttachRecording(recordingId, null, document.SegmentOrder);
         if (document.ReferenceAssetId is Guid referenceId)
             project.AttachReference(referenceId, document.ReferencePermission);
         else if (document.ReferencePermission != null)

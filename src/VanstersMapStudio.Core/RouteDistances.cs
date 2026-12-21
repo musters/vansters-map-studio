@@ -5,7 +5,7 @@ using VanstersMapStudio.Core.Geography;
 
 namespace VanstersMapStudio.Core;
 
-// CumulativeMetres[segment][sample] retains the original GPX indexing.
+// CumulativeMetres[segment][sample] uses playback segment order and original sample indices.
 public sealed class RouteDistances
 {
     private readonly ImmutableArray<ImmutableArray<Wgs84Point>> _segments;

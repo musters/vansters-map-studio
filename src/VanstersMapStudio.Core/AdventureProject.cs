@@ -160,7 +160,8 @@ public sealed partial class AdventureProject
         AttachRecording(import.Asset.Id, import.Recording);
     }
 
-    public void AttachRecording(Guid id, RecordedGpx? recording)
+    public ImmutableArray<int>? UnverifiedOrder { get; private set; }
+    public void AttachRecording(Guid id, RecordedGpx? recording, ImmutableArray<int>? pendingOrder = null)
     {
         if (Recording != null || (RecordingAssetId.HasValue && RecordingAssetId != id) ||
             !Assets.TryGetValue(id, out var asset) || asset.Kind != AssetKind.Gpx ||
@@ -168,6 +169,7 @@ public sealed partial class AdventureProject
             throw new System.IO.InvalidDataException("Invalid recorded GPX reference.");
         RecordingAssetId = id;
         Recording = recording;
+        UnverifiedOrder = recording == null ? pendingOrder : null;
     }
     public MapSourceRegistry Sources { get; } = new();
     private ImmutableDictionary<Guid, ProjectAsset> _assets = ImmutableDictionary<Guid, ProjectAsset>.Empty;

@@ -39,6 +39,8 @@ internal sealed record ProjectDocument(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Guid? RecordingAssetId { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ImmutableArray<int>? SegmentOrder { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Guid? ReferenceAssetId { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ReferencePreviewPermission? ReferencePermission { get; init; }
@@ -66,6 +68,7 @@ internal sealed record ProjectDocument(
             IconAssetId = project.IconAssetId,
             BaseMap = project.BaseMap,
             RecordingAssetId = project.RecordingAssetId,
+            SegmentOrder = project.Recording?.SourceOrder is { IsEmpty: false } order ? order : project.UnverifiedOrder,
             ReferenceAssetId = project.ReferenceAssetId,
             ReferencePermission = project.ReferencePermission,
             Processing = project.Processing == RouteProcessingSettings.Original ? null : project.Processing
@@ -105,6 +108,10 @@ internal static class ProjectSchema
         // Count samples before allocating the typed arrays for route geometry.
         if (!root.TryGetProperty("RouteSegments", out var segments) || segments.ValueKind != JsonValueKind.Array)
             throw new InvalidDataException("Missing or invalid route segment list.");
+        limits.AddSamples(0, segments.GetArrayLength());
+        if (root.TryGetProperty("SegmentOrder", out var order) &&
+            (order.ValueKind != JsonValueKind.Array || order.GetArrayLength() != segments.GetArrayLength()))
+            throw new InvalidDataException("Invalid segment order length.");
         long samples = 0;
         foreach (var segment in segments.EnumerateArray())
         {
@@ -120,6 +127,11 @@ internal static class ProjectSchema
             throw new InvalidDataException("Invalid map label list.");
 
         var document = root.Deserialize<ProjectDocument>(Options)!;
+        if (document.SegmentOrder is { } permutation)
+        {
+            if (document.RecordingAssetId == null) throw new InvalidDataException("Segment order requires a recording.");
+            SegmentOrdering.Invert(permutation, document.RouteSegments.Length, token);
+        }
         return version switch
         {
             1 when !root.TryGetProperty("ProjectId", out _) => MigrateV1(document),

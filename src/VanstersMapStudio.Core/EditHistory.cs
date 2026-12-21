@@ -95,12 +95,13 @@ public sealed partial class AdventureProject
         {
             lock (_edits)
             {
-                var seen = new HashSet<Guid?> { _edits.Current.Route.Id };
+                var seen = new HashSet<RecordedGpx?>(ReferenceEqualityComparer.Instance) { _edits.Current.Route.Recording };
                 long retained = 0;
                 _edits.TrimOldestWhileOverBudget(state =>
                 {
-                    if (!seen.Add(state.Route.Id)) return true;
-                    retained += state.Route.Recording?.SampleCount ?? 0;
+                    var recording = state.Route.Recording;
+                    if (!seen.Add(recording)) return true;
+                    if (recording != null) retained += Math.Max(recording.SampleCount, recording.Segments.Length);
                     return seen.Count == 2 || retained <= sampleBudget;
                 });
             }

@@ -225,7 +225,7 @@ Choose **File → Save** or press **Ctrl+S**. For the first save, select a dedic
 
 Save before moving a project. Close the app, move the entire folder including `Assets`, then use **Ctrl+O** to open the moved `.vmsproj`. Saved minimap cameras travel with the project. Temporary map navigation resets to the full route. The [portability test](tests/VanstersMapStudio.Tests/ProjectRoundTripTests.cs) checks that a moved project produces the same intro and minimap pixels and credits.
 
-The version 2 JSON document stores a persistent project ID, adventure details, intro duration, export presets, the optional UTM grid, original route segments, optional route processing settings, theme defaults and overrides, sources, asset records and commercial-use approvals. Asset paths are relative to the document folder. The writer checks managed files against their recorded sizes and SHA-256 hashes. It checks the project size limit and rejects a repeat save if the destination contents differ from the last successful open or save.
+The version 2 JSON document stores a persistent project ID, adventure details, intro duration, export presets, the optional UTM grid, route segments in playback order, optional source indices and route processing settings, theme defaults and overrides, sources, asset records and commercial-use approvals. Asset paths are relative to the document folder. The writer checks managed files against their recorded sizes and SHA-256 hashes. It checks the project size limit and rejects a repeat save if the destination contents differ from the last successful open or save.
 
 ## Import a recorded GPX
 
@@ -274,6 +274,16 @@ The checks use the same WGS84 surface distances as the project summary. Sparse s
 The project summary checks whether GPS times can support time-based progress. A recording needs at least two samples, a timestamp on every sample and strictly increasing UTC times across the entire recording, including track and segment boundaries. A stationary point is valid when time advances. Two timestamps with different offsets can represent the same instant.
 
 Missing, repeated or backward times leave distance measurement and interpolation available. The summary identifies the first affected track, segment and point for each problem, or reports that the recording has no timestamps. The app preserves sample order and never guesses missing times. A malformed timestamp still fails GPX import. Time-based playback controls are planned under REQ-070.
+
+### Change GPX segment order
+
+If playback jumps to the wrong part of a trail, open **Properties → Segment order** in a writable project with a verified multi-segment GPX. The list runs from start to finish. Source numbers count segments across the entire GPX, including empty segments. Each row shows its track and endpoints as latitude and longitude.
+
+1. Select a segment with the arrow keys. Press **Alt+U** to move it up or **Alt+D** to move it down. Compare its end with the next start.
+2. Choose **Apply** to update preview and export. **Cancel** discards the draft. **Ctrl+Z** undoes the whole change.
+3. Check the route and timestamp warnings, then press **Ctrl+S**. To return to the file order, choose **Restore source order** and **Apply**. Restore and save before opening in an older build that rejects the optional segment order field.
+
+The project keeps the original GPX and all samples within each segment intact. Gaps stay separate. Landmarks and minimaps follow the same recorded visits. Their distance from the start and the frame when a landmark appears can change. The intro duration and phase settings stay the same. Timestamp warnings identify the original track and segment within that track.
 
 ### Segment gaps
 
@@ -541,13 +551,13 @@ At an exact segment boundary, the marker stays at the end of the earlier segment
 
 The project summary shows the number of display points alongside the recorded sample count. By default, every sample contributes a point. In a writable project with a verified recording, choose **Collapse repeated positions** to display consecutive identical coordinates once within each segment. The button is available only when there are repeats. A later return to the same location still counts as a separate point.
 
-Choose **Reset processing** to restore the exact original positions, order and segment boundaries. Both actions leave timestamps, elevations, validation results, theme edits and the GPX files intact. Press **Ctrl+S** to keep your choice. The project stores the display setting separately from the original geometry. Older builds that reject unfamiliar project fields may require you to reset processing and save before opening the file.
+Choose **Reset processing** to show all recorded positions in the current segment order. Both actions leave timestamps, elevations, validation results, theme edits and the GPX files intact. Press **Ctrl+S** to keep your choice. The project stores the display setting separately from the original geometry. Older builds that reject unfamiliar project fields may require you to reset processing and save before opening the file.
 
 ## Undo and redo
 
 In the main window, choose **Edit → Undo project edit** (Ctrl+Z) or **Redo project edit** (Ctrl+Y). Close **Open map** first to undo an edit made there. While typing, the text box can handle these shortcuts itself. Use the Edit menu to target the project.
 
-The project keeps up to 100 steps for landmark and minimap creation and editing, landmark deletion, theme and layer settings, activity icon selection, labels and margins, route processing, recording replacements and intro output settings. Intro settings include camera phases, duration, frame rate, presets and easing. One **Apply** in **Labels and margins** reverses together. One opacity drag also counts as one step.
+The project keeps up to 100 steps for landmark and minimap creation and editing, landmark deletion, theme and layer settings, activity icon selection, labels and margins, route processing, segment order, recording replacements and intro output settings. Intro settings include camera phases, duration, frame rate, presets and easing. One **Apply** in **Labels and margins** reverses together. One opacity drag also counts as one step.
 
 To limit memory use, older undo steps can expire when previous recordings together exceed the GPS sample limit in Settings. The immediately preceding recording stays available for undo.
 

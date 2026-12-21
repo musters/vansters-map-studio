@@ -172,6 +172,11 @@ public partial class MainWindow : Window
     }
 
     public static RoutedUICommand CollapsePositions { get; } = new("Collapse repeated positions", nameof(CollapsePositions), typeof(MainWindow));
+    public static RoutedUICommand OrderSegments { get; } = new("Segment order", nameof(OrderSegments), typeof(MainWindow));
+    private void CanOrder(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = _model.CanOrderSegments;
+    private void Order(object sender, ExecutedRoutedEventArgs e) =>
+        new SegmentOrderWindow(_model.CreateSegmentOrder()) { Owner = this }.ShowDialog();
+
     public static RoutedUICommand ResetProcessing { get; } = new("Reset processing", nameof(ResetProcessing), typeof(MainWindow));
 
     private void CanCollapse(object sender, CanExecuteRoutedEventArgs e) => e.CanExecute = _model.CanCollapsePositions;

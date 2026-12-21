@@ -7,7 +7,7 @@ using VanstersMapStudio.Core.Rendering;
 
 namespace VanstersMapStudio.Core;
 
-// Indices are zero-based within the original recording, including empty segments.
+// Indices are zero-based in playback order, including empty segments.
 public readonly record struct RouteLeg(int SegmentIndex, int StartIndex, Wgs84Point From, Wgs84Point To);
 
 // Capture the immutable inputs once so a processing change cannot affect a frame in progress.

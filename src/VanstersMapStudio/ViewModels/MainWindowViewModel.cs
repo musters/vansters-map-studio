@@ -351,7 +351,30 @@ public sealed class MainWindowViewModel(
     private bool _isImporting;
     public bool IsImporting { get => _isImporting; private set => SetProperty(ref _isImporting, value); }
     private bool _importingMap;
-    public bool IsBusy => IsOpening || IsSaving || IsImporting || _importingMap;
+    private bool _ordering;
+    public bool IsBusy => IsOpening || IsSaving || IsImporting || _importingMap || _ordering;
+    public bool CanOrderSegments => !IsBusy && !IsReadOnly && Project?.Recording?.Segments.Length > 1;
+
+    public SegmentOrderViewModel CreateSegmentOrder()
+    {
+        if (!CanOrderSegments) throw new InvalidOperationException("Select a writable multi-segment recording.");
+        var project = Project!;
+        var recording = project.Recording!;
+        WorkspacePreview?.Pause();
+        return new(recording, async (order, token) =>
+        {
+            if (!CanOrderSegments || Project != project || !ReferenceEquals(recording, project.Recording))
+                throw new InvalidOperationException("The project changed. Reopen Segment order.");
+            _ordering = true;
+            try
+            {
+                await project.ReorderSegmentsAsync(order, token);
+                _history!.LimitPreviousRecordings(settings.Current.SampleCount);
+            }
+            finally { _ordering = false; }
+            RefreshWorkspace(WorkspacePreview?.IntroFrame ?? 0);
+        });
+    }
     public bool CanImport => importer != null && !IsBusy && !IsReadOnly && _saved != null && SegmentCount == 0;
 
     private void RecordingEdited(object? sender, EventArgs args)
