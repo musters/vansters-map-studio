@@ -24,7 +24,7 @@ Read this entire file and AGENTS.md before editing. Inspect existing code and te
 
 Add tests with each implementation, build, run dotnet test from the repository root after every build or code change, review twice and keep Help and README current. Record manual checks separately. Leave each item open until implementation, tests and all applicable acceptance checks pass. Skipped integration tests do not prove acceptance.
 
-Dependencies govern implementation order. Later acceptance checks can keep an implemented foundation open without blocking work that consumes its tested capabilities. REQ-013 stays open through the full round trip including REQ-012 and later models. REQ-037 awaits intro and minimap exports. REQ-104 awaits the complete UI workflow. REQ-129 uses test output adapters first and stays open through format-specific failure tests. Verify REQ-089 and REQ-092 in Resolve under REQ-113. For requirements with no listed prerequisites, follow the milestone order and applicable cross-cutting constraints. Implementation prerequisites do not imply runtime dependencies on video tools for PNG output. Apply privacy, accessibility, error handling, testing and documentation throughout.
+Dependencies govern implementation order. Later acceptance checks can keep an implemented foundation open without blocking work that consumes its tested capabilities. REQ-013 covers the full round trip including REQ-012 and later models. REQ-037 awaits intro and minimap exports. REQ-104 awaits the complete UI workflow. REQ-129 uses test output adapters first and stays open through format-specific failure tests. Verify REQ-089 and REQ-092 in Resolve under REQ-113. For requirements with no listed prerequisites, follow the milestone order and applicable cross-cutting constraints. Implementation prerequisites do not imply runtime dependencies on video tools for PNG output. Apply privacy, accessibility, error handling, testing and documentation throughout.
 
 ## Delivery sequence
 
@@ -259,17 +259,17 @@ Verification: EncoderTests covered frame order, blocked pipes, cancellation, fai
 ### REQ-013 --- Save project
 
 **Priority:** P0\
-**Status:** Open\
+**Status:** Complete\
 **Dependencies:** REQ-011, REQ-015, REQ-120
 
 **Requirement:** Persist versioned JSON with relative asset references and invariant numeric serialization.
 
 **Acceptance criteria:**
 
-- [ ] Save/reopen preserves source identities, asset hashes, approvals, route occurrences, projection, layer settings, camera, timeline, theme, landmarks, minimap settings and export presets. References remain portable when the folder moves.
-- [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
+- [x] Save/reopen preserves source identities, asset hashes, approvals, route occurrences, projection, layer settings, camera, timeline, theme, landmarks, minimap settings and export presets. References remain portable when the folder moves.
+- [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
-Verification so far (REQ-013) — [File → Save](README.md#save-a-project) initially wrote version 1 JSON (now version 2 under REQ-016). Tests inspected serialized fields under fr-CA, verified a moved asset against its saved digest, checked the compiled WPF Save binding and exercised cancellation, size limits, missing assets, external changes and repeat saves. The locked Release build passed with all 181 tests. REQ-012 verified a save, move, open and repeat save with current models. Keep open for the full round trip with later models.
+Verification (REQ-013) — [File → Save](README.md#save-a-project) initially wrote version 1 JSON (now version 2 under REQ-016). Tests inspected serialized fields under fr-CA, verified a moved asset against its saved digest, checked the compiled WPF Save binding and exercised cancellation, size limits, missing assets, external changes and repeat saves. The locked Release build passed with all 181 tests. REQ-012 verified a save, move, open and repeat save with current models. The [portable project test](tests/VanstersMapStudio.Tests/ProjectRoundTripTests.cs) combined managed recording, terrain and reference assets with a linked second-visit minimap. After moving the folder and saving again, it verified asset hashes, sources, approvals, grid, geometry, layers, theme, custom timeline, fractional preset, landmark and minimap camera and layout. Re-exporting without fresh approvals reproduced the decoded pixels and credits for an intro still and the minimap. Locked restore passed. Two final warning-free Release builds each passed 678 tests without skips.
 
 ### REQ-014 --- Save As
 

@@ -223,7 +223,7 @@ Warnings appear at 256 MiB of frame working memory, half of available physical m
 
 Choose **File → Save** or press **Ctrl+S**. For the first save, select a dedicated project folder and enter an unused filename ending in `.vmsproj`. Subsequent saves use that file. The status bar displays the result. If a save fails, the project stays open and the app asks before discarding it. Saving application settings is separate.
 
-Keep the entire project folder together when moving it, including the `Assets` directory when present.
+Save before moving a project. Close the app, move the entire folder including `Assets`, then use **Ctrl+O** to open the moved `.vmsproj`. Saved minimap cameras travel with the project. Temporary map navigation resets to the full route. The [portability test](tests/VanstersMapStudio.Tests/ProjectRoundTripTests.cs) checks that a moved project produces the same intro and minimap pixels and credits.
 
 The version 2 JSON document stores a persistent project ID, adventure details, intro duration, export presets, the optional UTM grid, original route segments, optional route processing settings, theme defaults and overrides, sources, asset records and commercial-use approvals. Asset paths are relative to the document folder. The writer checks managed files against their recorded sizes and SHA-256 hashes. It checks the project size limit and rejects a repeat save if the destination contents differ from the last successful open or save.
 
