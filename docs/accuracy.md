@@ -120,7 +120,7 @@ Real Hermit Lake alignment remains unverified. Check a permitted raster against 
 
 The [six references](../tests/VanstersMapStudio.Tests/Fixtures/Golden) show the opening overview at frame 0, travel at 225 and the finish at 449. Each has independent 960 × 720 and 3840 × 2160 renders. Inspect the raster edges, gray remaining route, red traveled portion, yellow hiking marker and the North Ridge and Test Lake labels. The opening starts with no progress. The marker reaches the last vertex at the finish.
 
-The reference host ran Windows x64 build 26300, Direct2D 10.0.26100.1, .NET 10.0.13 and SDK 10.0.402. Rendering used the CPU WIC target at 96 DPI with grayscale DirectWrite text. Both labels require Segoe UI Regular version 5.72. A font mismatch fails the test. No font files are distributed.
+The reference host ran Windows x64 build 26300, Direct2D 10.0.26100.1, .NET 10.0.13 and SDK 10.0.402. Rendering used the CPU WIC target at 96 DPI with grayscale DirectWrite text. Both labels rendered as Segoe UI Regular version 5.72 on that host. No font files are distributed. The golden test checks the resolved family and face, then uses the pixel comparison below as the compatibility gate: another installed font version is acceptable only if its output remains within the documented per-channel tolerance.
 
 The test decodes embedded opaque PNGs without color profile conversion. Both buffers use BGRA order, so the corresponding RGBA channels compare directly. Opaque straight and premultiplied values coincide. Every channel must be within two levels, with rendered alpha exactly 255. No resizing or averaging is allowed. A failure identifies the frame, pixel, channel and values.
 

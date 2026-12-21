@@ -207,7 +207,9 @@ Verification: EncoderTests covered frame order, blocked pipes, cancellation, fai
 - [ ] CI runs restore, build and tests on clean checkout.
 - [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
-**Verification** — The [Windows workflow](.github/workflows/windows.yml) parsed successfully and its commands match the README. Locked restore, Release build and all 15 tests passed from the repository root and a fresh local source copy using SDK 10.0.402. Hosted Windows CI verification remains pending until the workflow and project changes are pushed.
+**Verification** — The [Windows workflow](.github/workflows/windows.yml) parsed successfully and its commands match the README. Locked restore, Release build and all 15 tests passed from the repository root and a fresh local source copy using SDK 10.0.402. The hosted run for pushed commit `f208ede` restored and built successfully, then failed three tests: the release-checklist index included P1 REQ-145 among P0 items, and two golden-frame cases expected Segoe UI 5.72 while the Windows 2025 runner reported 5.71. The other 674 tests passed and 10 were skipped. Resolve both failures and rerun hosted CI.
+
+**Follow-up** — The checklist entry has been removed. The golden test now uses its pixel tolerance rather than requiring an exact font version; local `dotnet test` passes with 677 passed and 10 skipped. Hosted confirmation of the font-version change remains pending.
 
 ### REQ-010 --- Logging
 
@@ -1446,12 +1448,12 @@ Verification so far (REQ-088) — Settings checks both versions and libx264 avai
 
 **Acceptance criteria:**
 
-- [ ] ffprobe verifies H.264, yuv420p, dimensions, FPS, frame count, duration and SDR tags. Compare quality and bitrate modes where supported. Reject incompatible dimensions before encoding. Verify playback in Resolve.
+- [ ] ffprobe verifies H.264, yuv420p, dimensions, FPS, frame count, duration and SDR tags. Compare quality and bitrate modes where supported. Reject incompatible dimensions before encoding.
 - [ ] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
 **Verification so far (REQ-089)** — [Export an MP4 intro](README.md#export-an-mp4-intro) uses the applied duration, preset, frame rate and rate control. [Video workflow tests](tests/VanstersMapStudio.Tests/VideoExportTests.cs) exercised disabled video with PNG still available, missing tools, opaque background checks, odd dimension rejection before startup and preservation of prior output. Real FFmpeg encoded and decoded a six-frame HD route with stand-in ffprobe metadata. CRF 18 produced 23,658 bytes and an 8 Mb/s target produced 28,009 bytes on this short fixture. Both passed sample checks. Locked restore succeeded. Two clean Release builds and test runs each passed 650 tests with one skip for the unavailable real ffprobe executable.
 
-**Remaining** — Real ffprobe 9.1 verified the stream and timing. Quality and bitrate tests passed with both tools. Keep open for Resolve playback. WPF checks ran offscreen. No live desktop or Resolve check performed. No video tools were downloaded or bundled.
+**Remaining** — Real ffprobe 9.1 verified the stream and timing. Quality and bitrate tests passed with both tools. Resolve playback and compositing are tracked by REQ-113; WPF checks ran offscreen and no live desktop or Resolve check has been performed. No video tools were downloaded or bundled.
 
 ### REQ-090 --- Alpha video export (deferred)
 
@@ -1845,7 +1847,7 @@ Locked restore passed. Two Release builds completed without warnings. Each run p
 
 **Acceptance criteria:**
 
-- [ ] New user can follow steps from clean install to first video.
+- [ ] New user can follow steps from a clean Windows 11 setup to first video; this does not require an installer.
 - [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
 **Verification so far (REQ-114)** — The [first-video guide](docs/first-video.md) includes a synthetic GPX and example Lookout PNG. All 13 local links and targets resolved. The [fixture test](tests/VanstersMapStudio.Tests/ResolveAcceptanceTests.cs) now reads the same GPX, verifies six points in one segment and reopens the saved landmark. The retained run exported the guide's stills and MP4 using FFmpeg and ffprobe 9.1. Inspection confirmed 360 frames at 30 fps, 3840 × 2160 and 12 seconds. Locked restore and two warning-free Release builds passed. All 676 tests passed twice without skips.
@@ -1858,7 +1860,7 @@ Locked restore passed. Two Release builds completed without warnings. Each run p
 **Status:** Open\
 **Dependencies:** None beyond foundation and applicable cross-cutting constraints
 
-**Requirement:** Provide Windows x64 release build and installation instructions; review native dependencies and FFmpeg distribution rights.
+**Requirement:** Provide a Windows x64 portable release build and first-run instructions without requiring an installer; review native dependencies and FFmpeg distribution rights.
 
 **Acceptance criteria:**
 
@@ -1891,7 +1893,9 @@ Locked restore passed. Two Release builds completed without warnings. Each run p
 - [ ] Record evidence for every other P0 item, including clean-machine startup, offline PNG checks, real video integration and manual Resolve acceptance. Document known limitations and remaining work before marking the release ready.
 - [x] Relevant automated tests pass, or manual verification is documented where automation is impractical.
 
-**Verification so far (REQ-117)** — The [release checklist](docs/release-checklist.md) indexes all 95 other P0 requirements. DependencyTests checks coverage and evidence file paths. Reviewed the Release output and dependency inventory. Cleaned Release, restored locked dependencies and built twice without warnings. Both full runs passed 677 tests with zero skips using FFmpeg and ffprobe 9.1. All four end-to-end tests passed. With both tool paths unset, three PNG checks passed and only the video test skipped in that group. Regenerated the 12-second UHD intro and landmark overlay. Inspection confirmed 360 frames at 30 fps and the expected limited-range BT.709 tags.
+**Verification so far (REQ-117)** — The [release checklist](docs/release-checklist.md) is intended to index all other P0 requirements, and DependencyTests checks coverage and evidence file paths. The hosted run for `f208ede` exposed a P1 REQ-145 entry in that P0 index; remove or correctly classify it and rerun the checklist test. Reviewed the Release output and dependency inventory. Cleaned Release, restored locked dependencies and built twice without warnings. Both full runs passed 677 tests with zero skips using FFmpeg and ffprobe 9.1. All four end-to-end tests passed. With both tool paths unset, three PNG checks passed and only the video test skipped in that group. Regenerated the 12-second UHD intro and landmark overlay. Inspection confirmed 360 frames at 30 fps and the expected limited-range BT.709 tags.
+
+**Follow-up** — The P1 REQ-145 entry has been removed from the P0 index, and the local checklist test passes.
 
 **Decision** — Hold release for the outstanding checks in the checklist, including clean-machine and hosted CI evidence, a disconnected run, live keyboard and workspace checks and the deferred Resolve session.
 
@@ -2095,17 +2099,17 @@ REQ-036 checks encoded bytes, dimensions, pixel count, decoded size and the cach
 
 ## Manual testing follow-up — 2026-12-20
 
-**REQ-146 awaits keyboard verification. Next implementation item — REQ-140.** Work through the rows in order, left to right, one requirement at a time. These P1 items lead the follow-up queue ahead of older P1 work. Continue to track the outstanding P0 acceptance checks separately. The release remains on hold.
+The outstanding P0 acceptance checks remain release blockers and take precedence over starting new P1 implementation. The P1 rows below are the ordered follow-up queue, not release-readiness gates. REQ-146 awaits keyboard verification; after that, REQ-140 is the next implementation item.
 
 | Order | Priority | Work in sequence | Reason |
 | --- | --- | --- | --- |
-| 1–3 | P1 | 146 Segment order → 145 Marker speed → 140 Bevel joins | Correct playback jumps before tuning speed. Check sharp turns on the corrected route. Request the screenshot when starting 140. |
-| 4–5 | P1 | 131 Close project → 130 Exit | Make switching projects and leaving the app reliable while protecting unsaved edits. |
-| 6–7 | P1 | 133 Toolbar and menus → 143 Toolbar Export | Establish the shared commands and expose export as soon as the toolbar exists. |
-| 8–12 | P1 | 137 Properties visibility → 138 Contextual Properties and editor layout → 136 GPX assets → 141 Route and map colors → 144 Editor and preview labels | Decide where editing and preview happen before moving controls and changing label visibility. |
-| 13–15 | P1 | 135 Notification bar → 134 Help and About → 142 Fonts and licensing | Provide a home for warnings and licence guidance before adding custom font choices. |
-| 16 | P1 | 139 Application icon | Confirm the hiking artwork and check small-size legibility. |
-| 17 | P2 | 132 Main screen visuals | Choose the visual content after the main screen and project navigation settle. |
+| 1–2 | P1 | 146 Segment order → 140 Bevel joins | Correct playback jumps before checking sharp turns. Request the screenshot when starting 140. |
+| 3–4 | P1 | 131 Close project → 130 Exit | Make switching projects and leaving the app reliable while protecting unsaved edits. |
+| 5–6 | P1 | 133 Toolbar and menus → 143 Toolbar Export | Establish the shared commands and expose export as soon as the toolbar exists. |
+| 7–11 | P1 | 137 Properties visibility → 138 Contextual Properties and editor layout → 136 GPX assets → 141 Route and map colors → 144 Editor and preview labels | Decide where editing and preview happen before moving controls and changing label visibility. |
+| 12–14 | P1 | 135 Notification bar → 134 Help and About → 142 Fonts and licensing | Provide a home for warnings and licence guidance before adding custom font choices. |
+| 15 | P1 | 139 Application icon | Confirm the hiking artwork and check small-size legibility. |
+| 16 | P2 | 132 Main screen visuals | Choose the visual content after the main screen and project navigation settle. |
 
 ### REQ-130 --- File menu exit
 
@@ -2234,7 +2238,7 @@ REQ-036 checks encoded bytes, dimensions, pixel count, decoded size and the cach
 
 **Priority:** P1\
 **Status:** Open\
-**Dependencies:** REQ-050
+**Dependencies:** REQ-013, REQ-050, REQ-051
 
 **Requirement:** Default new routes to Bevel joins to trim spikes at abrupt turns. Manual testing found the existing Bevel option resolves the jagged edges.
 
@@ -2309,7 +2313,7 @@ REQ-036 checks encoded bytes, dimensions, pixel count, decoded size and the cach
 
 **Priority:** P1\
 **Status:** Open\
-**Dependencies:** REQ-021, REQ-026
+**Dependencies:** REQ-021, REQ-026, REQ-061, REQ-069, REQ-076
 
 **Requirement:** Let users rearrange out-of-order GPX segments to correct playback jumps. Reported example is Hermit Lake from the Nastawgan Trails website.
 
